@@ -10,7 +10,7 @@ Browser naval simulator around San Andres and Providencia, with the PES frigate.
 
 ## Baseline
 
-Tag `baseline-2026-12-27` is game version 1798395734-8d98, 53 files, byte for byte as played on that day.
+The branch `baseline-2026-12-27` is a fixed copy, never changed. Its `game` folder is game version 1798395734-8d98, 53 files, byte for byte as played on that day.
 `docs/baseline-SHA256SUMS.txt` lists the checksum of every file.
 
 ## Plan
