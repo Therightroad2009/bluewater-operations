@@ -50,7 +50,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
  // the model's greys are a little too white in full sun for naval paint
  const TONE={hull_grey:.87,panel_grey:.95,weapon_grey:.84,radome_white:.95};
  const ROPE=/^(bollards|ground_tackle|fairlead_slots|anchors)$/,mats={};
- const common='#define W_P hw\n'+WATERCORE+`varying float vAv;varying vec3 hp,hn,hw,hr;uniform vec2 s_c64;varying vec2 vDet,vAt;varying vec4 vPk,vVb;uniform vec4 s_rn,s_rf,s_rw;uniform float s_ud,ut,uday,s_g;uniform sampler2D ftex,ntex,s_map,s_paint,s_grit,s_envt;uniform samplerCube s_env;uniform vec3 s_key,s_keyc,s_wl;uniform vec2 s_wp;
+ const common='#define W_P hw\n'+WATERCORE+`varying float vAv;centroid varying vec3 hp,hn,hw,hr;uniform vec2 s_c64;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk,vVb;uniform vec4 s_rn,s_rf,s_rw;uniform float s_ud,ut,uday,s_g;uniform sampler2D ftex,ntex,s_map,s_paint,s_grit,s_envt;uniform samplerCube s_env;uniform vec3 s_key,s_keyc,s_wl;uniform vec2 s_wp;
   uniform sampler2D s_ws;vec4 ws_(float x,int r){float k=clamp((x+56.)*.5,0.,55.),i=floor(k);return mix(texelFetch(s_ws,ivec2(int(i),r),0),texelFetch(s_ws,ivec2(int(min(i+1.,55.)),r),0),k-i);} // wetship.js
   float wh_(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float wn_(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(wh_(i),wh_(i+vec2(1.,0.)),f.x),mix(wh_(i+vec2(0.,1.)),wh_(i+1.),f.x),f.y);} // smooth noise without repeats, for running water
   uniform sampler2D s_dk;uniform float s_dt;float dk_(vec2 p){float b=wn_(p*.9),l1=1.-abs(2.*wn_(p*2.1+b*1.3)-1.),l2=1.-abs(2.*wn_(p*5.3+l1*.8+9.)-1.);return b*.42+l1*l1*.36+l2*l2*.22;} // pattern of thin running water, 0..1
@@ -67,12 +67,12 @@ window.SHIPMAT=function(o){const{R,U}=o;
    q+=.24*sin(q.yzx*vec3(2.,2.,3.)*.98174770+vec3(ut*.9,ut*.7,-ut*.8));q+=.11*sin(q.zxy*vec3(5.,6.,4.)*.98174770-vec3(ut*1.3,-ut*1.1,ut*1.5))+.055*sin(q.yzx*vec3(11.,9.,12.)*.98174770+vec3(-ut*1.9,ut*1.6,ut*2.1));
    vec3 sp=vec3(.009,.006,-.007),dr=vec3(.8,.25,.6),a=cweb_(q+dr*t_,72,e,sp),b=cweb_(q.zxy*vec3(1.,1.,-1.)-dr.zxy*t_*1.35+vec3(11.,5.,23.),115,e*.8,sp.zxy);
    return (a*.95+b*.55+a*b*2.2)*k;}
-  vec4 Mp;float wetl,filmK=0.;vec3 slopeN;
+  vec4 Mp;vec2 detK;float wetl,filmK=0.;vec3 slopeN;
   // how wet the ship is here, from wetship.js: x water that stands or runs, y dampness. Sides are kept by length and height, decks as seen from above; the cells are 2 m wide and blend softly
   vec2 wc_(float x,float r,float lo,float hi){r=clamp(r,lo,hi-.001);float a=floor(r);return mix(ws_(x,int(a)),ws_(x,int(min(a+1.,hi))),r-a).xy;}
   vec2 wetAt(vec3 p,vec3 n,float ao){float up=smoothstep(.45,.8,n.y),z=smoothstep(-.6,.6,p.z);vec2 a=vec2(0.);
    if(up<1.){float r=(p.y+1.)*.5-.5;a=mix(wc_(p.x,3.+r,3.,14.),wc_(p.x,15.+r,15.,26.),z)*(1.-.5*smoothstep(-.2,-.7,n.y));}
-   if(up>0.)a=mix(a,wc_(p.x,27.+(p.z+7.)/1.75-.5,27.,34.)*smoothstep(.2,.55,ao),up);
+   if(up>0.)a=mix(a,wc_(p.x,27.+(p.z+7.)/1.75-.5,27.,34.)*smoothstep(.2,.55,ao)*vec2(smoothstep(7.6,6.2,p.y),smoothstep(13.,6.2,p.y)*.8+.2*step(p.y,6.2)),up);
    // rain: decks by the open sky above them, upright plating by the side it turns to the wind, nothing below overhangs
    vec4 f=max(vec4(n.x,-n.x,n.z,-n.z),0.);f*=f;vec2 r=mix(vec2(dot(f,s_rf),dot(f,s_rw))*smoothstep(-.25,.1,n.y)*smoothstep(.25,.65,ao),s_rn.xy*smoothstep(.3,.7,ao),up);
    return clamp(max(a,r),0.,1.);}
@@ -83,10 +83,11 @@ window.SHIPMAT=function(o){const{R,U}=o;
  const make=(n,Kd)=>{const hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',inside=n=='interior',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...Kd),roughness:1,metalness:1,side:THREE.FrontSide});if(pane)Object.assign(m,{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});if(decal){m.transparent=true;m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}
   const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,inside,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
+  // centroid: a triangle smaller than a pixel is often touched beside the pixel's middle; without it the values run far past those of its corners and the pixel flashes white
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,S);
-   s.vertexShader='attribute vec2 det;attribute vec4 pk,vb;varying vec4 vVb;varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;varying vec2 vDet,vAt;varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
-   s.fragmentShader=common+(decal?'uniform sampler2D s_dec;\n':'')+s.fragmentShader.replace('#include <color_fragment>',`
-    Mp=${decal?'vec4(1.,0.,0.,0.)':'mix(vec4(vVb.xyz,0.),texture2D(s_map,vAt),step(.5,vVb.w))'};float ao=Mp.r,edge=Mp.g,close=Mp.b,run=Mp.a;vec2 d=vDet;
+   s.vertexShader='attribute vec2 det;attribute vec4 pk,vb;centroid varying vec4 vVb;centroid varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <normal_pars_vertex>','centroid varying vec3 vNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
+   s.fragmentShader=common+(decal?'uniform sampler2D s_dec;\n':'')+s.fragmentShader.replace('#include <normal_pars_fragment>','centroid varying vec3 vNormal;').replace('#include <color_fragment>',`
+    Mp=${decal?'vec4(1.,0.,0.,0.)':'mix(vec4(vVb.xyz,0.),texture2D(s_map,vAt),step(.5,vVb.w))'};Mp=clamp(Mp,0.,1.);float ao=Mp.r,edge=Mp.g,close=Mp.b,run=Mp.a;vec2 d=vDet;${hull?'if(vVb.w>.5){/* plates lie level and straight up on every face, also on the sloped ones */vec3 n_=abs(hn);d=n_.y>.85*length(hn)?hp.xz:vec2(n_.z>.6*n_.x?hp.x:hp.z,hp.y);}':''}detK=d;
     vec4 P=texture2D(s_paint,d*1.25),P2=texture2D(s_paint,d.yx*.137+.31);float big=texture2D(ntex,d*.021+hp.z*.013).r;
     // height above the real sea surface beside the ship (a plane laid through the waves there), not above average sea level
     float hy=hw.y-s_wl.x-dot(hw.xz-s_wp,s_wl.yz);bool sunk=s_ud>0.&&(hy<0.||w_wet()>0.); /* what is seen from below through the water lies in the water, also where the bow wave stands higher than the plane */
@@ -95,12 +96,12 @@ window.SHIPMAT=function(o){const{R,U}=o;
     rough+=(P.b-.5)*.16+(P2.b-.5)*.2;
 ${paintd||decal?`    // paint: broad and small differences in tint, slightly dished plates between the frames, welds under the paint
     c*=1.+(P.a-.5)*.08+(P2.a-.5)*.045+(big-.5)*.06;
-${hull||black?`    vec2 w1=seam(d.y+.35,2.35,.014),w2=seam(d.x+floor((d.y+.35)/2.35)*2.9,7.5,.014);slopeN.xy+=vec2(w2.x,w1.x)*.32;
+${hull||black?`    vec2 w1=seam(d.y+.35,2.35,.014),w2=seam(d.x+floor((d.y+.35)/2.35)*2.9,7.5,.014);${hull?'float pl_=step(.5,vVb.w);w1*=pl_;w2*=pl_;':''}slopeN.xy+=vec2(w2.x,w1.x)*.32;
     float sm=max(w1.y,w2.y);c*=1.-.05*sm;rough+=sm*.05;
     {vec2 pl=floor(vec2(d.x/1.25,(d.y+.35)/2.35));float r=fract(sin(dot(pl,vec2(12.9,78.2)))*437.5);slopeN.xy+=vec2(sin(d.x*5.0265)*(.35+.65*r),sin((d.y+.35)*2.6737+1.57)*.7)*${black?'.007':'.0135'}*(1.-smoothstep(.3,.8,fwidth(d.x)));
      // every plate took the paint a little differently, and the paint over a weld is a touch darker: this is what shows the plates from far away
      float row=floor((d.y+.35)/2.35),px_=(d.x+row*2.9)/7.5;float rt=fract(sin(dot(vec2(floor(px_),row),vec2(41.7,9.13)))*917.3);c*=1.+(rt-.5)*.055;
-     vec2 dw=vec2(abs(fract(px_-.5)-.5)*7.5,abs(fract((d.y+.35)/2.35-.5)-.5)*2.35);float fw=max(fwidth(d.x),fwidth(d.y));vec2 bd=exp(-dw*dw/(.0036+fw*fw*.3))*min(1.,.075/(.06+fw*.55));c*=1.-.07*max(bd.x,bd.y);
+     vec2 dw=vec2(abs(fract(px_-.5)-.5)*7.5,abs(fract((d.y+.35)/2.35-.5)-.5)*2.35);float fw=max(fwidth(d.x),fwidth(d.y));vec2 bd=exp(-dw*dw/(.0036+fw*fw*.3))*min(1.,.075/(.06+fw*.55));c*=1.-.055*max(bd.x,bd.y)${hull?'*pl_':''};
      // fine grain of the coat: orange peel and dust, 1 to 8 mm, seen from close by. Under water the coat is rougher
      vec4 g1=texture2D(s_paint,d*3.7+.13),g2=texture2D(s_paint,d.yx*.62+.4);float uw=1.-smoothstep(-.75,-.45,hp.y);slopeN.xy+=(g1.rg*2.-1.)*mix(.05,.16,uw)+(g2.rg*2.-1.)*mix(.03,.10,uw);c*=1.+(g1.a-.5)*mix(.03,.10,uw)+(g2.a-.5)*mix(.02,.10,uw);slopeN.xy+=vec2(w2.x,w1.x)*.45*uw;}`:''}
     // runs of rain and salt below louvres, doors and fittings: thin, broken, pale at the edges
@@ -215,7 +216,7 @@ ${hull||black||decal?`    c*=1.-.2*wetl*(sunk?0.:1.);if(!sunk)rough=mix(rough,.1
        // patches of fine bubbles: dense in the middle, full of holes towards their edges
        float cl_=clamp(.012/dn_,0.,1.),q4=cl_>.02?wn_((m1>.5?a1:a2)*83.):.5,pa_=smoothstep(.95-.62*fw_,1.1-.52*fw_,bb+.1+(q3-.5)*.16*fa_),fo=pa_*(.3+.7*smoothstep(.3,.62,mix(.55,q3*.55+q4*.45,max(fa_*.7,cl_))+pa_*.3))*min(1.,fw_*2.4)*film*smoothstep(.3,2.5,mm);c=mix(c,vec3(.68,.735,.755),fo*.7);rough=mix(rough,.5,fo*.9);slopeN.xy*=1.-.6*fo;}}}
 `:''}    diffuseColor.rgb=c;float roughK=clamp(rough,.04,1.),metK=clamp(met,0.,1.);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughK;').replace('#include <metalnessmap_fragment>','float metalnessFactor=metK;')
-   .replace('#include <normal_fragment_maps>',`{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vDet),s1=dFdy(vDet);vec3 a=cross(q1,normal),b=cross(normal,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float dt=max(dot(T,T),dot(B,B));
+   .replace('#include <normal_fragment_maps>',`{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(detK),s1=dFdy(detK);vec3 a=cross(q1,normal),b=cross(normal,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float dt=max(dot(T,T),dot(B,B));
      if(dt>0.){float k=inversesqrt(dt)*(gl_FrontFacing?1.:-1.);normal=normalize(T*(slopeN.x*k)+B*(slopeN.y*k)+normal);}}`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {vec3 nw=inverseTransformDirection(geometry.normal,viewMatrix),rw=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);float r=material.roughness,nv=saturate(dot(geometry.normal,geometry.viewDir));
@@ -227,7 +228,9 @@ ${glass||pane?'     if(r<.2)rad=textureLod(s_envt,vec2(atan(rw.z,rw.x)*.15915494
       if(w_p.z>.01&&fa_>.004)ck_=max(vec3(.74+.26*lo_)*(1.-.36*fa_)+hcaus_(hr,zz,length(fwidth(hr)))*fa_*(1.05+.75*lo_),0.);vec3 wl=vec3(.88,.97,1.02)*up_h*exp(-w_kd*zz)*mix(vec3(1.),max(ck_,.1),w_p.z)*1.25*min(w_p.z/max(max(s_keyc.r,max(s_keyc.g,s_keyc.b)),.01),1.);reflectedLight.directDiffuse*=wl;reflectedLight.directSpecular*=wl*.3;}
      // a film of water mirrors the sky sharply; on decks a little more than calculated, so that it is seen from the usual distance
      float so=clamp(pow(nv+ao,exp2(-16.*r-1.))-1.+ao,0.,1.);
-     reflectedLight.indirectSpecular+=rad*EnvironmentBRDF(geometry.normal,geometry.viewDir,material.specularColor,material.specularF90,r)*so*(1.+4.*filmK)${glass?'*1.25':pane?'*1.8':''};${pane?'reflectedLight.directSpecular*=1.8;':''}
+     vec3 fr=EnvironmentBRDF(geometry.normal,geometry.viewDir,material.specularColor,material.specularF90,r);
+     // seen from low down the film never becomes a full mirror: drops, grit and ripples keep breaking it up
+     fr=mix(fr,fr*5./(1.+22.*fr),filmK);reflectedLight.indirectSpecular+=rad*fr*so${glass?'*1.25':pane?'*1.8':''};${pane?'reflectedLight.directSpecular*=1.8;':''}
      reflectedLight.directSpecular*=1.-.95*smoothstep(.3,.75,s_g); // behind closed cloud there is no disc of the sun to mirror, however wet the plate is
      // light from the part of the sky the surface faces, held back in corners
      vec3 sk=textureLod(s_env,nw,5.).rgb;float dn=dot(sk,vec3(.33))/max(vAv,.02);
@@ -239,8 +242,8 @@ ${inside?`     // daylight that comes in through the windows and is passed on by
       float un_=clamp(-nw.y,0.,1.),bl_=1.12-.6*smoothstep(.2,4.5,zz)*(1.-.55*un_)-.62*un_*smoothstep(.35,.95,un_);
       vec3 am_=w_amb(nw,zz)*bl_;{vec3 ng_=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);am_*=1.+clamp(dot(nw-ng_,normalize(w_dir+vec3(0.,.7,0.)))*3.4,-.55,.75);} /* seams, welds and grain show in the scattered light too */am_+=(vec3(.20,.36,.38)*w_p.w+w_sun*.55)*(ck_-1.)*1.7*w_p.z*(1.-un_)*exp(-w_kd*zz);
       reflectedLight.indirectDiffuse=diffuseColor.rgb*max(am_,0.)*vec3(2.5,2.75,2.95)*(1.-.45*smoothstep(-.3,.8,hy))*mix(1.,ao,.6);}
-${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=min(texture2D(ftex,q/9.+vec2(ut*.03,ut*.021)).r,texture2D(ftex,q.yx/7.7-vec2(ut*.024,ut*.03)).r),lo=(sunk?0.:1.)*smoothstep(8.5,0.,hy)*(1.-abs(nw.y));
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.05,.12,.14)*uday*.7+s_keyc*vec3(.5,.66,.66)*smoothstep(.6,1.,ca*1.15)*.16*(1.-s_g)*max(s_key.y,0.))*lo;}
+${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(ut*.011,ut*.017))*.5+lineN(q.yx/23.-vec2(ut*.013,ut*.009))*.5,lo=(sunk?0.:1.)*smoothstep(8.5,0.,hy)*(1.-abs(nw.y));
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.05,.12,.14)*uday*.7+s_keyc*vec3(.5,.66,.66)*smoothstep(.3,.75,ca)*.09*(1.-s_g)*max(s_key.y,0.))*lo;}
 `:''}    }`);
    if(glass)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;float glassK;');
    if(inside)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN,inGlow=vec3(0.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=inGlow;');
