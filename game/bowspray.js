@@ -136,6 +136,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
     const thin=1-cl((E-2.8)/3.4);let H=11*(1-Math.exp(-.3*Math.pow(Math.max(0,E-1.2),2)/11))*(.62+.45*lobe)*(1+.6*cl((us-9)/4));const room=Math.max(1.2,10.3-Math.max(c.yl,-2));H=room*(1-Math.exp(-H/room));
     // how far the thrown water tops the bulwark decides how much of it comes over; wind from ahead or from that side brings more
     const top_=c.yl+H-5.;c.ob+=(1-ko)*(c.x>=32&&c.yl<6.6?cl(top_/2.2)*cl((E-1.9)/2)*cl(.19+.008*Math.max(0,wA)+.02*Math.max(0,-c.side*wL),0,.4):0);const ob=c.ob; // evened out over a fifth of a second, so one short peak decides nothing
+    if(root.WETSHIP){const Z=root.WETSHIP,k_=c.side>0?1:0,q_=Math.min(1,ov*.5)*lobe*dt;Z.side(c.x,k_,c.yl,c.yl+H*1.05,q_*5);Z.drift(c.x,k_,c.yl+H,q_*.028*DX,wA,wL)} // the plating it is thrown against gets wet, and the wind carries the finest of it aft
     while(n--){const X=c.x+(rnd()-.5)*DX,yl=c.yl,hb=B(X,cl(yl,-3.2,7)),size=(.8+rnd()*rnd()*1.9)*(.12+.13*Math.min(E,7.5)),L=hb+.15+size*.28,sd=c.side,
       r=1-Math.pow(rnd(),1.6)*.72,up=Math.sqrt(2*9.81*H)*r*(.94+rnd()*.14),nl=Math.hypot(c.nx,1);
      let out=(1.4+E*(.42+.4*rnd()))*(.7+.45*(1-r)+.3*rnd()),fw=us*(.1+.16*rnd())+E*.25*c.nx/nl;const life=up*2/9.81+.25;

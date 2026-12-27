@@ -1,0 +1,32 @@
+// THE SHIP'S MESH. Unpacks model.js (made by tools/ship-model) and puts it on the ship.
+// All parts share one list of points and one list of triangles, so a whole layer is one drawing command:
+//   0 solid things: drawn once for depth and shadow, then once per material;  1 glass, markings, flag, thin antennas;  2 small fittings (bolts, rails, ladders)
+// Small fittings cast no shadow, are left out of the mirror image and beyond FAR metres, where they are much thinner than a pixel.
+window.SHIPMODEL=function(o){const{surf,hullRoot}=o,FAR=340,fine=[],flags=[];let built=false,stats={};
+ const gun=async s=>new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const load=async()=>{const M=window.MODEL,q={};await Promise.all(Object.keys(M.data).map(async k=>{q[k]=await gun(M.data[k]);M.data[k]=null}));
+  const n=M.points,P=new Float32Array(n*3),N=new Int16Array(n*4),D=new Float32Array(n*2),A=new Uint16Array(n*2),V=new Uint8Array(n*4),K=new Uint8Array(n*4),I=new Uint32Array(M.triangles*3);
+  // numbers are kept as differences to the one before, 7 bits a byte
+  const reader=b=>{let i=0;return()=>{let v=0,m=1,c;do{c=b[i++];v+=(c&127)*m;m*=128}while(c>127);return v&1?-(v+1)/2:v/2}};
+  {const r=reader(q.p),v=[0,0,0];for(let i=0;i<n*3;i++)P[i]=(v[i%3]+=r())/2000}
+  {const r=reader(q.n);let a=0,b=0;for(let i=0;i<n;i++){a+=r();b+=r();let x=a/2047,y=b/2047;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const X=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(x))*(y<0?-1:1);x=X}const l=32767/Math.hypot(x,y,z);N[i*4]=x*l;N[i*4+1]=y*l;N[i*4+2]=z*l}}
+  {const r=reader(q.d);let a=0,b=0;for(let i=0;i<n;i++){D[i*2]=(a+=r())/500;D[i*2+1]=(b+=r())/500}}
+  {const r=reader(q.i);let a=0;for(let i=0;i<I.length;i++)I[i]=a+=r()}
+  // values that belong to a whole part
+  const ra=reader(q.a),B=q.b;let ua=0,va=0,p=0,t=0,bi=0,ci=0;const runs=[];
+  for(const[layer,mt,name,map,np,nt]of M.seg){const k=surf.part(name,mt),dec=mt=='decal';for(let e=p+np;p<e;p++){const j=p*4;K[j]=k[0];K[j+1]=k[1];K[j+2]=k[2];K[j+3]=mt=='interior'?q.c[ci++]:k[3];
+    if(map){A[p*2]=ua+=ra();A[p*2+1]=va+=ra();V[j+3]=255}else{V[j]=B[bi++];V[j+1]=B[bi++];V[j+2]=B[bi++]}
+    if(dec){const m=surf.mark(D[p*2],D[p*2+1],N[j+2]);A[p*2]=m[0];A[p*2+1]=m[1]}}
+   const l=runs[runs.length-1],w=name=='whip_antennas'&&layer==1;if(l&&l.layer==layer&&l.mt==mt&&l.w==w)l.n+=nt*3;else runs.push({layer,mt,w,a:t*3,n:nt*3});t+=nt}
+  const attr={position:new THREE.BufferAttribute(P,3),normal:new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N,4),3,0,true),at:new THREE.BufferAttribute(A,2,true),det:new THREE.BufferAttribute(D,2),pk:new THREE.BufferAttribute(K,4,true),vb:new THREE.BufferAttribute(V,4,true)},index=new THREE.BufferAttribute(I,1),ball=new THREE.Sphere(new THREE.Vector3(0,9,0),64);
+  const add=(a,n,mat,only)=>{const g=new THREE.BufferGeometry();for(const k in attr)if(!only||k=='position')g.setAttribute(k,attr[k]);g.setIndex(index);g.setDrawRange(a,n);g.boundingSphere=ball;const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.raycast=()=>{};hullRoot.add(m);return m};
+  // depth first: surfaces hidden behind others are then never painted. Pushed back a hair so both passes always agree. The same mesh casts the shadow
+  const first=new THREE.MeshBasicMaterial({colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,shadowSide:THREE.DoubleSide}),solid=runs.filter(r=>r.layer==0),d=add(0,solid.reduce((s,r)=>s+r.n,0),first,true);d.renderOrder=-2;d.name='depth';d.castShadow=true;d.layers.enable(1);
+  for(const r of runs){const mat=surf.mats[r.mt];if(/^flag/.test(r.mt)){// the cloth moves (fx.js): a small mesh of its own
+     const at=new THREE.BufferGeometry(),p=new Float32Array(r.n*3),nr=new Float32Array(r.n*3);for(let i=0;i<r.n;i++){const j=I[r.a+i];for(let c=0;c<3;c++){p[i*3+c]=P[j*3+c];nr[i*3+c]=N[j*4+c]/32767}}at.setAttribute('position',new THREE.BufferAttribute(p,3));at.setAttribute('normal',new THREE.BufferAttribute(nr,3));const m=new THREE.Mesh(at,mat);m.name='flag';m.castShadow=m.receiveShadow=true;m.layers.enable(1);hullRoot.add(m);flags.push(m);continue}
+   const m=add(r.a,r.n,mat);m.name=r.mt;m.receiveShadow=true;if(r.layer==2)fine.push(m);else m.layers.enable(1);if(r.mt=='window')m.renderOrder=1}
+  stats={points:n,triangles:M.triangles,meshes:hullRoot.children.length};window.MODEL=null;built=true;return flags};
+ const loaded=load();loaded.catch(e=>console.error('Ship model failed',e));
+ return{loaded,get built(){return built},get stats(){return stats},
+  // dist: from the eye to the ship, zoom: 1 at the usual field of view
+  update(dist,zoom){const v=dist<FAR*zoom;if(fine.length&&fine[0].visible!==v)for(const m of fine)m.visible=v}}};

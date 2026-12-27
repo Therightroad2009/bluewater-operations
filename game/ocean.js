@@ -231,7 +231,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    if(bw<.5){vec2 r=q.xz-hullp.xy;vec2 i_=vec2(87.5-abs(dot(r,hullp.zw)+23.),42.5-abs(dot(r,vec2(-hullp.w,hullp.z))));float m_=min(i_.x,i_.y);q.y-=2.5*smoothstep(-1.6*bw,-1.6*bw+8.,m_);q.y-=(cameraPosition.y<q.y?-1.:1.)*sink_(cameraPosition-q.xyz)*smoothstep(-90.,-35.,m_);} /* and lies a hair behind it where the two overlap, so shallow water is never drawn twice */ /* the coarse grid sinks out of the way under the fine water */
    gl_Position=projectionMatrix*viewMatrix*q;}`;
  // which parts of the mesh are not to be drawn: the wrong face, the foredeck, and the coarse grid under the fine one
- const CUT=`uniform float pxa;uniform vec3 w_line;uniform vec4 hullp;varying vec3 wp;varying vec2 vr_,dk_;varying float big;
+ const CUT=`uniform float pxa,udep;uniform vec3 w_line;uniform vec4 hullp;varying vec3 wp;varying vec2 vr_,dk_;varying float big;
   bool cut_(){if(w_line.x!=0.||w_line.y!=0.){float w_=dot(vec3(gl_FragCoord.xy,1.),w_line);if((w_>0.)==gl_FrontFacing)return true;} // the waterline crosses the picture: each side shows only its own face
    if(dk_.x>.12&&dk_.y<6.2&&dk_.y>4.9)return true;if(big>.5){vec2 r_=wp.xz-hullp.xy;float X_=dot(r_,hullp.zw),Y_=dot(r_,vec2(-hullp.w,hullp.z));vec3 c_=cameraPosition-wp;float cd_=length(c_),el_=max(abs(c_.y)/cd_,.01),e_=min((1.5*pxa*cd_+min(min(cd_*.0008,.7),3.*el_))/el_,5.); /* the two seas overlap by about a pixel: cut exactly at the edge, single pixels belonged to neither and drew a dotted rectangle */
     if(X_>-110.5+e_&&X_<64.5-e_&&abs(Y_)<42.5-e_)return true;}return false;}`;
@@ -457,7 +457,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   void main(){if(cut_())discard;ivec2 q=ivec2(gl_FragCoord.xy),b=q;float d=length(vec3(vr_.x,wp.y-cameraPosition.y,vr_.y)),m=off_(q);
    if(!(m<.02*d+.05)){for(int i=0;i<9;i++){ivec2 o=q+ivec2(i%3-1,i/3-1);float e=off_(o);if(e<m){m=e;b=o;}}}
    vec4 c=texelFetch(slight,b,0);if(c.a<0.)discard;float g=texelFetch(sglint,b,0).r;
-   if(b!=q){ // at the horizon this piece of water can be much farther away than the neighbour, so it is given the haze of its own distance
+   if(b!=q&&udep<=0.){ // (not under water: there is no haze) at the horizon this piece of water can be much farther away than the neighbour, so it is given the haze of its own distance
     float n=length(texelFetch(splace,b,0).xz),e=exp(-pow(n/8600.,1.5)),k=d<1e7?clamp(1.-exp(-pow(d/8600.,1.5))/max(e,1e-4),0.,1.):1.;if(n>800.&&k>.01){vec2 h=vr_/max(length(vr_),1e-3);if(!(d<1e7))h=normalize(texelFetch(splace,b,0).xz);c.rgb=mix(c.rgb,textureLod(envt,vec2(atan(h.y,h.x)*.15915494+.5,.11),0.).rgb,k);g*=1.-k;}}
    gl_FragColor=c;glint_=vec4(g,1.,0.,1.);}`}));
  // the two hidden steps, called by look.js just before the picture is drawn; w, h: size of the picture

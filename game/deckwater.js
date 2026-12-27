@@ -81,7 +81,7 @@ root.DECKWATER=function(o){const{U,height}=o,W=make(WETSHIP.SC),half=THREE.DataU
   // height of the ship's upper surface below a point, in ship axes. -99 beside the ship
   under(X,Z){const k=W.cell(X,Z);return k<0?-99:bed[k]},
   // one sheet or drop has touched. (X,Z) place, kind, size, strength, r* speed over the deck, t moment
-  hit(X,Z,y,kind,size,str,ru,ry,rv,t){const vol=(kind<.5?.009:.0035)*size*size*str/(1+W.state.on/2.5);if(!W.land(X,Z,vol,kind<.5?.35+.35*size:.3,ru*.55,rv*.55,kind<.5?.62:.4))return;stat.landings++;stat.volume+=vol;const e=E,sp=Math.hypot(ru,ry,rv);
+  hit(X,Z,y,kind,size,str,ru,ry,rv,t){WETSHIP.land(X,Z,(kind<.5?.06:.02)*size*str);if(y>7)WETSHIP.side(X,Z>0?1:0,y-1.5,y+1,.04*size*str);const vol=(kind<.5?.009:.0035)*size*size*str/(1+W.state.on/2.5);if(!W.land(X,Z,vol,kind<.5?.35+.35*size:.3,ru*.55,rv*.55,kind<.5?.62:.4))return;stat.landings++;stat.volume+=vol;const e=E,sp=Math.hypot(ru,ry,rv);
    bow.fell(size*size*str*.12);if(e.D>420)return;
    // small splash: a low flat burst and a few drops that jump, thrown on in the direction of the water. A limited supply every second
    const P=cl(size*str*sp/9,0,1.6),want=(kind<.5?4:1.1)*P*(e.D<160?1:.5);let n=(want|0)+(rnd()<want%1?1:0);const vy=acc.v+X*acc.pv;
