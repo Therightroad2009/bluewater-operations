@@ -161,6 +161,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    ch.forEach((c,i)=>{const want=Math.atan2(wz,wx)+(i?-.5:.3);if(c.a===null){c.a=want;c.w=1}const off=Math.abs(Math.atan2(Math.sin(c.a-want),Math.cos(c.a-want))),o=ch[1-i];c.out=c.out?c.w>0:off>.2&&o.w>=1&&!o.out;if(c.out){c.w=Math.max(0,c.w-dt/6);if(c.w<=0){c.a=want;c.out=false}}else c.w=Math.min(1,c.w+dt/6);U.cha.value.setComponent(i*2,Math.cos(c.a));U.cha.value.setComponent(i*2+1,Math.sin(c.a));U.chw.value.setComponent(i,c.w)});
    const T=Math.max(4.5,Math.min(11,n.sh>.3?n.st:n.wt));U.surfp.value.y+=(T-U.surfp.value.y)*(1-Math.exp(-dt/60));U.surfp.value.x=(U.surfp.value.x+dt/U.surfp.value.y)%4096}
   hv++;hsNow=Math.hypot(n.wh,n.sh);U.sea.value=hsNow/2;U.wind.value=q.kn;U.sdir.value.set(-Math.sin(n.sf*D2),Math.cos(n.sf*D2))};
+ // written with half the angle y = ph/2 + pi/4: then .5+.5*sin(ph) = sin(y)^2, its root is |sin(y)| and cos(ph) = 2 sin(y) cos(y). The same numbers with a third less work
  const wave=(f,m='')=>Array.from({length:NC},(_,i)=>f(i)?(i<NW?`w=wv[${i}];ph=dot(p,w.xy)+w.w;e=1.-wsh.x*cos(ph);ph-=wsh.x*(1.+sin(ph));`:`w=wv[${i}];ph=dot(p,w.xy)+w.w;e=1.;`)+`u=max(.5+.5*sin(ph),0.);s=sqrt(u);a=amp[${i}]${m}*(1.+.55*sin((p.y*w.x-p.x*w.y)*.23+w.z));${i<NW?`h+=a*(2.*u*(s*${(1-SHARP).toFixed(3)}+u*${SHARP.toFixed(3)})-wsh.y);g+=a*(s*${(1.5*(1-SHARP)).toFixed(4)}+u*${(2*SHARP).toFixed(4)})*cos(ph)`:'h+=a*(2.*u*s-.85);g+=a*1.5*s*cos(ph)'}*e*w.xy;`:'').join('');
  const H=`uniform vec4 wsh;uniform float amp[24];uniform vec4 wv[24];float shoal(float d){float q=(d-8.)/5.;return mix(.12,1.,smoothstep(.5,10.,d))*(1.+.35*exp(-q*q));}
  float limit(float h,float d){return clamp(h*shoal(d),-.4*d-.1,.4*d+.1);}
@@ -203,8 +204,10 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    side(f(I-1,J),x,y,0,1);side(f(I,J+1),x,y+Q,1,0);side(f(I+1,J),x+Q,y+Q,0,-1);side(f(I,J-1),x+Q,y,-1,0);
    if(ring.length===4)far.push(ring[0],ring[1],ring[3],ring[1],ring[2],ring[3]);else{const m=at(x+3,y+3);ring.forEach((v,k)=>far.push(m,v,ring[(k+1)%ring.length]))}}
   geo.setIndex(ix.slice(n0).concat(big,far))} // the patch first: the big grid below it is then skipped by the depth test
- const sea=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:U,
-  vertexShader:`attribute float bw;uniform vec4 hullp,bfc,crel;varying vec2 vr_;uniform vec2 bwc;uniform sampler2D bwave;varying float big;varying vec2 dk_;uniform vec3 hullt;uniform float t,sea;uniform sampler2D dtex;uniform vec4 gref;uniform vec2 gpos;varying vec3 wp;${H}
+ // THE SEA IS DRAWN IN THREE STEPS, so that every pixel is worked out exactly once. Its triangles are small, and a graphics card works in blocks of 2 x 2 pixels for each
+ // triangle: drawn directly, the long calculation below ran about 1.7 times for every pixel. Now 1. the mesh writes only where the water is (place), 2. one flat pass works out
+ // the light of each pixel (light), 3. the mesh is drawn once more into the picture with these finished colours (sea), with smoothed edges as before.
+ const seaVert=`attribute float bw;uniform vec4 hullp,bfc,crel;varying vec2 vr_;uniform vec2 bwc;uniform sampler2D bwave;varying float big;varying vec2 dk_;uniform vec3 hullt;uniform float t,sea;uniform sampler2D dtex;uniform vec4 gref;uniform vec2 gpos;varying vec3 wp;${H}
   uniform sampler2D ctex,reeft;uniform vec4 cbox,wcen;uniform vec2 wext;uniform sampler2D wkel;
   // depth of the water and the share of the waves that reaches a place (island.js; outside an island: the coarse depth grid, open to the sea).
   // Shelter only lowers the waves in water too shallow for the ship, so the ship and the water round it always follow the same waves.
@@ -226,8 +229,23 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
     q.y=mix(q.y,mix(min(q.y,pl+4.95),q.y,smoothstep(6.2,7.,dk_.y)),smoothstep(0.,1.1,dk_.x));}
    big=step(bw,.5);wp=q.xyz;if(bw>1.5&&bw<2.5)q.y+=cameraPosition.y<q.y?.5:-.5; /* the rim that closes the seam: always on the side one cannot see */
    if(bw<.5){vec2 r=q.xz-hullp.xy;vec2 i_=vec2(87.5-abs(dot(r,hullp.zw)+23.),42.5-abs(dot(r,vec2(-hullp.w,hullp.z))));float m_=min(i_.x,i_.y);q.y-=2.5*smoothstep(-1.6*bw,-1.6*bw+8.,m_);q.y-=(cameraPosition.y<q.y?-1.:1.)*sink_(cameraPosition-q.xyz)*smoothstep(-90.,-35.,m_);} /* and lies a hair behind it where the two overlap, so shallow water is never drawn twice */ /* the coarse grid sinks out of the way under the fine water */
-   gl_Position=projectionMatrix*viewMatrix*q;}`,
-  fragmentShader:'layout(location=1) out highp vec4 glint_;\n'+COMMON+`${FOGLIB}uniform vec3 amb_;uniform float sea,pxa,gsplit;uniform vec3 csc;varying float big;varying vec2 dk_,vr_;uniform vec2 ro[3],foa;uniform vec4 wkb[5];uniform vec4 hullp,gref,wcen,rbox,bfc;uniform vec2 bwc;uniform sampler2D csm,bfoam,bwave;uniform vec2 wext;uniform sampler2D rmap,smap,dtex,ftex,wnear,wfar,wkel;uniform mat4 smat;uniform vec2 res,gpos;varying vec3 wp;${H}
+   gl_Position=projectionMatrix*viewMatrix*q;}`;
+ // which parts of the mesh are not to be drawn: the wrong face, the foredeck, and the coarse grid under the fine one
+ const CUT=`uniform float pxa;uniform vec3 w_line;uniform vec4 hullp;varying vec3 wp;varying vec2 vr_,dk_;varying float big;
+  bool cut_(){if(w_line.x!=0.||w_line.y!=0.){float w_=dot(vec3(gl_FragCoord.xy,1.),w_line);if((w_>0.)==gl_FrontFacing)return true;} // the waterline crosses the picture: each side shows only its own face
+   if(dk_.x>.12&&dk_.y<6.2&&dk_.y>4.9)return true;if(big>.5){vec2 r_=wp.xz-hullp.xy;float X_=dot(r_,hullp.zw),Y_=dot(r_,vec2(-hullp.w,hullp.z));vec3 c_=cameraPosition-wp;float cd_=length(c_),el_=max(abs(c_.y)/cd_,.01),e_=min((1.5*pxa*cd_+min(min(cd_*.0008,.7),3.*el_))/el_,5.); /* the two seas overlap by about a pixel: cut exactly at the edge, single pixels belonged to neither and drew a dotted rectangle */
+    if(X_>-110.5+e_&&X_<64.5-e_&&abs(Y_)<42.5-e_)return true;}return false;}`;
+ // STEP 1. x,z: place seen from the camera, y: height, w: a whole number: 1 water is here, +2 its upper side, +4 x the samples in the shadow of the ship (0 to 9), +64 x water pouring over the bulwark (0 to 1023)
+ const placeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:seaVert,fragmentShader:CUT+`uniform sampler2D smap;uniform mat4 smat;
+  void main(){if(cut_())discard;float r_=0.,n=0.;if(dk_.x>0.&&dk_.y>6.)r_=smoothstep(7.3,6.5,dk_.y)*smoothstep(6.,6.2,dk_.y)*smoothstep(-.1,.7,dk_.x);
+   vec4 s4=smat*vec4(wp,1.);s4.xyz/=s4.w;if(s4.x>0.&&s4.x<1.&&s4.y>0.&&s4.y<1.&&s4.z<1.)for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    float q=dot(textureLod(smap,s4.xy+vec2(i,j)/1024.,0.),(255./256.)/vec4(16777216.,65536.,256.,1.));n+=step(q,s4.z-.002);}
+   gl_FragColor=vec4(vr_.x,wp.y,vr_.y,1.+(gl_FrontFacing?2.:0.)+4.*n+64.*floor(r_*1023.+.5));}`});
+ // STEP 2.
+ const lightMat=new THREE.ShaderMaterial({uniforms:U,depthFunc:THREE.GreaterDepth,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(position.xy,1.,1.);}', // as far away as possible and drawn only in front of something nearer, so the card skips every pixel without water
+ 
+  fragmentShader:'layout(location=1) out highp vec4 glint_;\n#define DROP {gl_FragColor=vec4(0.,0.,0.,-1.);glint_=vec4(0.);return;}\n'+COMMON+`${FOGLIB}uniform vec3 amb_;uniform float sea,pxa,gsplit;uniform vec3 csc;uniform highp sampler2D splace;uniform vec2 ro[3],foa;uniform vec4 wkb[5];uniform vec4 hullp,gref,wcen,rbox,bfc;uniform vec2 bwc;uniform sampler2D csm,bfoam,bwave;uniform vec2 wext;uniform sampler2D rmap,dtex,ftex,wnear,wfar,wkel;uniform vec2 res,gpos;${H}
+  vec3 wp;vec2 vr_;bool up_,whole_;float pour_,shade_;
   uniform float wind;uniform float capk;uniform vec2 capd,capsd,sdir,wto,chw,cape,surfp;uniform vec4 cha,capc;uniform sampler2D cnear,cfar;uniform float cstep;uniform sampler2D ctex,reeft;uniform vec4 cbox;
   // depth of the water and the share of the waves that reaches a place (island.js; outside an island: the coarse depth grid, open to the sea).
   // Shelter only lowers the waves in water too shallow for the ship, so the ship and the water round it always follow the same waves.
@@ -239,8 +257,8 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   float web(vec2 q){vec2 w=vec2(tl(q,61.).r,tl(q.yx,97.).g)*7.;return clamp((ft(q+w,33.,5.04).r*.46+ft(mat2(.8,.6,-.6,.8)*(q-w)+t*.06,13.1,3.71).g*.34+(Lw>8.5?.1:ft(mat2(.28,.96,-.96,.28)*q-t*.05,4.7,2.23).g*.2)-.5)*1.55+.5,0.,1.);}
   // rings from rain drops: each cell holds one drop at a time
   vec2 drops_(vec2 q,float sz,float sp){q/=sz;vec2 c=floor(q),o=vec2(0.);float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5),a=fract(t*sp+h);vec2 d=fract(q)-.5-(vec2(fract(h*17.3+floor(t*sp+h)*.37),fract(h*31.7+floor(t*sp+h)*.61))-.5)*.5;float r=length(d)+1e-3,w=(r-a*.42)*30.;return d/r*sin(w)*exp(-w*w*.12)*(1.-a);}
-  vec2 slope(vec2 q){return texture2D(ntex,q).ba-.5;}
-  // small waves: a runs along the wind
+  
+  // small waves: a runs along the wind. (Read without naming the change per pixel: naming it costs far more time.)
   vec2 cw(vec2 q,float s,vec2 a){vec2 r=vec2(dot(q,a),dot(q,vec2(-a.y,a.x))),v=texture2D(ftex,r/s).ba-.5;return v.x*a+v.y*vec2(-a.y,a.x);}
   // the same waves in small tiles, counted from the camera (see near() above); x, y: how the place changes from pixel to pixel
   vec2 cf(vec2 q,float s,vec2 a,vec2 o,vec2 x,vec2 y){mat2 m=mat2(a.x,-a.y,a.y,a.x);vec2 v=textureGrad(ftex,m*q/s+o,m*x/s,m*y/s).ba-.5;return v.x*a+v.y*vec2(-a.y,a.x);}
@@ -249,14 +267,18 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   bool in_(vec2 p,vec4 b){return p.x>b.x&&p.y>b.y&&p.x<b.z&&p.y<b.w;}
   uvec2 pcg(ivec2 v){uvec2 u=uvec2(v)*1664525u+1013904223u;u.x+=u.y*1664525u;u.y+=u.x*1664525u;u^=u>>16u;u.x+=u.y*1664525u;u.y+=u.x*1664525u;return u^(u>>16u);}
   vec3 bubb(vec2 q,int n){q*=float(n)/64.;vec2 i=floor(q),f=q-i;ivec2 I=ivec2(i);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 g=ivec2(x,y),c=I+g;c-=n*ivec2(floor(vec2(c)/float(n)));uvec2 h=pcg(c);vec2 o=vec2(g)+vec2(h&65535u)/65535.-f;float w=float(h.x>>16u)/65535.,e=length(o)-w*.22;if(e<a){b=a;a=e;id=w;}else if(e<b)b=e;}return vec3(max(a,0.),b-a,id);}
-  vec2 sr(vec2 q,float s,vec2 a){mat2 m=mat2(a.x,a.y,-a.y,a.x);return slope(m*q/s)*m;}
-  void surface(){if(dk_.x>.12&&dk_.y<6.2&&dk_.y>4.9)discard;if(big>.5){vec2 r_=wp.xz-hullp.xy;float X_=dot(r_,hullp.zw),Y_=dot(r_,vec2(-hullp.w,hullp.z));vec3 c_=cameraPosition-wp;float cd_=length(c_),el_=max(abs(c_.y)/cd_,.01),e_=min((1.5*pxa*cd_+min(min(cd_*.0008,.7),3.*el_))/el_,5.); /* the two seas overlap by about a pixel: cut exactly at the edge, single pixels belonged to neither and drew a dotted rectangle */
-    if(X_>-110.5+e_&&X_<64.5-e_&&abs(Y_)<42.5-e_)discard;}
-   vec2 p=wp.xz,gx0=dFdx(p),gy0=dFdy(p);float dist=distance(wp,cameraPosition);
+  vec2 sr(vec2 q,float s,vec2 a){mat2 m=mat2(a.x,a.y,-a.y,a.x);return(texture2D(ntex,m*q/s).ba-.5)*m;}
+  // The change of the place from one pixel to the next, the mean of both sides. Across the edge of a wave the step is far too large: there only the side where the same water goes on counts.
+  vec3 step_(vec4 c,ivec2 q,ivec2 d){vec4 a=texelFetch(splace,q+d,0),b=texelFetch(splace,q-d,0);vec3 u=a.xyz-c.xyz,v=c.xyz-b.xyz;float U_=dot(u,u),V_=dot(v,v);return a.w<.5&&b.w<.5?vec3(0.):b.w<.5?u:a.w<.5?v:max(U_,V_)<9.*min(U_,V_)?(u+v)*.5:U_<V_?u:v;}
+  void surface(){ivec2 q0=ivec2(gl_FragCoord.xy);vec4 P0=texelFetch(splace,q0,0);if(P0.w<.5)DROP
+   {int k=int(P0.w);up_=(k&2)!=0;shade_=float(k>>2&15);pour_=float(k>>6)/1023.;}
+   vr_=P0.xz;wp=vec3(P0.x+cameraPosition.x,P0.y,P0.z+cameraPosition.z);vec3 X0=step_(P0,q0,ivec2(1,0)),Y0=step_(P0,q0,ivec2(0,1));
+   vec2 p=wp.xz,gx0=X0.xz,gy0=Y0.xz;float dist=distance(wp,cameraPosition);
+   {vec3 e_=dFdx(P0.xyz)-X0,f_=dFdy(P0.xyz)-Y0;whole_=dot(e_,e_)<=.25*dot(X0,X0)+1e-8&&dot(f_,f_)<=.25*dot(Y0,Y0)+1e-8;} // false: the edge of a wave runs through this block of four pixels, and differences between them say nothing
    if(dist>175.&&w_line.x==0.&&w_line.y==0.&&w_line.z>0.){vec3 d_=(wp-cameraPosition)/dist;gl_FragColor=vec4(w_glow(d_,dist)+w_in(d_,dist),1.);return;} // under water nothing of the surface itself can be seen this far away
   Lw=log2(512.*pxa*dist/sqrt(clamp(abs(cameraPosition.y-wp.y)/dist,.01,1.)));
   vec2 cu_=(p-cbox.xy)*cbox.zw,de_=deepAt(p);float d0=de_.x,h0,ie_=edge_(cu_),isl=step(0.,ie_),foot=exp2(Lw)/512.,sd_=1e4;vec4 S_=vec4(.5,0.,0.,1.);
-  if(isl>0.){sd_=textureLod(ctex,cu_,0.).g;if(sd_<-.75*foot-.6)discard;if(d0<60.)S_=textureLod(reeft,cu_,max(Lw-9.-log2(cstep),0.));} // no sea on land: the measured shoreline decides, not the depth picture
+  if(isl>0.){sd_=textureLod(ctex,cu_,0.).g;if(sd_<-.75*foot-.6)DROP if(d0<60.)S_=textureLod(reeft,cu_,max(Lw-9.-log2(cstep),0.));} // no sea on land: the measured shoreline decides, not the depth picture
   // little haze close by, salt haze low over the sea far out; rain comes in curtains
   float od=dist*ext*mix(1.,1.2,air),fg;if(rain>.02)od*=1.+rain*1.1*(nz(p-rip*6.,1300.)-.45);od=od*od/(od+.25)+1.42*(1.-exp(-pow(dist/8600.,1.5)))/(1.+max(cameraPosition.y-60.,0.)/500.);fg=min(1.,1.015*(1.-exp(-od)));
   if(fg>=1.&&w_line.x==0.&&w_line.y==0.&&w_line.z<=0.){vec3 v_=normalize(cameraPosition-wp);gl_FragColor=vec4(envSky(normalize(vec3(-v_.x,.012,-v_.z))),1.);return;} // fully hidden by haze or rain: nothing else to work out
@@ -276,7 +298,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   float near_r=rain>.01?1.-smoothstep(60.,240.,dist):0.;
   g*=mix(.55,1.,de_.y);N.xz-=g*rough*(1.-.55*wk.z)+kv.xy*2.2;h0+=kv.w*.55;
   // FINE RIPPLES, 2 to 40 cm long, in three sizes, each drawn only while it is larger than a pixel. fr_: how much of the fine steepness is now visible, so it is not counted a second time as roughness.
-  vec3 N0=N;float fr_=0.,mp=Lw-9.;vec2 dqx=dFdx(vr_),dqy=dFdy(vr_);if(dist<140.&&gl_FrontFacing){float mu_=.45+1.1*tl(p-rip*.8,23.).g,a0=1.-smoothstep(-6.2,-3.4,mp),a1=1.-smoothstep(-7.2,-4.6,mp),a2=1.-smoothstep(-8.3,-5.9,mp);
+  vec3 N0=N;float fr_=0.,mp=Lw-9.;vec2 dqx=gx0,dqy=gy0;if(dist<140.&&up_){float mu_=.45+1.1*tl(p-rip*.8,23.).g,a0=1.-smoothstep(-6.2,-3.4,mp),a1=1.-smoothstep(-7.2,-4.6,mp),a2=1.-smoothstep(-8.3,-5.9,mp);
    vec2 q_=vr_+(tl(p-rip*.4,3.7).ba-.5)*.16,s_=cf(q_,1.93,ca,ro[0],dqx,dqy)*chw.x*.60*a0*mu_;if(a1>0.)s_+=cf(q_,.81,cb,ro[1],dqx,dqy)*chw.y*.56*a1*(1.55-mu_*.6);if(a2>0.)s_+=cf(q_,.34,ca,ro[2],dqx,dqy)*chw.x*.54*a2*mu_;
    N.xz-=s_*rough*mix(.55,1.,de_.y)*(1.-.5*wk.z);fr_=a0*.42+a1*.32+a2*.26;}
   if(near_r>0.)N.xz+=(drops_(p,1.1,1.6)+drops_(p.yx+3.7,.63,2.1)+drops_(p+9.1,2.3,1.1))*near_r*min(1.,rain*1.5)*.32;
@@ -289,7 +311,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    // dense core of the propeller wash; round it the wide, airy foam of the hull water
    float core_=min(wk.w*1.6,1.)*smoothstep(.62-.5*wk.w,.86-.36*wk.w,cel),out_=wk.x*smoothstep(.5,.78,cel)*.62;
    foam=max(max(core_,out_)*(1.-.12*swell*min(sea,1.)),foam);}
-  if(dk_.x>0.&&dk_.y>6.){float r_=smoothstep(7.3,6.5,dk_.y)*smoothstep(6.,6.2,dk_.y)*smoothstep(-.1,.7,dk_.x);foam=max(foam,r_*smoothstep(.75-.6*r_,1.05-.6*r_,web(p*1.7)+.12));} // tumbling where it pours over the bulwark
+  if(pour_>0.){float r_=pour_;foam=max(foam,r_*smoothstep(.75-.6*r_,1.05-.6*r_,web(p*1.7)+.12));} // tumbling where it pours over the bulwark
   // WATER MOVED BY THE SHIP: slopes, white water, bubbles, and how far the water has been carried (qf), from hullwater.js
   vec2 qf=vec2(0.);if(bfc.w>.5){vec2 fq=(p-bfc.xy)*bfc.z;float fe=1.-smoothstep(.82,.98,max(abs(fq.x),abs(fq.y)));if(fe>0.){vec2 hs_=textureLod(bwave,(p-bwc)*bfc.z*.5+.5,0.).gb;N.xz-=hs_*fe;vec4 fm=textureLod(bfoam,fq*.5+.5,0.);qf=fm.ba*fe;
    foam=mix(foam,max(fm.r,foam*smoothstep(-62.,-100.,dot(p-hullp.xy,hullp.zw))),fe);aer=mix(aer,min(fm.g,1.),fe);}}
@@ -298,7 +320,6 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   float far1=smoothstep(500.,5000.,dist),kp=(1.-far1)*(1.-far1);vec4 ls=smoothstep(vec4(-.1,-.7,-2.1,-3.5),vec4(3.6,2.9,1.5,.15),vec4(mp));
   float vr=.0354*rough*rough,lost=vr*max(1.46-dot(1.-ls,vec4(.176,.176,.49,.30))*kp-.27*fr_,.004)+1.35*capsd.y*capsd.y*(1.-(1.-.35*smoothstep(500.,1100.,dist))*kp);
   N=normalize(mix(N,vec3(0.,1.,0.),far1));
-  if(w_line.x!=0.||w_line.y!=0.){float w_=w_wet();if((w_>0.)==gl_FrontFacing)discard;} // the waterline crosses the picture: each side shows only its own face
   if(w_wet()>0.){ // THE SURFACE FROM BELOW. Inside about 48 degrees from the vertical the sky shows through, squeezed into a bright round window;
    // beyond it the surface is a mirror, which shows the open water below or, in shallow water, the sand.
    float sl_=sqrt(max(lost,0.));{float nr_=1.-smoothstep(12.,75.,dist);if(nr_>0.){N.xz-=(cw(p-rip*.35,1.9,ca)*.5+cw(p-rip*.3+5.,.83,cb)*.42)*rough*nr_*1.1;if(dist<34.)N.xz-=(cw(p-rip*.24+3.,.41,ca)+cw(p.yx-rip.yx*.2,.19,cb).yx)*.3*rough*(1.-smoothstep(10.,34.,dist));}} // the finest ripples, only seen from close by
@@ -376,9 +397,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   {float n0_=clamp(V.y,.03,1.),n1_=clamp(dot(normalize(vec3(mix(-wv.yz*shoal(d0),N.xz/max(N.y,.2),.42*min(1.,.9/rough)),1.).xzy),V),.015,1.),sr_=clamp(sg_,.1,.15),ex_=5.*exp(-2.69*sr_),q_=1./(1.+22.7*sr_*sqrt(sr_)),f0_=.02+.98*pow(1.-n0_,ex_)*q_,f1_=.02+.98*pow(1.-n1_,ex_)*q_;
    float rl_=mix(1.,clamp(pow((.03+f1_)/(.03+f0_),.56)*1.05,.6,1.8),(1.-far1)*(1.-.7*nt_));const vec3 W_=vec3(.25,.5,.25);
    c=rl_>1.?c+(rl_-1.)*mix(c,sk_*dot(c,W_)/max(dot(sk_,W_),.02),.6):c*rl_;} // what is added has the colour of the mirrored sky
-  vec4 s4=smat*vec4(wp,1.);s4.xyz/=s4.w;float shp=0.;
-  if(lit>.01&&s4.x>0.&&s4.x<1.&&s4.y>0.&&s4.y<1.&&s4.z<1.){for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-   float q=dot(textureLod(smap,s4.xy+vec2(i,j)/1024.,0.),(255./256.)/vec4(16777216.,65536.,256.,1.));shp+=step(q,s4.z-.002);}// no clear shadow from a light that is nearly on the horizon, or weaker than the sky
+  float shp=0.;if(lit>.01&&shade_>0.){shp=shade_; // no clear shadow from a light that is nearly on the horizon, or weaker than the sky
    shp*=smoothstep(.02,.13,key.y)/9.;c*=1.-.45*shp*lit*min(1.,1.7*keyc.r/(.05+hor.g));}
   // THE SUN (or Moon) IN THE SEA. Every visible wave turns its own facet; the waves too small to see spread the light by their share of slope.
   // Sunlight is taken about 10 times brighter than the sky, close to the real ratio, so the path is bright because the Sun is, not because it is painted.
@@ -420,7 +439,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   float ew_=.205*(1.-.68*dg_),thick=smoothstep(1.195-f-ew_,1.195-f+ew_,net),film=smoothstep(1.02-f-ew_*1.07,1.02-f+ew_*1.07,net)*smoothstep(.05,.13,f);
   thick=mix(thick*(.62+.38*max(max(cap.g,foam),surf)),f*(.35+.45*f),far_);film=mix(film,f,far_);
   // the foam has a body: lumps catch the light on one side. Slope of the pattern from its change between neighbouring pixels.
-  vec3 fN=N;float body_=0.;{float dt_=gx0.x*gy0.y-gx0.y*gy0.x;vec2 dn_=vec2(dFdx(net),dFdy(net));if(net>0.&&abs(dt_)>1e-9){vec2 gd=vec2(dn_.x*gy0.y-dn_.y*gx0.y,dn_.y*gx0.x-dn_.x*gy0.x)/dt_*.2;gd/=1.+length(gd)*1.2;body_=(1.-smoothstep(-7.4,-5.6,mp))*smoothstep(.05,.3,V.y)*(1.-smoothstep(.012,.045,length(dn_)));/* only where a bubble is many pixels wide: the change is known per 2 x 2 pixels, and farther away that showed as flickering blocks */fN=normalize(N-vec3(gd.x,0.,gd.y)*body_*min(1.,f*1.4));}}
+  vec3 fN=N;float body_=0.;{float dt_=gx0.x*gy0.y-gx0.y*gy0.x;vec2 dn_=vec2(dFdx(net),dFdy(net));if(whole_&&net>0.&&abs(dt_)>1e-9){vec2 gd=vec2(dn_.x*gy0.y-dn_.y*gx0.y,dn_.y*gx0.x-dn_.x*gy0.x)/dt_*.2;gd/=1.+length(gd)*1.2;body_=(1.-smoothstep(-7.4,-5.6,mp))*smoothstep(.05,.3,V.y)*(1.-smoothstep(.012,.045,length(dn_)));/* only where a bubble is many pixels wide: the change is known per 2 x 2 pixels, and farther away that showed as flickering blocks */fN=normalize(N-vec3(gd.x,0.,gd.y)*body_*min(1.,f*1.4));}}
   float ndl=clamp(dot(fN,key),0.,1.);
   vec3 fc=(vec3(.4,.49,.55)*(.06+.94*lum)*(.35+.65*lv)*(.72+.28*fN.y)+keyc*.62*ndl*lit)*(.7+.36*clamp(net,0.,1.1)+.2*ce_)*(1.-.55*clamp(dot(N.xz,wto),-.45,.45));
   c=mix(c,mix(bub*1.25,fc,.45),film*.55);c=mix(c,fc,min(thick*1.05,1.));
@@ -431,6 +450,23 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   if(isl>0.&&sd_<60.+foot){float sh_=smoothstep(-.55*foot,.55*foot+.15,sd_)*mix(.62+.38*smoothstep(0.,.25,d0),1.,smoothstep(120.,600.,dist));gl_FragColor.a*=sh_;}
   glint_.r=min(ga_,12.)*gl_FragColor.a;}
   // On the horizon the edge smoothing asks for points just beyond the last triangle, where the position can become endless. Such a pixel gets the haze colour.
-  void main(){glint_=vec4(0.,1.,0.,1.);surface();if(!(glint_.r>=0.))glint_.r=0.;uvec4 b=floatBitsToUint(gl_FragColor)&0x7f800000u;if(any(equal(b,uvec4(0x7f800000u))))gl_FragColor=vec4(mix(hor,deck,smoothstep(0.,.9,gloom)),1.);}`}));
- return{sky,H,sea,near,height,flow,update,sample,COMMON,waves:C};
+  void main(){glint_=vec4(0.,1.,0.,1.);surface();if(!(glint_.r>=0.))glint_.r=0.;uvec4 b=floatBitsToUint(gl_FragColor)&0x7f800000u;if(any(equal(b,uvec4(0x7f800000u))))gl_FragColor=vec4(mix(hor,deck,smoothstep(0.,.9,gloom)),1.);}`});
+ // STEP 3. Where the edge of the water runs through a pixel, its middle can lie on something else. Then the colour comes from the neighbour that is nearest to this piece of water.
+ const sea=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:U,vertexShader:seaVert,fragmentShader:'layout(location=1) out highp vec4 glint_;\n'+CUT+`uniform highp sampler2D splace,slight,sglint;uniform sampler2D envt;
+  float off_(ivec2 q){vec4 g=texelFetch(splace,q,0);return g.w<.5?1e9:distance(g.xyz,vec3(vr_.x,wp.y,vr_.y));}
+  void main(){if(cut_())discard;ivec2 q=ivec2(gl_FragCoord.xy),b=q;float d=length(vec3(vr_.x,wp.y-cameraPosition.y,vr_.y)),m=off_(q);
+   if(!(m<.02*d+.05)){for(int i=0;i<9;i++){ivec2 o=q+ivec2(i%3-1,i/3-1);float e=off_(o);if(e<m){m=e;b=o;}}}
+   vec4 c=texelFetch(slight,b,0);if(c.a<0.)discard;float g=texelFetch(sglint,b,0).r;
+   if(b!=q){ // at the horizon this piece of water can be much farther away than the neighbour, so it is given the haze of its own distance
+    float n=length(texelFetch(splace,b,0).xz),e=exp(-pow(n/8600.,1.5)),k=d<1e7?clamp(1.-exp(-pow(d/8600.,1.5))/max(e,1e-4),0.,1.):1.;if(n>800.&&k>.01){vec2 h=vr_/max(length(vr_),1e-3);if(!(d<1e7))h=normalize(texelFetch(splace,b,0).xz);c.rgb=mix(c.rgb,textureLod(envt,vec2(atan(h.y,h.x)*.15915494+.5,.11),0.).rgb,k);g*=1.-k;}}
+   gl_FragColor=c;glint_=vec4(g,1.,0.,1.);}`}));
+ // the two hidden steps, called by look.js just before the picture is drawn; w, h: size of the picture
+ U.splace={value:null};U.slight={value:null};U.sglint={value:null};
+ const work=R?(()=>{const NE={minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter},dt=new THREE.DepthTexture(2,2,THREE.UnsignedIntType),pt=new THREE.WebGLRenderTarget(2,2,{...NE,type:THREE.FloatType,depthTexture:dt,stencilBuffer:false}),lt=new THREE.WebGLMultipleRenderTargets(2,2,2,{...NE,type:THREE.HalfFloatType,depthTexture:dt,stencilBuffer:false});
+  const A=new THREE.Scene(),B=new THREE.Scene(),m=new THREE.Mesh(geo,placeMat),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lightMat),cc=new THREE.Color();A.name=B.name='Sea';A.matrixWorldAutoUpdate=B.matrixWorldAutoUpdate=false;m.frustumCulled=q.frustumCulled=false;m.matrixAutoUpdate=false;A.add(m);B.add(q);
+  placeMat.blending=lightMat.blending=THREE.NoBlending;U.splace.value=pt.texture;U.slight.value=lt.texture[0];U.sglint.value=lt.texture[1];
+  return(cam,w,h)=>{if(!sea.visible)return;if(pt.width!==w||pt.height!==h){pt.setSize(w,h);lt.setSize(w,h)}
+   const side=sea.material.side;if(placeMat.side!==side)placeMat.side=side;m.matrixWorld.copy(sea.matrixWorld);const a=R.getClearAlpha();R.getClearColor(cc);R.setClearColor(0,0);
+   const ac=R.autoClear;R.autoClear=false;R.setRenderTarget(pt);R.clear();R.render(A,cam);R.setRenderTarget(lt);R.render(B,cam);R.autoClear=ac;R.setClearColor(cc,a);R.setRenderTarget(null)}})():()=>{};
+ return{sky,H,sea,work,near,height,flow,update,sample,COMMON,waves:C};
 };

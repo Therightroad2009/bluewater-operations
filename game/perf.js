@@ -18,8 +18,8 @@ window.PERF=function(o){const{R,U,E,sea,ship,terrain,look,free,view}=o,$=i=>docu
  const cam_=()=>{free.enter()},scenes=[['Normal sailing',()=>{}],['Rough sea, state 6',()=>{E.auto=false;E.setSea(6)}],['Storm, sea state 7',()=>{E.auto=false;E.go('storm',0);E.setSea(7)}],['Overcast and rain',()=>{E.auto=false;E.go('rain',0);E.setSea(5)}],
   ['Sunrise',()=>{UI.ms=UI.fromLocal('2026-12-23',6.3)}],['Time x10',()=>{$('tc').value=10}],['Along the coast',()=>{cam_();view(12.585,-81.692,8,-1.2,-.05)}],
   ['Above the reef',()=>{cam_();view(12.56,-81.64,160,-1.3,-.25)}],['High over San Andres',()=>{cam_();view(12.52,-81.64,900,-.6,-.45)}],['Under water',()=>{cam_();view(12.553,-81.668,-4,-1.3,-.15)}]];
- // Part 4: every drawing step timed by itself on the card, in three situations. Work done once a picture is not divided by LOAD.
- const deep=[['Normal sailing',0],['Along the coast',6],['Under water',9]],pool=[];let steps=null,cur=null,once=true,busy=false;
+ // Part 4: every drawing step timed by itself on the card, in four situations. Work done once a picture is not divided by LOAD.
+ const deep=[['Normal sailing',0],['Overcast and rain',3],['Along the coast',6],['Under water',9]],pool=[];let steps=null,cur=null,once=true,busy=false;
  const lab=n=>{if(!steps||!busy)return;if(cur&&cur.n===n&&cur.o===once)return;if(cur){gl.endQuery(qx.TIME_ELAPSED_EXT);pool.push(cur);cur=null}
   if(n!==null){const q=gl.createQuery();gl.beginQuery(qx.TIME_ELAPSED_EXT,q);cur={q,n,o:once,to:steps}}};
  const collect=()=>{while(pool.length&&gl.getQueryParameter(pool[0].q,gl.QUERY_RESULT_AVAILABLE)){const p=pool.shift(),v=gl.getQueryParameter(p.q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(p.q);if(v>=0&&v<500&&p.to===steps)steps.t[p.n]=(steps.t[p.n]||0)+v/(p.o?1:LOAD)}};
@@ -51,7 +51,7 @@ window.PERF=function(o){const{R,U,E,sea,ship,terrain,look,free,view}=o,$=i=>docu
   else{const k=r.i-N2;if(k%2===0)r.ref=s;else{parts[k>>1][2]();const v=(a,b)=>(a-b>=0?'+':'')+(a-b).toFixed(1);r.rows.push(`${parts[k>>1][0].padEnd(21)} gpu ${s.gpu?v(r.ref.gpu/LOAD,s.gpu/LOAD):'n/a'} ms`)}}
   if(r.i<N1)for(const q of s.long)r.long.push(`${scenes[r.i][0].padEnd(21)} ${q.d.toFixed(0).padStart(3)} ms at picture ${String(q.n).padStart(3)}: `+Object.entries(q.p).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>k+' '+v.toFixed(1)).join(', '));
   say();r.i++;step()};
- $('bench').onclick=()=>{if(run)return;const S=R.getDrawingBufferSize(new THREE.Vector2());away=false;run={i:0,again:-1,pause:[],long:[],env:E.save(),ms:UI.ms,tc:$('tc').value,free:free.on?[...free.pos,free.yaw,free.pitch]:null,rows:[name,`${S.x} x ${S.y} pixels, screen ${(1000/hz).toFixed(0)} Hz`,'']};say();$('report').textContent+='\nRunning (about 165 s; the second half is meant to stutter). Do not touch the controls.';step()};
+ $('bench').onclick=()=>{if(run)return;const S=R.getDrawingBufferSize(new THREE.Vector2());away=false;run={i:0,again:-1,pause:[],long:[],env:E.save(),ms:UI.ms,tc:$('tc').value,free:free.on?[...free.pos,free.yaw,free.pitch]:null,rows:[name,`${S.x} x ${S.y} pixels, screen ${(1000/hz).toFixed(0)} Hz`,'']};say();$('report').textContent+='\nRunning (about 170 s; the second half is meant to stutter). Do not touch the controls.';step()};
  return{off,get running(){return!!run},loop(){once=false;return run&&run.i>=N1&&seg?LOAD:1}, // how often the picture is drawn
   begin(now){seen(now);start=mark_=performance.now();part={};if(!first)first=start;const d=now-last;last=now;
    if(seg&&d>1000&&start-d>=seg.t0){const k=run.again===run.i?2:1;run.pause.push(`${(run.i<N1?scenes[run.i][0]:'Later part').padEnd(21)} ${(d/1000).toFixed(1)} s, window ${away?'left, hidden or covered':'in front the whole time'}, last picture took ${tk_.toFixed(0)} ms of calculation${k<2?', measured again':''}`);away=false;if(k<2){run.again=run.i;open(seg.settle,seg.len)}}

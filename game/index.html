@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caribbean Watch: Prototype 1</title>
+<title>Sea of Seven Colors: Prototype 1</title>
 <meta name="claude:search" content="A browser naval sailing prototype. Steer a PES frigate across a 3D ocean with waves and a wake, choosing Caribbean or Pacific, weather, cloud cover, sea state 1 to 10 and time of day.">
 <style>
 :root{box-sizing:border-box;color-scheme:dark;--p:rgba(8,20,30,.72);--t:#dcebf2;--a:#6fd3c7}
@@ -114,7 +114,7 @@ const U={t:{value:0},simt:{value:0},air:{value:1},sea:{value:.95},sun:{value:new
 
 U.dtex.value.needsUpdate=true;MEDIUM.init(U);
 const wake=WAKE({R,U});
-const {sky,sea,near:seaNear,height,flow,update:waveUpdate,COMMON,H}=Ocean(U,scene,R),caps=CAPS({R,U,H});
+const {sky,sea,work:seaWork,near:seaNear,height,flow,update:waveUpdate,COMMON,H}=Ocean(U,scene,R),caps=CAPS({R,U,H});
 scene.add(sea);
 sea.frustumCulled=false;sea.material.transparent=true;sea.material.forceSinglePass=true;sea.renderOrder=-.5;sky.renderOrder=-1;
 let terrain=null,bath=null,reef=null;
@@ -181,7 +181,7 @@ const FREE=FREECAM({cam,canvas:R.domElement,onchange:on=>{release();$('freeb').c
  const[la,lo,h,yw,pt]=to==='sa'?[12.553,-81.655,220,-1.57,-.12]:[13.352,-81.43,320,1.57,-.1],q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);F.goto(q.e-s.e,h,s.n-q.n,yw,pt)}});
 CAM.bind(R.domElement);CAM.ship(hullRoot);$('freeb').onclick=e=>{FREE.toggle();e.currentTarget.blur()};
 
-const look=(()=>{const l=LOOK(R,U);l.glint.attach(sea);sea.material.uniforms.gsplit=l.glint.on;return l})(),cache=SKYCACHE({R,U,scene,cam,common:COMMON,at:()=>({x,z})});
+const look=(()=>{const l=LOOK(R,U);l.glint.attach(sea);l.sea=seaWork;sea.material.uniforms.gsplit=l.glint.on;return l})(),cache=SKYCACHE({R,U,scene,cam,common:COMMON,at:()=>({x,z})});
 const fog=FOG({R,U,cam,common:COMMON});look.fog=fog;let fogShip=1;
 const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf}),WASH={wm:{value:new THREE.Matrix4()},ws:{value:new Float32Array(64)},wq:{value:new THREE.Vector4()},wv:{value:new THREE.Vector3()}},water=UNDER({scene,cam,U,R,height,look,wash:()=>WASH});
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
