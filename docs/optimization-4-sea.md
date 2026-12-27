@@ -20,8 +20,25 @@ Waves, physics, textures, resolution and edge smoothing are unchanged.
 - Storm and night were compared before that last change as well, not repeated.
 - 88 shaders within 16 pictures each; the changed shaders pass the Windows compiler.
 
-## Not known yet
+## Result on the real card, 2026-12-27 15:08
 
-Frame rate on the real card. Extra graphics memory is about 60 MB at 1920 x 949 (calculated).
+Radeon RX 6600, Opera, 75 Hz. Now 1920 x 1080, before 1920 x 949, so 14 % more pixels than in the baseline.
+
+| Situation | fps before | fps now | lowest before | lowest now | graphics ms at full speed, before | now |
+|---|---|---|---|---|---|---|
+| Normal sailing | 74 | 75 | 37 | 73 | 14.3 | 6.7 |
+| Rough sea, state 6 | 73 | 75 | 37 | 74 | 14.6 | 6.7 |
+| Storm, sea state 7 | 61 | 74 | 37 | 37 | 16.2 | 8.2 |
+| Overcast and rain | 55 | 75 | 37 | 74 | 17.9 | 8.8 |
+| Sunrise | 74 | 75 | 37 | 74 | 13.4 | 7.5 |
+| Time x10 | 61 | 75 | 37 | 73 | 15.9 | 7.6 |
+| Along the coast | 75 | 75 | 74 | 73 | 11.2 | 7.3 |
+| Above the reef | 75 | 75 | 74 | 74 | 9.3 | 7.3 |
+| High over San Andres | 75 | 75 | 74 | 74 | 5.8 | 6.4 |
+| Under water | 75 | 75 | 73 | 74 | 5.2 | 4.1 |
+
+Sea, normal sailing: 9.04 ms before, 1.98 now. Rain (9.4 ms): clouds in view 2.37, sea 2.15, fog 1.11.
+Storm still had 1.1 % late pictures; its cause is not known, the graphics time leaves room.
+Extra graphics memory: about 60 MB at 1920 x 949 (calculated).
 
 LESSON: `textureGrad` instead of a plain texture read made the sea pass about twice as slow in the test browser.
