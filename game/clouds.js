@@ -98,12 +98,15 @@ const MARCH=`uniform vec2 coff_;uniform vec3 und,amb_;
    if(!in_){in_=true;if(big>0.){tg=t;t-=big*SK*.55;}big=0.;continue;}
    float lod=log2(max(t*PXA,1.)),st=(r.y>r.x?70.:34.)*(.55+2.4*(1.-T))*SK+.0036*t*SK*(.6+.9*(1.-T)),dn=dens(r,p,h,lod,FINE);
    if(dn>.004&&lng>st*1.3&&near_<1){t-=lng*.7;lng=0.;near_=4;continue;} // walked into a cloud with a long step: a little back, then finely
-   near_--;if(dn>.004){lng=0.;float sg=SIG(r,h),a=1.-exp(-dn*sg*st),ts=tosun_(p,h,lod+1.);
-    float hf=r.y>max(r.x,r.z)?clamp((h-cb_.x)/7000.,0.,1.):r.z>r.x?clamp((h-cb_.y)/cb_.z,0.,1.):clamp((h-cb_.x)/(m.g*1000.),0.,1.);
+   near_--;if(dn>.004){lng=0.;float sg=SIG(r,h),a=1.-exp(-dn*sg*st),ts=tosun_(p,h,lod+1.),mg=m.g;
+    // Light spreads sideways inside a cloud. Its shade follows the mean height of the heaps within half a kilometre, not that of this one heap alone:
+    // a low heap grown together with a tall one used to look like a pale, see-through ball in front of it
+    if(r.x>=max(r.y,r.z)&&T>.05){vec2 c_=(p-cmc.xy)*cmc.z+.5,o_=vec2(520.,190.)*cmc.z;mg=(textureLod(cmap,c_+o_,0.).g+textureLod(cmap,c_-o_,0.).g+textureLod(cmap,c_+vec2(-o_.y,o_.x),0.).g+textureLod(cmap,c_-vec2(-o_.y,o_.x),0.).g+m.g)*.2;}
+    float hf=r.y>max(r.x,r.z)?clamp((h-cb_.x)/7000.,0.,1.):r.z>r.x?clamp((h-cb_.y)/cb_.z,0.,1.):clamp((h-cb_.x)/(mg*1000.),0.,1.);
     // light that has been scattered many times reaches deep into the cloud: three terms, each weaker and further reaching
     float L=(exp(-ts)*p0*.60+exp(-ts*.30)*p1*.32+exp(-ts*.075)*.17)*(1.-.45*exp(-dn*9.)*(1.-smoothstep(.2,.9,mu)));
     // daylight from the sky above and from the sea below, held back by the cloud over this point
-    float ov=r.z>=max(r.x,r.y)?m.a*(1.-hf)*cb_.z*.0021:r.y>r.x?(1.-hf)*2.2:(1.-hf)*m.g*.75*smoothstep(-.3,.5,m.r);
+    float ov=r.z>=max(r.x,r.y)?m.a*(1.-hf)*cb_.z*.0021:r.y>r.x?(1.-hf)*2.2:(1.-hf)*mg*.75*smoothstep(-.3,.5,m.r);
     vec3 am=mix(dn_,up_,smoothstep(.0,.95,hf*.75+.25*(1.-dn)))*mix(1.,.50+.62*exp(-ov*1.05),.85)*(.80+.20*exp(-ts*.5));
     // under a closed grey sky the light comes through unevenly: thick rolls are dark, thin places between them pale, torn shreds hang below
     if(ga>.02){vec4 e=textureLod(n3,vec3(p.x*.8+p.y*.25,h*1.5-evo*.3,p.y)/7300.,max(lod-5.8,0.)),e2=textureLod(n3,vec3(p.y,h*1.4,p.x)/2300.+.4,max(lod-4.2,0.));float u=smoothstep(.34,.70,e.a*.5+e.r*.25+e2.r*.25);am*=mix(1.,mix(.60,1.34,u),ga*mix(.55,1.,clamp(storm+rain,0.,1.))*(1.-.45*cq.y));}

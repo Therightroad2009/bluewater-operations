@@ -6,7 +6,7 @@
 // GIVEN: steel hull (COTECMAR). Everything about plating layout, wear and exact paint is typical practice, not data of this ship.
 window.SHIPMAT=function(o){const{R,U}=o;
  const one=(a)=>{const t=new THREE.DataTexture(new Uint8Array(a),1,1);t.needsUpdate=true;return t};
- const S={s_ws:WETSHIP.uniform,s_dk:WETSHIP.deck,s_dt:WETSHIP.clock,s_rn:WETSHIP.rain,s_rf:WETSHIP.rainF,s_rw:WETSHIP.rainW,...MEDIUM.uni(U),s_ud:U.udep,s_map:{value:one([255,0,0,0])},s_paint:{value:null},s_grit:{value:null},s_env:{value:null},s_envt:U.envt,ntex:U.ntex,s_dec:{value:null},uday:U.day,s_key:U.key,s_keyc:U.keyc,s_g:U.gloom,s_wl:{value:new THREE.Vector3()},s_wp:{value:new THREE.Vector2()},s_c64:U.c64};
+ const S={s_ws:WETSHIP.uniform,s_dk:WETSHIP.deck,s_dt:WETSHIP.clock,s_rn:WETSHIP.rain,s_rf:WETSHIP.rainF,s_rw:WETSHIP.rainW,...MEDIUM.uni(U),s_ud:U.udep,s_px:U.pxa,s_map:{value:one([255,0,0,0])},s_paint:{value:null},s_grit:{value:null},s_env:{value:null},s_envt:U.envt,ntex:U.ntex,s_dec:{value:null},uday:U.day,s_key:U.key,s_keyc:U.keyc,s_g:U.gloom,s_wl:{value:new THREE.Vector3()},s_wp:{value:new THREE.Vector2()},s_c64:U.c64};
 
  // ---- repeating fine textures: RG slope, B roughness, A tint ----
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
@@ -80,12 +80,12 @@ window.SHIPMAT=function(o){const{R,U}=o;
   vec2 seam(float x,float per,float w){float d=(fract(x/per-.5)-.5)*per,f=fwidth(x)+1e-5,c=clamp(1.-(abs(d)-w)/f,0.,1.)*min(1.,2.*w/f);return vec2(-d/w*exp(-d*d/(w*w)*1.6)*min(1.,w/f),c);}
   float lineN(vec2 p){return texture2D(ntex,p).r;}
 `;
- const make=(n,Kd)=>{const hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',inside=n=='interior',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
+ const make=(n,Kd)=>{const lid=n=='weapon_grey'||n=='panel_grey',hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',inside=n=='interior',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...Kd),roughness:1,metalness:1,side:THREE.FrontSide});if(pane)Object.assign(m,{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});if(decal){m.transparent=true;m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}
   const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,inside,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
   // centroid: a triangle smaller than a pixel is often touched beside the pixel's middle; without it the values run far past those of its corners and the pixel flashes white
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,S);
-   s.vertexShader='attribute vec2 det;attribute vec4 pk,vb;centroid varying vec4 vVb;centroid varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <normal_pars_vertex>','centroid varying vec3 vNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
+   s.vertexShader='attribute float thin;uniform float s_px;attribute vec2 det;attribute vec4 pk,vb;centroid varying vec4 vVb;centroid varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <normal_pars_vertex>','centroid varying vec3 vNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n/* rails and wires thinner than about a third of a pixel break into dots: they are drawn that wide, never more than ten times their size */if(thin>.5){float r_=thin*.0005;transformed+=normalize(normal)*clamp(.19*s_px*distance((modelMatrix*vec4(position,1.)).xyz,w_cam)-r_,0.,r_*9.);}\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
    s.fragmentShader=common+(decal?'uniform sampler2D s_dec;\n':'')+s.fragmentShader.replace('#include <normal_pars_fragment>','centroid varying vec3 vNormal;').replace('#include <color_fragment>',`
     Mp=${decal?'vec4(1.,0.,0.,0.)':'mix(vec4(vVb.xyz,0.),texture2D(s_map,vAt),step(.5,vVb.w))'};Mp=clamp(Mp,0.,1.);float ao=Mp.r,edge=Mp.g,close=Mp.b,run=Mp.a;vec2 d=vDet;${hull?'if(vVb.w>.5){/* plates lie level and straight up on every face, also on the sloped ones */vec3 n_=abs(hn);d=n_.y>.85*length(hn)?hp.xz:vec2(n_.z>.6*n_.x?hp.x:hp.z,hp.y);}':''}detK=d;
     vec4 P=texture2D(s_paint,d*1.25),P2=texture2D(s_paint,d.yx*.137+.31);float big=texture2D(ntex,d*.021+hp.z*.013).r;
@@ -140,10 +140,11 @@ ${n=='weapon_grey'||n=='panel_grey'?`    // hands and ropes: polished edges on m
     vec2 w1=seam(d.y+.6,2.4,.016),w2=seam(d.x+1.1+floor((d.y+.6)/2.4)*2.7,7.2,.016);slopeN.xy+=vec2(w2.x,w1.x)*.25;c*=1.-close*vec3(.2,.2,.21);
 `:mark?`    vec4 G=texture2D(s_grit,d*1.6);slopeN.xy+=(G.rg*2.-1.)*.4;float worn=smoothstep(.56,.8,lineN(d*.11+.2)*.55+P2.a*.45);c*=.82+.2*G.a+(P2.a-.5)*.1;c=mix(c,vec3(.45,.46,.46),worn*.28*smoothstep(.2,.75,1.-G.a+.2));
 `:inside?`    // the wheelhouse: one material, colours by number (tools/ship-model/bridge.js)
-    {int t_=int(vPk.w*255.+.5);vec3 k_=t_==1?vec3(.13,.145,.16):t_==2?vec3(.62,.64,.63):t_==3?vec3(.72,.73,.72):t_==4?vec3(.30,.325,.345):t_==5?vec3(.20,.215,.23):t_==6?vec3(.10,.105,.11):t_==7?vec3(.045,.05,.06):t_==8?vec3(.52,.53,.54):t_==9?vec3(.42,.03,.025):t_==10?vec3(.025):t_==11?vec3(.012,.03,.045):t_==12?vec3(.012,.035,.02):t_==13?vec3(.03,.032,.036):t_==14?vec3(.55):t_==15?vec3(.78):vec3(.30,.19,.10);
-     c=k_*(1.+(P2.a-.5)*.10+(P.a-.5)*.05);rough=t_==1?.7:t_==7?.62:t_==8?.35:t_>10&&t_<14?.12:.5;met=t_==8?.7:0.;slopeN.xy*=.3;c*=1.-.35*close;
+    {int t_=int(vPk.w*255.+.5);vec3 k_=t_==1?vec3(.13,.145,.16):t_==2?vec3(.62,.64,.63):t_==3?vec3(.72,.73,.72):t_==4?vec3(.30,.325,.345):t_==5?vec3(.20,.215,.23):t_==6?vec3(.10,.105,.11):t_==7?vec3(.045,.05,.06):t_==8?vec3(.52,.53,.54):t_==9?vec3(.42,.03,.025):t_==10?vec3(.025):t_==11?vec3(.012,.03,.045):t_==12?vec3(.012,.035,.02):t_==13?vec3(.03,.032,.036):t_==14?vec3(.55):t_==15?vec3(.78):t_==17?vec3(.085,.092,.10):t_==18?vec3(.60,.62,.62):t_==19?vec3(.10,.004,.004):t_==20?vec3(.01,.02,.10):t_==21?vec3(.80,.82,.82):vec3(.30,.19,.10);
+     c=k_*(1.+(P2.a-.5)*.10+(P.a-.5)*.05);rough=t_==3?.22:t_==17?.42:t_==20||t_==21?.25:t_==1?.7:t_==7?.62:t_==8?.35:t_>10&&t_<14?.12:.5;met=t_==8?.7:0.;slopeN.xy*=.3;c*=1.-.35*close;
      // screens: a chart or radar picture that glows faintly, as they are set on a bridge
-     if(t_>10&&t_<14){vec2 g=abs(fract(d*vec2(9.,9.))-.5);float l_=smoothstep(.47,.5,max(g.x,g.y));inGlow=(t_==11?vec3(.03,.10,.15):t_==12?vec3(.02,.11,.05):vec3(.09,.10,.11))*(.35+.9*texture2D(ntex,d*.7).r+.5*l_);}}
+     if(t_>10&&t_<14){vec2 g=abs(fract(d*vec2(9.,9.))-.5);float l_=smoothstep(.47,.5,max(g.x,g.y));inGlow=(t_==11?vec3(.03,.10,.15):t_==12?vec3(.02,.11,.05):vec3(.09,.10,.11))*(.35+.9*texture2D(ntex,d*.7).r+.5*l_);}
+     if(t_==19)inGlow=vec3(.85,.05,.03);else if(t_==20)inGlow=vec3(.02,.05,.42);else if(t_==21)inGlow=vec3(.17,.18,.18);}
 `:pane?`    // window glass: clear, slightly tinted, two smooth faces (n = 1.52). Rain and spray stand on it as beads, and run down in tracks they keep wiping
     {float ang_=length(fwidth(d));vec2 wd=sunk?vec2(0.):wetAt(hp,normalize(hn),1.);float D_=wd.y,F_=wd.x;slopeN=vec3((P2.rg*2.-1.)*.0015,1.);rough=.03;c=vec3(0.);
      if(D_>.01){float tr_=lineN(vec2(d.x*1.9,d.y*.07+ut*.02)),tk=smoothstep(.62,.72,tr_)*min(1.,F_*2.);
@@ -186,7 +187,8 @@ ${hull||black||decal?`    // JUST OUT OF THE WATER: wet up to where the sea has 
       // rings where drops fall into standing water
       if(s_rn.z>.03&&up_>.5&&fw_<.02&&Wf>.05){vec2 g=hp.xz*6.5,i=floor(g);float h=wh_(i),tt=ut*1.7+h*9.,k_=floor(tt);tt-=k_;vec2 o=fract(g)-.5-(vec2(wh_(i+k_),wh_(i-k_))-.5)*.5;float l=length(o),r_=tt*.45,on_=step(wh_(i+k_*3.1),s_rn.z*.9)*(1.-tt)*exp(-pow((l-r_)*16.,2.));slopeN.xy+=o/max(l,.03)*sin((l-r_)*60.)*on_*.35*(1.-fw_/.02)*Wf;}
      }}
-    Wd=max(Wd,sunk?0.:wetl);Wf=max(Wf,sunk?0.:wetl*.7);
+${lid?`    Wf*=1.-.85*smoothstep(.45,.8,hn.y); // hatches, lids and gun housings stand proud of the deck: water runs off them and leaves them damp, it does not lie there as a pool
+`:''}    Wd=max(Wd,sunk?0.:wetl);Wf=max(Wf,sunk?0.:wetl*.7);
 ${deck||mark?`    c*=1.-(sunk?.3:.34*Wd+.10*Wf);rough=mix(rough,min(rough,.42),Wd*.85);rough=mix(rough,.085,Wf*.92);filmK=Wf*smoothstep(.45,.8,hn.y);slopeN.xy*=1.-.88*Wf;met*=1.-Wf;
 `:glass?`    rough=mix(rough,.16,Wd*.5);
 `:`    c*=1.-(sunk?.15:.10*Wd+.05*Wf);rough=mix(rough,min(rough,.26),Wd*.75);rough=mix(rough,.08,Wf*.8);slopeN.xy*=1.-.45*Wf;
@@ -204,7 +206,8 @@ ${hull||black||decal?`    c*=1.-.2*wetl*(sunk?0.:1.);if(!sunk)rough=mix(rough,.1
       float mm=D.x*1000.*lvl,film=smoothstep(.35,1.15,mm*(.3+1.7*n1))*smoothstep(.15,.6,mm);
       // damp paint left behind, dries in patches
       float dm=(1.-.8*Wd)*smoothstep(.0,.55,E_.x*lvl*1.5-.75*wn_(hp.xz*1.7+3.)*(1.-E_.x*.6));
-      c*=1.-${deck?'.26':'.12'}*max(dm,film)-.1*film;rough=mix(rough,${deck?'.5':'.24'},dm*.7);
+${lid?`      dm=max(dm,film*up_*(.45+.4*n1));film*=1.-.93*up_;
+`:''}      c*=1.-${deck?'.26':'.12'}*max(dm,film)-.1*film;rough=mix(rough,${deck?'.5':'.24'},dm*.7);
       if(film>.003){// ripples: steeper where it runs fast, almost flat where it stands
        float dn_=max(length(fwidth(w_)),1e-4),fa_=clamp(.05/dn_,0.,1.),e=.07+dn_;vec2 rp=mix(vec2(dk_(a2+vec2(e,0.)),dk_(a2+vec2(0.,e))),vec2(dk_(a1+vec2(e,0.)),dk_(a1+vec2(0.,e))),m1)-n1;
        vec2 sl_=clamp(-rp/e*(.03+.06*min(sp_,1.6)+.1*E_.z)*(.35+.65*fa_),-.45,.45);slopeN.xy=mix(slopeN.xy,sl_,film*.94*up_);
@@ -236,7 +239,7 @@ ${glass||pane?'     if(r<.2)rad=textureLod(s_envt,vec2(atan(rw.z,rw.x)*.15915494
      vec3 sk=textureLod(s_env,nw,5.).rgb;float dn=dot(sk,vec3(.33))/max(vAv,.02);
      reflectedLight.indirectDiffuse*=mix(1.,clamp(dn,.55,1.5),.4)*mix(vec3(ao),vec3(1.),.12*(1.-ao)+.1*diffuseColor.rgb);reflectedLight.directDiffuse*=1.-.35*close;reflectedLight.directSpecular*=1.-.6*close;
 ${inside?`     // daylight that comes in through the windows and is passed on by walls and ceiling, calculated with the shape (bake.cpp). The point value is the square root of the light, and it is lifted: the eye adapts to a room, one picture for outside and inside can not
-     {float L_=vVb.x;vec3 o_=(textureLod(s_env,vec3(nw.x+.02,.2,nw.z),5.5).rgb+textureLod(s_env,vec3(1.,.25,.6),5.5).rgb+textureLod(s_env,vec3(-1.,.25,-.6),5.5).rgb)/3.;o_=mix(o_,vec3(dot(o_,vec3(.3,.5,.2))),.5);reflectedLight.indirectDiffuse=diffuseColor.rgb*o_*(L_*2.6+.08);reflectedLight.indirectSpecular*=min(L_*3.,1.);}
+     {float L_=vVb.x;vec3 o_=(textureLod(s_env,vec3(nw.x+.02,.2,nw.z),5.5).rgb+textureLod(s_env,vec3(1.,.25,.6),5.5).rgb+textureLod(s_env,vec3(-1.,.25,-.6),5.5).rgb)/3.;o_=mix(o_,vec3(dot(o_,vec3(.3,.5,.2))),.5);reflectedLight.indirectDiffuse=diffuseColor.rgb*o_*(L_*4.4+.11);reflectedLight.indirectSpecular*=min(L_*3.,1.);}
 `:''}     if(sunk){ // Light scattered by the water, from all sides: strong from above, weak from below, so the plating darkens towards the keel and its shape shows.
       // Under the flat of the bottom the ship itself shades the water. The waves overhead make the light from the bright surface flicker over the plating, also on the side away from the Sun.
       float un_=clamp(-nw.y,0.,1.),bl_=1.12-.6*smoothstep(.2,4.5,zz)*(1.-.55*un_)-.62*un_*smoothstep(.35,.95,un_);

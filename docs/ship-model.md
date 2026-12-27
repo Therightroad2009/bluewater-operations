@@ -44,3 +44,12 @@ NOT confirmed, please correct when better information exists:
 - Under water: a thin bright line at the horizon. It came with optimization pass 4.
 
 Real card: not measured yet.
+
+## Second round, 2026-12-27 evening
+- Bridge front rebuilt after a photo of the real bridge: three front windows, one long console, displays, instrument box, strip lights, high-back chairs. The rear half is not in the photo and stays an assumption.
+- Bow: the lining inside the bulwark ended in a step at x = 51.27 and left a gap. Closed.
+- Rails, wires and antennas thinner than about a third of a pixel broke into dots. They are now drawn at least that wide (at most ten times their size), from the attribute `thin`. A gentle edge step in look.js (`soften`) works on the ship only.
+- Lids, hatches and gun housings shed water: they get damp, but the water calculated on the deck no longer lies on them as a pool (`lid` in shipmat.js). Before, whole VLS lids turned into dark mirrors with a hard border.
+- Foam (hullwater.js): the bow wave throws a sheet along the hull that breaks and thins out towards the stern, after photos of the real ship at speed.
+- Clouds (clouds.js): a low heap beside a tall one is now shaded from the average around it; before it looked like a pale ball in front of the dark cloud.
+- Checks: ship movement identical, 88 shaders within 16 textures, 29 changed shaders pass the Windows compiler, drawing time without a graphics card 2,734 ms (before 2,768), flicker 1,447 bright dots per picture (before 1,664). A real graphics card has not been measured.

@@ -18,7 +18,9 @@ module.exports=(K,H)=>{const{side,edgeY,stTop,grid,S0,S1,at,cl}=H,TH=.12;
   const cap=stTop.map(x=>{const y=edgeY(x),z=zt(x,y),t=Math.min(TH,z),r=Math.min(.03,t*.3),o=[];for(let i=0;i<=3;i++){const a=i/3*Math.PI/2;o.push([x,y-r+r*Math.sin(a),z-r+r*Math.cos(a)])}for(let i=0;i<=3;i++){const a=Math.PI/2+i/3*Math.PI/2;o.push([x,y-r+r*Math.sin(a),z-t+r+r*Math.cos(a)])}return o});
   grid(cap,{e:()=>.95,d:p=>[p[0],p[2]]});
   K.part('hull','panel_grey',{big:1});const inner=(x0,x1,lo)=>{const L=[x0,...stTop.filter(x=>x>x0+.02&&x<x1-.02),x1].map(x=>{const y1=edgeY(x)-.03,y0=lo(x),r=[];for(let i=0;i<=2;i++){const y=y1+(y0-y1)*i/2;r.push([x,y,Math.max(0,zt(x,y)-TH)])}return r});grid(L,{n:(j,i)=>{const x=L[j][i][0],n=nl(x,L[j][i][1]);return n?V.mul(n,-1):null}})};
-  inner(-53.5,-30.64,()=>4.96);inner(-30.64,5.98,()=>7.9);inner(5.98,16.59,()=>10.64);inner(16.59,26.5,x=>edgeY(x)-1.2);inner(26.5,51.27,x=>deckY(x)-.03);
+  inner(-53.5,-30.64,()=>4.96);inner(-30.64,5.98,()=>7.9);inner(5.98,16.59,()=>10.64);inner(16.59,26.5,x=>edgeY(x)-1.2);inner(26.5,51.27,x=>deckY(Math.min(x,51.269))-.03);
+  // right forward: down to the sloping plate in front of the small top deck, then along that deck to the stem
+  inner(51.27,51.66,x=>5.40+(x-51.27)*2.128);inner(51.66,53.45,x=>6.235+(x-51.66)*.02);
  });
  // stem: rounded bar down the bow
  K.part('hull','hull_grey',{big:1});{const P=[];for(let i=0;i<=14;i++){const y=6.3*(1-i/14),r=['wl','a','b','kn'].map(k=>at(k,S1)),L=[...r,[S1,6.33,0]];let q=1;while(q<L.length-1&&L[q][1]<y)q++;const a=L[q-1],b=L[q],t=(y-a[1])/(b[1]-a[1]);P.push([a[0]+(b[0]-a[0])*t-.035,y,0])}K.tube(P,.045,10)}

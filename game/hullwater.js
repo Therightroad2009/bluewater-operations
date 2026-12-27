@@ -78,19 +78,25 @@ root.HULLWATER=function(o){const{U,R,flow,bow,scene}=o,{B,keel}=bow,M=mid(B,keel
    a.ba+=vel*dt;a.ba*=exp(-dt/.75);
    // it dissolves in pieces: thin places open first, water full of bubbles holds its foam longer
    vec2 pq=w-a.ba;float h1=nz(pq,11.3),h2=nz(pq.yx+31.,4.3),un=clamp((h1*.6+h2*.4-.5)*3.4+.5,0.,1.);
-   a.r*=exp(-dt*(.05+.6*un*un+.012*hs)/(1.+2.6*a.g));a.r=max(a.r-dt*.008,0.);a.g*=exp(-dt/(9.+7.*a.g));
-   // Water between the hull's own froth and the band of the bow wave clears sooner than the band
-   float wb=max(5.5*pow(min(spd,16.)/7.7,1.8),.5),aft_=clamp((54.-X)/107.,0.,1.),bl=2.1*pow(max(spd,0.)/7.7,1.35)*aft_; // wb: see WAKE.WB; bl: width of the layer of water the hull drags along, 0 at the bow, 2.1 m at the stern at 15 knots
-   if(by&&s.x>.06&&g>0.&&X<30.)a.r*=exp(-dt*.42*smoothstep(bl,bl+1.5,g)*(1.-smoothstep(.38*wb,.7*wb,g)));
+   a.r*=exp(-dt*(.04+.42*un*un+.012*hs)/(1.+2.6*a.g));a.r=max(a.r-dt*.008,0.);a.g*=exp(-dt/(9.+7.*a.g));
+   // wb: how far the sheet of the bow wave reaches from the hull (see WAKE.WB); bl: width of the layer of water the hull drags along, 0 at the bow, 2.1 m at the stern at 15 knots
+   float wb=max(5.5*pow(min(spd,16.)/7.7,1.8),.5),aft_=clamp((54.-X)/107.,0.,1.),bl=2.1*pow(max(spd,0.)/7.7,1.35)*aft_;
+   // aft of midships the sheet opens slowly between the hull's own froth and its outer band
+   if(by&&s.x>.06&&g>0.&&X<8.)a.r*=exp(-dt*.2*smoothstep(8.,-25.,X)*smoothstep(bl,bl+1.5,g)*(1.-smoothstep(.45*wb,.75*wb,g)));
    // new white water
    float mk=0.,bb=0.;
    if(by&&s.x>.06&&g>-.6){float gg=max(g,0.),pt=nz(w+F*time*spd*.12,9.7)*.6+nz(w.yx+time*.8,3.9)*.4,pa=smoothstep(.38,.7,pt);
     float fast=smoothstep(7.,13.,spd),wd=.45+1.15*min(s.z,1.4)+1.5*fast*smoothstep(46.,24.,X)*min(s.z*2.,1.);mk+=4.2*s.z*exp(-gg*gg/(wd*wd))*(.35+1.1*pa);
     // THE LAYER ALONG THE HULL: froth from a crawl upwards, growing evenly from the bow to the stern, with a ragged edge
     float e_=bl*(.62+.76*nz(w+F*time*spd*.25,7.9)),in_=1.-smoothstep(.55*e_,e_+.35,gg),rub=s.w*(.55*smoothstep(1.3,4.,spd)+min(spd*spd/75.,2.5))*smoothstep(0.,.05,aft_);
-    mk+=rub*2.2*in_*smoothstep(.5-.16*aft_,.74-.16*aft_,pt);bb+=rub*.45*in_*(.4+.6*pa)+s.z*.9*exp(-gg*gg/(wd*wd*1.5));
-    // THE BOW WAVE BREAKS: its crest slants aft from the hull, 35 degrees off the track. Foam falls along it and then lies still, so it drops back beside the ship as a band
-    float c_=X-(43.-gg*1.43),bk=smoothstep(4.,12.5,spd),bw=bk*7.*exp(-c_*c_/(6.+.5*wb))*smoothstep(.2*wb,.55*wb,gg)*(1.-smoothstep(.8*wb,1.12*wb+.2,gg+(pt-.5)*.35*wb))*smoothstep(.62-.42*bk,.84-.4*bk,pt);mk+=bw;bb+=bw*.45*bk;}
+    mk+=rub*2.2*in_*smoothstep(.5-.16*aft_,.74-.16*aft_,pt);bb+=rub*.07*in_*(.4+.6*pa)+s.z*.5*exp(-gg*gg/(wd*wd*1.5));
+    // THE BOW WAVE BREAKS. As on pictures of the ship at speed: the white water begins as a point where the hull side enters the water, its edge moves outwards
+    // evenly and reaches its full distance wb a little forward of midships. Inside that edge the water keeps tumbling, so a dense sheet lies there, not a band.
+    // Lumps along the outer edge, fine streaks across the track, here and there a strip of clean water next to the plating
+    float bk=smoothstep(4.,12.5,spd),lw=38.*pow(wb/14.8,.55),tw=(42.5-X)/lw,lp=nz(w+F*time*spd*.10,12.1)*.6+nz(w.yx+F*time*spd*.10,5.3)*.4,go=wb*1.05*(1.-pow(max(1.-tw,0.),1.3))*(.80+.40*lp);
+    if(tw>0.&&bk>.002&&X>-56.){vec2 a_=vec2(dot(w,F),dot(w,S));float sk=nz(vec2(a_.x+a_.y*.35,a_.y*.22),3.3)*.55+pt*.45,on=smoothstep(0.,.07,tw)*mix(1.,.16,smoothstep(8.,-48.,X)),ho=max(go,.25),
+      cr=exp(-pow((gg-ho*.84)/(.13*ho+.28),2.)),sh_=smoothstep(ho*1.02+.12,ho*.84,gg)*smoothstep(-.2,.7,gg-1.5*smoothstep(.52,.7,nz(w+F*time*spd*.3,27.))*smoothstep(.15,.5,tw)),
+      bw=bk*on*(5.*cr*smoothstep(.22,.5,sk)+smoothstep(5.5,12.,spd)*(3.4-1.5*min(tw,1.))*sh_*smoothstep(.26,.58,sk));mk+=bw;bb+=bw*.07;}}
    // behind the transom: two propeller streams and the water closing in over them
    if(beh>-.6&&beh<28.&&n<9.){float r1=(n-3.1)/(1.7+.05*max(beh,0.)),nn=nz(w+time*vec2(1.9,-2.3),6.7)*.55+nz(w.yx-time*1.4,2.9)*.45,j=exp(-max(beh,0.)/9.);
     mk+=thr*2.4*j*(3.4*exp(-r1*r1)*smoothstep(.3,.62,nn)+1.4*exp(-n*n/9.)*smoothstep(2.,9.,beh)*smoothstep(.36,.66,nn)+1.2*exp(-pow((n-5.9)/1.1,2.))*smoothstep(.42,.7,nn)+1.7*smoothstep(6.4,4.,n)*smoothstep(.4,.7,nn));bb+=thr*j*1.7*smoothstep(8.,4.5,n);}

@@ -1,9 +1,10 @@
 // Wheelhouse: walls with real window openings, glass, roof with its brow, bridge wings, and the room inside.
-// Outside dimensions come from the first model. No plan of the inside has been published: consoles, chairs and chart table follow common practice for a frigate of this size.
+// Outside dimensions come from the first model. The forward half of the room (windows, console, displays, instrument box, ceiling, chairs) follows a photograph supplied by Alcon;
+// its sizes are estimated from that picture. The aft half (plotting table, chart table, racks, door) is not in the picture and follows common practice.
 'use strict';
 const{V,T,circle,rrect,pt}=require('./kernel.js');
 // colours inside, chosen by number: the shader reads the table in ship materials
-const C={floor:1,wall:2,ceil:3,desk:4,desk2:5,trim:6,seat:7,steel:8,red:9,black:10,screenA:11,screenB:12,screenC:13,lampOff:14,white:15,wood:16};
+const C={floor:1,wall:2,ceil:3,desk:4,desk2:5,trim:6,seat:7,steel:8,red:9,black:10,screenA:11,screenB:12,screenC:13,lampOff:14,white:15,wood:16,dash:17,work:18,redLit:19,blueLit:20,paper:21};
 module.exports=(K,H)=>{const F=H.F,sym=L=>L.concat(L.slice().reverse().map(p=>[p[0],-p[1]])),ring=(y,L)=>sym(L).map(p=>[p[0],y,p[1]]);
  const I=(tone,fine)=>K.part('bridge_inside','interior',{fine:!!fine}).tone=C[tone];
  const ty=.1;// wall thickness
@@ -32,7 +33,7 @@ module.exports=(K,H)=>{const F=H.F,sym=L=>L.concat(L.slice().reverse().map(p=>[p
  const len=(i,j)=>V.len(V.sub(L0[j],L0[i]));
  // starboard side: from outside the bow is on the right
  const sideW=[[1.84,2.90],[3.0,4.07],[4.17,5.23],[5.33,6.40]].map(q=>[q[0],q[1],.15,.81]);
- wall(L0[0],L0[1],L1[1],L1[0],sideW);wall(L0[1],L0[2],L1[2],L1[1],row(len(1,2),2,.13,.13));wall(L0[2],L0[3],L1[3],L1[2],row(len(2,3),4,.13,.13));
+ wall(L0[0],L0[1],L1[1],L1[0],sideW);wall(L0[1],L0[2],L1[2],L1[1],row(len(1,2),2,.13,.13));{const L=len(2,3),g=.14,m=.13,c=1.08,w=(L-2*m-2*g-c)/2;wall(L0[2],L0[3],L1[3],L1[2],[[m,m+w],[m+w+g,m+w+g+c],[L-m-w,L-m]].map(q=>[...q,.15,.81]))}// two wide panes and a narrow one in the middle, as in the photograph
  wall(L0[3],L0[4],L1[4],L1[3],row(len(3,4),2,.13,.13));const Ls=len(4,5);wall(L0[4],L0[5],L1[5],L1[4],sideW.map(q=>[Ls-q[1],Ls-q[0],q[2],q[3]]).reverse());
  K.part('bridge','hull_grey');for(let i=1;i<5;i++)K.rod(L0[i],L1[i],.03,10,{open:1});
  // back wall
@@ -62,31 +63,57 @@ module.exports=(K,H)=>{const F=H.F,sym=L=>L.concat(L.slice().reverse().map(p=>[p
  I('wall');{const a=ring(fl,inA),b=ring(12.2,inA);for(let i=0;i<5;i++)K.face([a[i+1],a[i],b[i],b[i+1]])}K.face([[xb,fl,-4.4],[xb,fl,4.4],[xb,ce,4.4],[xb,ce,-4.4]],[],[1,0,0]);
  // joints of the lining panels, skirting
  I('trim',1);for(let z=-3.6;z<=3.7;z+=1.2)K.box(xb,xb+.012,fl+.1,ce,z-.012,z+.012,.003);K.box(xb,xb+.02,fl,fl+.1,-4.37,4.37,.005);K.both(()=>{for(let x=12.2;x<16.6;x+=1.2)K.box(x-.012,x+.012,fl+.1,12.18,4.352,4.37,.003);K.box(xb,16.7,fl,fl+.1,4.345,4.37,.005)});
- // ceiling: panel joints, light fittings (off), cable tray, grab rail
- I('trim',1);for(let x=12.4;x<18.8;x+=1.05){const h=x<16.8?4.36:4.36-(x-16.8)*.9;K.box(x-.008,x+.008,ce-.012,ce,-h,h,.003)}
- I('lampOff');for(const x of[12.9,15.0,17.1])for(const z of[-2.4,0,2.4])K.box(x-.55,x+.55,ce-.05,ce-.002,z-.14,z+.14,.015,2);
- I('steel');K.tube([[17.9,ce-.18,-2.6],[17.9,ce-.18,2.6]],.018,8);for(const z of[-2.4,-1.2,0,1.2,2.4])K.rod([17.9,ce-.18,z],[17.9,ce,z],.012,6);K.both(()=>K.tube([[12.4,ce-.18,3.7],[16.2,ce-.18,3.7],[17.4,ce-.18,2.75]],.018,8,{bend:.2}));
- // ---- forward console: follows the front windows, sloping screens, dark tops
- const desk=(w,o={})=>{// local: u along the desk, y up, z towards the operator; stands with its back at z=0
-  I('desk');K.solid([[-w/2,0,.0],[w/2,0,0],[w/2,0,.52],[-w/2,0,.52],[-w/2,.72,.78],[w/2,.72,.78],[w/2,.80,.78],[-w/2,.80,.78],[-w/2,.86,.48],[w/2,.86,.48],[-w/2,1.12,.22],[w/2,1.12,.22],[-w/2,1.12,0],[w/2,1.12,0]],[[3,2,5,4],[4,5,6,7],[7,6,9,8],[8,9,11,10],[10,11,13,12],[12,13,1,0],[0,3,4,7,8,10,12],[1,13,11,9,6,5,2]],.02,2);
-  I('desk2');K.box(-w/2+.03,w/2-.03,.06,.66,.555,.575,.008);I('trim',1);for(let u=-w/2+.35;u<w/2-.1;u+=.45)K.box(u-.006,u+.006,.08,.62,.57,.60,.003);
-  const sl=Math.atan2(.26,.26);const n=o.screens||1,sw=Math.min(.56,(w-.12)/n-.06);for(let i=0;i<n;i++){const u=(i-(n-1)/2)*(w-.08)/n;K.at(T.move(u,.99,.35),()=>K.at(T.rx(-sl),()=>{I('black');K.box(-sw/2-.025,sw/2+.025,-.155,.17,-.01,.022,.01,2);I(['screenA','screenB','screenC'][(i+(o.s||0))%3]);K.face(rrect(sw,.27,.008,1,0,.008).map(p=>[p[0],p[1],.0235]))}))}
-  // keyboard, trackball and rows of switches on the flat part
-  for(let i=0;i<n;i++){const u=(i-(n-1)/2)*(w-.08)/n;K.at(T.move(u,.838,.63),()=>K.at(T.rx(-Math.PI/2+.197),()=>{I('black',1);K.box(-.2,.12,-.07,.06,0,.014,.005);I('trim',1);for(let k=0;k<3;k++)K.box(-.185,.105,-.058+k*.038,-.03+k*.038,.012,.019,.003);I('steel',1);K.ball([.19,-.01,.012],.024,10);I('trim',1);for(let k=0;k<6;k++)K.cyl([-.2+k*.05,.1,0],[-.2+k*.05,.1,.018],.011,8)}))}
- };H.desk=desk;
- const put=(x,y,z,yaw,f)=>K.at(mm2(T.move(x,y,z),T.ry(yaw)),f),mm2=(a,b)=>require('./kernel.js').mm(a,b);
- // z of a desk points aft (towards the operator): turn local z to -x
- for(const[z,w,s]of[[-1.62,1.45,0],[0,1.7,1],[1.62,1.45,2]])put(18.55,fl,z,-Math.PI/2,()=>desk(w,{screens:w>1.6?3:2,s}));
- K.both(q=>put(17.02,fl,2.98,-Math.PI/2-.82,()=>desk(1.2,{screens:2,s:1})));
- // helm in the middle: small wheel and two levers
- put(17.62,fl,0,-Math.PI/2,()=>{});I('black');K.at(T.move(17.74,fl+.93,-.02),()=>K.at(T.rz(.9),()=>{K.tube(circle(.13,20).map(p=>[p[0],0,p[1]]),.013,8,{closed:1});for(const a of[0,2.1,4.2])K.rod([0,0,0],[.13*Math.cos(a),0,.13*Math.sin(a)],.009,6);K.cyl([0,-.1,0],[0,.015,0],.026,12)}));K.both(()=>{I('steel');K.box(17.72,17.86,fl+.8,fl+.86,.5,.62,.01,2);I('black');K.rod([17.79,fl+.86,.56],[17.74,fl+1.0,.56],.009,6);K.ball([17.74,fl+1.01,.56],.026,10)});
- // overhead panel with repeaters above the front windows
- I('desk');K.box(18.55,18.86,ce-.24,ce-.01,-1.9,1.9,.02,2);for(let i=0;i<6;i++){const z=-1.5+i*.6;K.at(T.frame([18.548,ce-.125,z],[0,0,1],[0,1,0],[-1,0,0]),()=>{I('black');K.cyl([0,0,0],[0,0,.02],.085,20,{e:.004});I('screenC');K.face(circle(.07,20).map(p=>[p[0],p[1],.0215]))})}
- // ---- chairs
- const chair=(x,z,yaw=0)=>K.at(mm2(T.move(x,fl,z),T.ry(yaw)),()=>{I('steel');K.cyl([0,0,0],[0,.03,0],.24,20);K.cyl([0,.02,0],[0,.62,0],.05,14);K.tube(circle(.17,16).map(p=>[p[0],.3,p[1]]),.012,6,{closed:1});I('seat');K.box(-.25,.25,.6,.72,-.26,.26,.05,3);K.at(T.move(-.22,.72,0),()=>K.at(T.rz(.16),()=>{K.box(-.055,.055,.0,.68,-.24,.24,.05,3);K.box(-.05,.05,.7,.9,-.15,.15,.045,3)}));for(const s of[-1,1]){I('steel');K.rod([-.12,.66,s*.28],[-.12,.92,s*.28],.012,6);I('seat');K.box(-.16,.2,.91,.95,s*.29-.035,s*.29+.035,.015,2)}});
- chair(16.55,-1.62);chair(16.5,1.62);chair(16.62,0);chair(15.75,3.55);
+ // ceiling: glossy metal strips laid athwartships, two lengthwise joints, round lamps (off) and loudspeakers, air outlet in the middle
+ const mm2=(a,b)=>require('./kernel.js').mm(a,b),put=(x,y,z,yaw,f)=>K.at(mm2(T.move(x,y,z),T.ry(yaw)),f),cy=ce-.003,strip=(x0,x1,z0,z1)=>K.face([[x0,cy,z0],[x1,cy,z0],[x1,cy,z1],[x0,cy,z1]],[],[0,-1,0]),half=x=>x<16.8?4.36:4.36-(x-16.8)*.9;
+ I('trim',1);for(let x=11.64;x<18.9;x+=.3)strip(x-.006,x+.006,-half(x),half(x));for(const z of[-1.62,-1.54,1.54,1.62])strip(xb,18.85,z-.007,z+.007);
+ const disc=(x,z,r,t,rim)=>{I('steel',1);K.lathe([[r+.03,0],[r+.03,.008],[r+.008,.02],[r,.012]],20,[x,ce,z],[0,-1,0]);I(t,1);K.face(circle(r,20).map(p=>[x+p[0],ce-.011,z+p[1]]),[],[0,-1,0]);if(rim){I('trim',1);for(const k of[.35,.6,.85])K.tube(circle(r*k,16).map(p=>[x+p[0],ce-.013,z+p[1]]),.004,4,{closed:1})}};
+ for(const x of[12.75,14.55,16.35])for(const z of[-3.1,-.75,.75,3.1])disc(x,z,.1,'lampOff');for(const z of[-2.15,0,2.15])disc(z?17.7:17.3,z,.1,'lampOff');for(const[x,z]of[[15.45,-2.3],[15.45,2.3],[13.6,0],[17.0,-3.0],[17.0,3.0]])disc(x,z,.085,'black',1);
+ I('black',1);K.at(T.frame([16.75,ce,0],[1,0,0],[0,0,1],[0,-1,0]),()=>{for(const q of[.29,.23,.17,.11])K.plate(rrect(2*q,2*q,.01,1),0,.022,.004,{holes:[rrect(2*q-.05,2*q-.05,.008,1)]});K.face(rrect(.12,.12,.01,1).map(p=>[p[0],p[1],.012]))});
+ // ---- console: one unbroken body along the front and corner windows. Dark sloping panel, light work surface, dark front
+ const CP=[[16.86,fl,-4.24],[18.77,fl,-2.37],[18.77,fl,2.37],[16.86,fl,4.24]],S0=[.13,1.15],S1=[.53,.875],PF={dash:[[0,1.155],[.115,1.16],S0,S1],work:[S1,[.56,.862],[.84,.85],[.862,.838],[.862,.80],[.84,.79],[.74,.79]],desk2:[[.74,.79],[.66,.74],[.62,.1],[.57,.1],[.57,0]]};
+ for(const k in PF){I(k);K.sweep(CP,PF[k],false,true)}
+ {const all=[[0,0],...PF.dash,...PF.work.slice(1),...PF.desk2.slice(1)];K.both(()=>{const d=V.nrm(V.sub(CP[2],CP[3])),o=[-d[2],0,d[0]],t=o[0]<0?1:-1,l=all.map(q=>V.add(CP[3],[o[0]*q[0]*t,q[1],o[2]*q[0]*t]));I('dash');K.face(l,[],V.mul(d,-1))})}
+ I('trim',1);for(let z=-2.0;z<=2.0;z+=.5)K.box(18.13,18.152,fl+.12,fl+.72,z-.005,z+.005,.002);
+ // things set into the sloping panel. u: metres to starboard along the front, or along a corner side; x right, y up the slope, z out of it
+ const sl=V.nrm([S0[0]-S1[0],S0[1]-S1[1],0]),on=(u,f,c=0)=>{const o=(S0[0]+S1[0])/2,h=(S0[1]+S1[1])/2;let X=[0,0,1],A=[-1,0,0],b=[18.77,fl,u];if(c){X=V.nrm(V.sub(CP[c<0?1:3],CP[c<0?0:2]));A=V.cross(X,[0,1,0]);b=V.lerp(CP[c<0?0:2],CP[c<0?1:3],u)}const Y=V.nrm(V.add(V.mul(A,sl[0]),[0,sl[1],0])),Z=V.cross(X,Y);K.at(T.frame(V.add(V.add(b,V.mul(A,o)),[0,h,0]),X,Y,Z),f)};
+ const F2=(t,w,h,x=0,y=0,z=.016,fine=1)=>{I(t,fine);K.face(rrect(w,h,.006,1,x,y).map(p=>[p[0],p[1],z]))},O=(t,r,x,y,z,fine=1,n=24)=>{I(t,fine);K.face(circle(r,n,x,y).map(p=>[p[0],p[1],z]))},line=(t,a,b,w,z)=>{const d=V.nrm([b[0]-a[0],b[1]-a[1],0]),q=[-d[1]*w/2,d[0]*w/2];I(t,1);K.face([[a[0]+q[0],a[1]+q[1],z],[b[0]+q[0],b[1]+q[1],z],[b[0]-q[0],b[1]-q[1],z],[a[0]-q[0],a[1]-q[1],z]],[],[0,0,1])};
+ const screen=(w=.56,h=.37)=>{I('black');K.plate(rrect(w+.05,h+.05,.012,2),0,.014,.004)},keys=(x0,y,n,t='trim',q=.02,g=.03)=>{for(let i=0;i<n;i++)F2(t,q,q,x0+i*g,y,.004)};
+ on(-1.37,()=>{screen();F2('screenA',.56,.37,0,0,.016,0)});// camera and chart picture
+ on(-.74,()=>{I('trim');K.plate(rrect(.58,.42,.01,1),0,.008,.003);for(let j=0;j<6;j++)for(let i=0;i<9;i++)if((i*7+j*5)%4)F2((i*3+j)%11==0?'redLit':(i+j)%5==0?'work':'steel',.026,.016,-.22+i*.055,.13-j*.05,.0095);F2('steel',.5,.008,0,-.17,.0095)});// alarm and lighting panel
+ on(0,()=>{screen(.58,.38);F2('paper',.58,.38,0,0,.016,0);for(const x of[-.14,.14]){I('trim',1);K.tube(circle(.085,24,x,.05).map(p=>[p[0],p[1],.0175]),.0022,4,{closed:1});line('trim',[x,.05],[x+(x<0?.05:-.03),.11],.004,.0185)}I('blueLit',1);F2('blueLit',.5,.02,0,-.09,.0175);for(let i=0;i<5;i++)F2('steel',.075,.035,-.2+i*.1,-.14,.0175)});// steering and engine display
+ for(const u of[.86,1.50])on(u,()=>{screen();F2('paper',.56,.37,0,0,.016,0);O('blueLit',.158,-.05,0,.0172,0,32);line('paper',[-.05,0],[-.05+.05,.15],.003,.0185);I('steel',1);K.tube(circle(.08,24,-.05,0).map(p=>[p[0],p[1],.018]),.0012,3,{closed:1});for(let i=0;i<6;i++)F2('steel',.075,.026,.21,.13-i*.05,.0172)});// the two radars
+ on(.44,()=>{I('black');K.box(-.028,.028,-.13,.13,0,.035,.012,2);K.box(-.034,.034,.08,.14,0,.05,.012,2);K.box(-.034,.034,-.14,-.08,0,.05,.012,2)});// handset
+ on(2.0,()=>{F2('paper',.18,.2,-.06,.02,.004);I('black',1);K.box(.09,.15,-.12,.1,0,.03,.01,2)});
+ // corner sides: a light unit with a small screen to port, panels with switches to starboard
+ on(.5,()=>{I('work');K.box(-.36,.36,-.2,.2,-.05,.05,.015,2);I('black');K.plate(rrect(.42,.22,.01,1,-.02,.03),.05,.058,.003);F2('screenB',.38,.18,-.02,.03,.0595,0);keys(-.2,-.14,10)},-1);on(.18,()=>{for(let j=0;j<3;j++)keys(-.12,.1-j*.08,6,'steel',.022,.045)},-1);
+ on(.36,()=>{screen(.44,.3);F2('screenC',.44,.3,0,0,.016,0)},1);on(.68,()=>{for(let j=0;j<4;j++)keys(-.16,.13-j*.085,8,j==1?'work':'steel',.022,.042)},1);
+ // on the work surface: keyboards and tracker balls in front of the displays, papers
+ for(const z of[-1.37,.86,1.50]){I('black',1);K.box(17.98,18.11,fl+.853,fl+.868,z-.2,z+.12,.004);I('steel',1);K.ball([18.04,fl+.86,z+.2],.022,10)}I('paper',1);K.face([[17.96,fl+.8545,-.9],[18.17,fl+.862,-.88],[18.17,fl+.862,-.58],[17.96,fl+.8545,-.6]],[],[0,1,0]);
+ // microphones on bent stalks
+ for(const[z,q]of[[-1.72,-1],[-.55,-1],[.55,1]]){I('black',1);K.cyl([18.7,fl+1.155,z],[18.7,fl+1.18,z],.025,12);K.tube([[18.7,fl+1.17,z],[18.66,fl+1.3,z+q*.03],[18.55,fl+1.38,z+q*.13],[18.48,fl+1.38,z+q*.2]],.005,6,{bend:.08});K.cyl([18.48,fl+1.38,z+q*.2],[18.44,fl+1.37,z+q*.235],.013,10)}
+ // ---- helm console: runs aft from the middle of the front console to the helmsman
+ I('work');K.box(17.12,17.95,fl+.80,fl+.86,-.56,.56,.015,2);I('desk');K.box(17.18,17.95,fl+.0,fl+.80,-.52,.52,.015,2);I('trim',1);for(const z of[-.26,.26])K.box(17.172,17.19,fl+.1,fl+.7,z-.004,z+.004,.002);
+ I('dash');K.solid([[17.3,.86,.30],[17.3,.86,-.30],[17.72,.86,-.30],[17.72,.86,.30],[17.3,.885,.30],[17.3,.885,-.30],[17.72,.97,-.30],[17.72,.97,.30]].map(p=>[p[0],p[1]+fl,p[2]]),[[0,1,2,3].reverse(),[4,7,6,5],[0,3,7,4],[1,5,6,2],[0,4,5,1],[3,2,6,7]],.008,1);
+ I('black');K.at(T.move(17.36,fl+.93,0),()=>K.at(T.rz(.75),()=>{K.tube(circle(.095,20).map(p=>[p[0],0,p[1]]),.011,8,{closed:1});for(const a of[0,2.1,4.2])K.rod([0,0,0],[.095*Math.cos(a),0,.095*Math.sin(a)],.007,6);K.cyl([0,-.06,0],[0,.012,0],.022,12)}));
+ K.at(T.frame([17.51,fl+.93,0],[0,0,1],V.nrm([.42,.085,0]),V.nrm([-.085,.42,0])),()=>{for(let j=0;j<4;j++)for(let i=0;i<8;i++)if((i+j)%5)F2(j==2&&i>5?'redLit':i%3==1?'work':'steel',.024,.018,-.24+i*.068,-.03+j*.055,.004)});
+ for(const z of[.38,.47]){I('black');K.box(17.42,17.62,fl+.86,fl+.878,z-.03,z+.03,.006,1);I('steel');K.rod([17.52,fl+.87,z],[17.5,fl+.97,z],.007,6);I('black');K.ball([17.5,fl+.98,z],.02,10)}I('black',1);K.box(17.3,17.5,fl+.86,fl+.90,-.5,-.4,.014,2);I('paper',1);K.face([[17.2,fl+.8615,.08],[17.27,fl+.8615,.08],[17.27,fl+.8615,.28],[17.2,fl+.8615,.28]],[],[0,1,0]);
+ // ---- instrument box under the ceiling: five red figures between a small blue screen and a clock, seven round dials below
+ {const W=.88,A=[17.86,ce],B=[18.06,ce-.33],q=(p,z)=>[p[0],p[1],z];I('work');K.solid([q(A,W),q(A,-W),q([18.3,ce],-W),q([18.3,ce],W),q(B,W*.97),q(B,-W*.97),q([18.2,ce-.33],-W*.97),q([18.2,ce-.33],W*.97)],[[4,5,1,0],[7,6,5,4].slice().reverse(),[2,6,7,3],[0,3,7,4],[1,5,6,2]],.012,2);
+  const Y=V.nrm([A[0]-B[0],A[1]-B[1],0]),X=[0,0,1],Z=V.cross(X,Y);K.at(T.frame([(A[0]+B[0])/2,(A[1]+B[1])/2,0],X,Y,Z),()=>{
+   // figures made of seven strokes
+   const seg7=[[0,1,2,4,5,6],[2,5],[0,2,3,4,6],[0,2,3,5,6],[1,2,3,5],[0,1,3,5,6],[0,1,3,4,5,6],[0,2,5],[0,1,2,3,4,5,6],[0,1,2,3,5,6]],w=.022,h=.021,dig=(n,x,y)=>{const P=[[[0,2*h],[w,2*h]],[[0,h],[0,2*h]],[[w,h],[w,2*h]],[[0,h],[w,h]],[[0,0],[0,h]],[[w,0],[w,h]],[[0,0],[w,0]]];for(const s of seg7[n]){const[a,b]=P[s];line('redLit',[x+a[0],y+a[1]],[x+b[0],y+b[1]],.005,.0125)}};
+   [[-.49,'0084'],[-.245,'0121'],[0,'0354'],[.245,'0112'],[.49,'0065']].forEach(([x,t])=>{I('black');K.plate(rrect(.2,.088,.006,1,x,.088),0,.011,.003);[...t].forEach((c,i)=>dig(+c,x-.075+i*.043,.067))});
+   I('black');K.plate(rrect(.135,.125,.006,1,-.70,.085),0,.011,.003);F2('blueLit',.11,.1,-.70,.085,.0125,0);
+   const dial=(x,y,r,t,a)=>{I(t=='paper'?'black':'steel');K.plate(rrect(2*r+.03,2*r+.03,.008,1,x,y),0,.011,.003);O(t,r,x,y,.0125,0,24);const m=t=='paper'?'trim':'steel';for(let i=0;i<12;i++){const b=i/12*6.2832;line(m,[x+Math.cos(b)*r*.78,y+Math.sin(b)*r*.78],[x+Math.cos(b)*r*.93,y+Math.sin(b)*r*.93],.0035,.0135)}line(m,[x-Math.cos(a)*r*.2,y-Math.sin(a)*r*.2],[x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72],.005,.0145)};
+   dial(.70,.085,.052,'paper',1.1);line('trim',[.70,.085],[.70+.03,.085-.012],.006,.0145);[2.2,1.4,.9,1.57,2.5,.4,1.9].forEach((a,i)=>dial(-.69+i*.23,-.075,.056,i==3?'black':'paper',a))})}
+ // ---- chairs: high dark backs that narrow to a head rest, on steel columns that slide on deck rails
+ const back=[[.235,0],[.27,.12],[.285,.32],[.27,.46],[.205,.58],[.17,.68],[.155,.80],[.11,.86]],chair=(x,z,yaw=0)=>K.at(mm2(T.move(x,fl,z),T.ry(yaw)),()=>{I('steel');K.cyl([0,.02,0],[0,.05,0],.2,20);K.cyl([0,.04,0],[0,.60,0],.052,14);K.rod([.0,.46,-.02],[-.04,.42,-.26],.009,6);K.both(()=>K.box(-.45,.55,0,.025,.14,.19,.006,1));K.tube([[.03,.24,-.17],[.36,.24,-.17],[.36,.24,.17],[.03,.24,.17]],.013,8,{bend:.08});I('seat');K.box(-.25,.27,.58,.71,-.27,.27,.055,3);
+  K.at(T.move(-.2,.70,0),()=>K.at(T.rz(.13),()=>{K.at(T.frame([-.05,0,0],[0,0,1],[0,1,0],[-1,0,0]),()=>K.plate(back.concat(back.slice().reverse().map(p=>[-p[0],p[1]])),0,.1,.035,{seg:3,back:1}));K.both(()=>K.box(-.08,.05,.08,.46,.2,.28,.03,2))}));K.both(()=>{I('steel');K.rod([-.14,.66,.3],[-.14,.9,.3],.012,6);I('seat');K.box(-.18,.2,.89,.93,.265,.34,.015,2)})});
+ chair(16.38,0);chair(16.55,-1.72);chair(16.55,1.72);
+ // light strips between the dark mats
+ I('steel');for(const z of[-.95,.95])K.box(15.55,18.1,fl,fl+.012,z-.03,z+.03,.004);for(const s of[-1,1])K.box(15.5,15.56,fl,fl+.012,s*2.6-1.65,s*2.6+1.65,.004);I('red');K.ball([16.98,fl+1.42,4.18],.05,12);
  // ---- middle: tactical table with two flat displays; at the back chart table and equipment racks
- put(14.35,fl,0,0,()=>{I('desk');K.loft([[-.45,.0,.75],[.45,0,.75],[.45,0,-.75],[-.45,0,-.75]],[[-.6,.86,.95],[.6,.86,.95],[.6,.86,-.95],[-.6,.86,-.95]],.03,2);I('black');K.box(-.56,.56,.86,.895,-.91,.91,.01,2);for(const s of[-1,1]){I(s>0?'screenA':'screenB');K.face([[-.42,.897,s*.45+.36],[.42,.897,s*.45+.36],[.42,.897,s*.45-.36],[-.42,.897,s*.45-.36]])}I('steel');K.tube([[-.66,.8,-1],[.66,.8,-1],[.66,.8,1],[-.66,.8,1]],.014,8,{closed:1})});
+ put(13.6,fl,0,0,()=>{I('desk');K.loft([[-.45,.0,.75],[.45,0,.75],[.45,0,-.75],[-.45,0,-.75]],[[-.6,.86,.95],[.6,.86,.95],[.6,.86,-.95],[-.6,.86,-.95]],.03,2);I('black');K.box(-.56,.56,.86,.895,-.91,.91,.01,2);for(const s of[-1,1]){I(s>0?'screenA':'screenB');K.face([[-.42,.897,s*.45+.36],[.42,.897,s*.45+.36],[.42,.897,s*.45-.36],[-.42,.897,s*.45-.36]])}I('steel');K.tube([[-.66,.8,-1],[.66,.8,-1],[.66,.8,1],[-.66,.8,1]],.014,8,{closed:1})});
  I('desk2');K.box(xb+.02,xb+.98,fl,fl+.9,-4.0,-2.15,.02,2);I('wood');K.box(xb+.02,xb+1.02,fl+.9,fl+.935,-4.04,-2.11,.008,2);I('white');K.box(xb+.16,xb+.86,fl+.936,fl+.939,-3.65,-2.6,.001);I('trim',1);for(let k=0;k<5;k++)K.box(xb+.98,xb+.99,fl+.1+k*.15,fl+.235+k*.15,-3.95,-2.2,.004);I('black');K.tube([[xb+.05,fl+.94,-2.3],[xb+.05,fl+1.4,-2.3],[xb+.35,fl+1.45,-2.5]],.01,6,{bend:.1});
  for(let k=0;k<4;k++){const z=.9+k*.72;I('desk2');K.box(xb+.02,xb+.62,fl,fl+1.75,z,z+.68,.015,2);I('black');K.box(xb+.6,xb+.632,fl+1.12,fl+1.6,z+.07,z+.61,.006);I(['screenB','screenC','screenA','screenC'][k]);K.face([[xb+.6335,fl+1.16,z+.1],[xb+.6335,fl+1.56,z+.1],[xb+.6335,fl+1.56,z+.58],[xb+.6335,fl+1.16,z+.58]],[],[1,0,0]);I('trim',1);for(let j=0;j<6;j++)K.box(xb+.612,xb+.63,fl+.14+j*.15,fl+.25+j*.15,z+.07,z+.61,.003)}
  // door in the back wall, fire extinguishers, telephones, handrail
