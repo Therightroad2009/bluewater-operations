@@ -28,6 +28,24 @@ One pause of 5.3 s while the window was left, hidden or covered; that part was m
 So the baseline is slower than that version: up to 13.2 ms, sea 6.38 ms. Cause not measured yet.
 Between them: softer wind streaks, water and foam at the hull, wake after "Wake Patterns".
 
-## Large window, about 1920 x 942
+## Large window, 1920 x 949, 2026-12-27 13:56, Opera, started from the folder
 
-Not measured yet.
+The browser reported a 60 Hz screen, but the pictures came at 75 per second.
+
+| Situation | fps | 1 % low | lowest | late | calculation ms (most) | graphics ms | graphics ms at full speed |
+|---|---|---|---|---|---|---|---|
+| Normal sailing | 74 | 37 | 37 | 1.6 % | 4.3 (12) | 13.0 | 14.3 |
+| Rough sea, state 6 | 73 | 37 | 37 | 2.5 % | 2.8 (4) | 13.2 | 14.6 |
+| Storm, sea state 7 | 61 | 37 | 37 | 22.1 % | 3.0 (4) | 16.1 | 16.2 |
+| Overcast and rain | 55 | 37 | 37 | 37.1 % | 2.9 (5) | 18.1 | 17.9 |
+| Sunrise | 74 | 43 | 37 | 0.8 % | 2.8 (4) | 12.9 | 13.4 |
+| Time x10 | 61 | 37 | 37 | 22.5 % | 4.5 (7) | 15.7 | 15.9 |
+| Along the coast | 75 | 74 | 74 | 0.0 % | 2.1 (5) | 11.7 | 11.2 |
+| Above the reef | 75 | 74 | 74 | 0.0 % | 2.9 (4) | 9.1 | 9.3 |
+| High over San Andres | 75 | 74 | 74 | 0.0 % | 2.7 (4) | 6.9 | 5.8 |
+| Under water | 75 | 73 | 73 | 0.0 % | 1.6 (3) | 7.1 | 5.2 |
+
+Most expensive steps, normal sailing (14.0 ms): sea 9.04, clouds 1.09, fog 0.84, hull water and foam 0.76, far trees 0.37, edge smoothing 0.32, final picture 0.30.
+Along the coast (10.9 ms): sea 5.91. Under water (5.9 ms): sea 2.29.
+Longest calculations: 11 to 12 ms, of which "flag, sound" 8 to 9 ms, only in the first situation.
+Memory: 79 pictures, 315 shapes, 86 shaders, script 202 MB. First picture after 1.1 s.
