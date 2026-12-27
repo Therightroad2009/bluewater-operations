@@ -1,0 +1,7 @@
+// do the map files load by themselves while the game runs, as for a player?
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');const dir=process.argv[2];
+const srv=http.createServer((q,r)=>{const f=path.join(dir,q.url=='/'?'index.html':q.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':'text/html'});r.end(fs.readFileSync(f))}).listen(0);
+(async()=>{const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});const p=await b.newPage({viewport:{width:320,height:180}});
+p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,500)));p.on('console',m=>m.type()==='error'&&console.log('ERROR',m.text().slice(0,300)));const three=fs.readFileSync('node_modules/three/build/three.min.js');await p.route('**/three.min.js',r=>r.fulfill({body:three,contentType:'text/javascript'}));
+await p.goto('http://localhost:'+srv.address().port+'/');const t0=Date.now();for(let i=0;i<14;i++){await p.waitForTimeout(6000);console.log(((Date.now()-t0)/1000).toFixed(0)+' s',await p.evaluate(()=>{try{const I=terrain.islands;return Object.keys(I.T)+' | near '+(I.near&&I.near.k)+' pieces '+I.count+' trees '+trees.count}catch(e){return e.message}}));if(i===4)await p.evaluate(()=>{FREE.toggle();FREE.goto(28000,60,-85000,.6,-.1)})}
+await b.close();srv.close()})();

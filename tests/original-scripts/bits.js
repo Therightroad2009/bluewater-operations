@@ -1,0 +1,4 @@
+// the ten-question reading against a known picture value
+const fs=require('fs');let s=fs.readFileSync('/root/w/t/cl.js','utf8');
+s=s.replace("return[Math.round(t1-t)","{const L=[];const orig=R.render;let seen=0;R.render=function(sc,c){if(sc.name==='Cloud shadows'){seen++;const t=R.getRenderTarget();const cc=new THREE.Color(window.VV,0,0);t.scissorTest=false;R.setRenderTarget(t);R.setClearColor(cc,1);R.clear(true,false,false);R.setClearColor(0,0);t.scissorTest=true;return}if(sc.name==='Shade on the ship')return orig.call(R,sc,c)};for(const v of[0,.07,.2,.371,.5,.66,.8,.93,1]){window.VV=v;for(let i=0;i<5;i++){for(let k=0;k<8;k++)cache.update(96,54,false);gl.flush();await new Promise(r=>setTimeout(r,60))}L.push(v+'='+cache.shade.toFixed(3))}console.warn('SHADE '+seen+' key '+U.key.value.y.toFixed(2)+' '+L.join(' '))}return[Math.round(t1-t)").replace("p.evaluate(([","p.evaluate(async([");
+module._compile(s,'/root/w/t/bits_.js');

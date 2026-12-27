@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caribbean Watch: Prototype 1</title>
+<meta name="claude:search" content="A browser naval sailing prototype. Steer a PES frigate across a 3D ocean with waves and a wake, choosing Caribbean or Pacific, weather, cloud cover, sea state 1 to 10 and time of day.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--p:rgba(8,20,30,.72);--t:#dcebf2;--a:#6fd3c7}
+html,body{margin:0;height:100%;overflow:hidden;background:#061019;color:var(--t);font:13px/1.4 ui-monospace,monospace}
+canvas{display:block;touch-action:none}
+.box{position:fixed;background:var(--p);border:1px solid #6fd3c755;border-radius:8px;padding:10px 12px}
+#data{left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
+#data b{color:var(--a)}
+#ctl{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+button{font:inherit;color:var(--t);background:#14303f;border:1px solid #6fd3c766;border-radius:5px;padding:8px 10px}
+select{font:inherit;color:var(--t);background:#14303f;border:1px solid #6fd3c766;border-radius:5px;padding:6px}
+input{vertical-align:middle;accent-color:var(--a);width:140px}
+#data{left:10px;top:172px!important;line-height:1.7}#data b{color:#5fd18a!important;display:inline-block;width:64px}
+.box{background:#07100dd9!important;border-color:#5fd18a40!important;border-radius:4px!important}
+#clock{left:10px;top:10px;width:100px;text-align:center;cursor:pointer;z-index:8;padding:8px}#clock b,#clock small{display:block}
+#ctl{z-index:10;gap:14px!important;align-items:flex-end!important}.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px;color:#5fd18a}.grp>div{display:flex;flex-wrap:wrap;gap:3px}
+.grp.id{flex-direction:row;align-items:center;gap:7px;font-size:18px}.flag{width:30px;height:20px;background:linear-gradient(#fcd116 50%,#003893 50% 75%,#ce1126 75%)}
+button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:pointer}button.on{background:#1f5c3c!important;border-color:#5fd18a!important}
+#oc{width:64px;font:inherit;background:#0f1f19;color:#e4f2e9;border:1px solid #5fd18a44;border-radius:4px;padding:7px}
+#dev{left:50%;transform:translateX(-50%);top:40px;z-index:12;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}#dev[hidden]{display:none}#wxbox{display:flex;flex-direction:column;gap:6px;border:1px solid #5fd18a55;border-radius:4px;padding:6px 10px 10px;margin:0}#wxbox legend{color:#5fd18a;padding:0 5px}#cc{width:150px}
+.mapmain #data{display:none}.mapmain #mi{top:172px!important}.mapmain #mt{top:250px!important;max-height:45vh;overflow:auto}
+@media(max-width:700px){#ctl{max-height:38vh;overflow:auto}button{padding:5px 6px!important}}
+</style></head><body>
+<div id="clock" class="box"><canvas id="dial" width="100" height="100"></canvas><b id="dtime"></b><small id="ddate"></small></div>
+<div class="box" id="data"></div>
+<div class="box" id="ctl">
+ <div class="grp id"><i class="flag" role="img" aria-label="Colombian flag"></i><b>PES</b></div>
+ <div class="grp"><span>PROPULSION</span><div id="tele"></div></div>
+ <div class="grp"><span>RUDDER</span><div><button data-k="a">Port (A)</button><button data-k="x">Midships (X)</button><button data-k="d">Stbd (D)</button></div></div>
+ <div class="grp"><span>COURSE °T</span><input id="oc" inputmode="numeric" maxlength="3" placeholder="manual"></div>
+ <div class="grp"><span>TIME</span><div><button data-tc class="on">1×</button><button data-tc>5×</button><button data-tc>10×</button><button data-tc>30×</button><input type="hidden" id="tc" value="1"></div></div>
+ <div class="grp"><span>VIEW</span><div><button id="swap">Map (Tab)</button><button id="follow">Camera: Free</button><button id="reset">Reset</button><button id="freeb">Free camera (2)</button></div></div>
+</div>
+<div class="box" id="dev" hidden><b>DEVELOPER (0)</b>
+ <label>Date <input id="date" type="date"></label><label>Local time <input id="time" type="range" min="0" max="23.99" step="any"></label>
+ <fieldset id="wxbox"><legend>WEATHER</legend>
+ <label>Sea area <select id="area" title="Weather, light and mist of the area. The map stays the same."></select></label>
+ <label>Conditions <select id="wx"></select></label>
+ <label>Change takes <select id="wt"><option value="600">10 min</option><option value="40" selected>40 s</option><option value="0">Instant</option></select></label>
+ <label>Cloud cover <input id="cc" type="range" min="0" max="100" step="1"> <output id="cco"></output></label>
+ <label><input id="ca" type="checkbox" checked> Cover follows the conditions</label>
+ <label>Cloud formation <select id="cf"></select></label>
+ <label>Sea State <select id="sea"></select></label>
+ <canvas id="rose" width="150" height="150" style="align-self:center;cursor:crosshair;touch-action:none"></canvas>
+ <label><input id="wa" type="checkbox" checked> Wind follows the conditions</label>
+ <label>Wind FROM °T <input id="wf" type="number" value="65" style="width:56px">° at <input id="ws" type="number" value="15" min="0" style="width:48px"> kn</label>
+ <label>Swell from <input id="wd" type="number" value="70" style="width:56px">°</label>
+ </fieldset>
+ <label>Resolution <select id="quality"><option value="1.5">High</option><option value="1.25">Balanced</option><option value="1">Performance</option></select></label>
+ <label>Water clarity <select id="wc"><option value="">From place and waves</option><option value="0">Very clear</option><option value="0.6">Clear</option><option value="1.2">Hazy</option><option value="2">Stirred up</option></select></label>
+ <button id="bench">Run benchmark</button><pre id="report"></pre>
+ <pre id="dbg"></pre></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="geo.js"></script>
+<script src="vessel.js"></script>
+<script src="model.js"></script><script src="shipmap.js"></script><script src="wetship.js"></script><script src="shipmat.js"></script>
+<script src="coasts.js"></script><script src="map.js"></script>
+<script src="bathy.js"></script>
+<script src="medium.js"></script><script src="terrain.js"></script><script src="island.js"></script>
+<script src="camera.js"></script>
+<script src="freecam.js"></script>
+<script src="reef.js"></script>
+<script src="ui.js"></script>
+<script src="astro.js"></script>
+<script src="climate.js"></script><script src="env.js"></script><script src="moon.js"></script>
+<script src="fog.js"></script><script src="ocean.js"></script>
+<script src="sky.js"></script>
+<script src="clouds.js"></script><script src="skycache.js"></script>
+<script src="under.js"></script>
+<script src="physics.js"></script><script src="helm.js"></script>
+<script src="fx.js"></script>
+<script src="propulsion.js"></script>
+<script src="perf.js"></script>
+
+<script src="bowspray.js"></script><script src="shorespray.js"></script><script src="trees.js"></script><script src="towns.js"></script><script src="hullwater.js"></script><script src="deckwater.js"></script>
+<script src="wake.js"></script><script src="foam.js"></script>
+<script src="lens.js"></script><script src="glint.js"></script><script src="look.js"></script>
+<script src="sounds.js"></script>
+<script src="audio.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.appendChild(R.domElement);
+// distance haze: same law and same numbers as the sea, so the island and the water behind it fade together
+THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
+ #ifdef W_P
+ if(w_wet()>0.){vec3 c_=gl_FragColor.rgb;float l_=max(c_.r,max(c_.g,c_.b));if(l_>.7)c_*=(.7+.4*(1.-exp(-(l_-.7)/.4)))/l_;gl_FragColor.rgb=w_fog(c_,W_P);}else // seen through water: medium.js
+ #endif
+ {float od_=vFogDepth/fogNear,salt_=1.42*(1.-exp(-pow(vFogDepth/8600.,1.5)))/(1.+max(cameraPosition.y-60.,0.)/500.);
+  #ifdef FARSKY
+  salt_*=mix(.08,.34,exp(-max(vw.y,0.)/7.));od_*=.62; // the salt haze lies low over the sea: hills stand out of it
+  #endif
+  od_=od_*od_/(od_+.25)+salt_;vec3 fc_=fogColor;
+  #ifdef FARSKY
+  {vec3 d_=vw-cameraPosition;fc_=textureLod(farsky,vec2(atan(d_.z,d_.x)*.15915494+.5,.11),0.).rgb;} // the sky just behind this piece of land, so it melts into it
+  #endif
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fc_,1.-exp(-od_));
+  #ifdef FARSKY
+  {uvec3 b_=floatBitsToUint(gl_FragColor.rgb)&0x7f800000u;if(any(equal(b_,uvec3(0x7f800000u)))||any(lessThan(gl_FragColor.rgb,vec3(-.01)))||any(greaterThan(gl_FragColor.rgb,vec3(60.))))gl_FragColor.rgb=fc_;} // a sliver of far land can come out with an impossible colour
+  #endif
+  }
+#endif`;
+const E=ENV.create();
+const scene=new THREE.Scene(); // places of all objects are worked out once a picture in the main loop, not again for the mirror picture
+scene.matrixWorldAutoUpdate=false;const cam=new THREE.PerspectiveCamera(55,1,1,60000);
+const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+addEventListener('resize',resize);resize();
+
+const U={t:{value:0},simt:{value:0},air:{value:1},sea:{value:.95},sun:{value:new THREE.Vector3()},day:{value:1},dusk:{value:0},cover:{value:.5},gloom:{value:0},storm:{value:0},mist:{value:0},hullt:{value:new THREE.Vector3()},hullp:{value:new THREE.Vector4()},spd:{value:0},rmap:{value:null},smap:{value:null},smat:{value:new THREE.Matrix4()},res:{value:new THREE.Vector2(1,1)},dtex:{value:new THREE.DataTexture(new Uint8Array([255]),1,1,THREE.RedFormat)},gref:{value:new THREE.Vector4()},gpos:{value:new THREE.Vector2()},pxa:{value:.001},cpos:{value:cam.position}};
+
+U.dtex.value.needsUpdate=true;MEDIUM.init(U);
+const wake=WAKE({R,U});
+const {sky,sea,near:seaNear,height,flow,update:waveUpdate,COMMON,H}=Ocean(U,scene,R),caps=CAPS({R,U,H});
+scene.add(sea);
+sea.frustumCulled=false;sea.material.transparent=true;sea.material.forceSinglePass=true;sea.renderOrder=-.5;sky.renderOrder=-1;
+let terrain=null,bath=null,reef=null;
+Geo.unpack(BATHY).then(({grid,tid})=>{bath={grid,tid};BATHY=null;NAV.load(grid,tid);terrain=Terrain(scene,grid,U,MEDIUM.sand(R),R);reef=REEF({scene,U,terrain:()=>terrain,chunk:WATERLIGHT,noise:terrain.noise});const h=grid.header,W=h.ncols,H=h.nrows;
+ const d=Uint8Array.from(grid.data,v=>Math.round(255*Math.sqrt(Math.min(1000,Math.max(0,-v))/1000)));
+ const tx=new THREE.DataTexture(d,W,H,THREE.RedFormat);tx.magFilter=tx.minFilter=THREE.LinearFilter;tx.unpackAlignment=1;tx.needsUpdate=true;U.dtex.value=tx}).catch(e=>console.error('Bathymetry failed',e));scene.add(sea);
+
+// PES frigate: mesh from model.js, figures from vessel.js
+const ship=new THREE.Group();ship.rotation.order='YXZ';scene.add(ship);
+const hullRoot=new THREE.Group();hullRoot.rotation.y=Math.PI/2;ship.add(hullRoot);
+const wetU={value:0},surf=SHIPMAT({R,U,wet:wetU}),mats=surf.mats; // surfaces: shipmat.js
+const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;
+for(const[name,mt,p,nr]of MODEL.parts){if(/^(propellers|rudders|shafts)$/.test(name))continue; // rebuilt in propulsion.js
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(bytes(p)),v=>v/200),3));
+ g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(bytes(nr)),3,true));
+ surf.dress(g,name,mt);const m=new THREE.Mesh(g,mats[mt]);m.name=name;m.castShadow=m.receiveShadow=true;m.layers.enable(1);hullRoot.add(m)}
+MODEL.parts=null; // the text form of the model is no longer needed
+surf.smooth();surf.marks(hullRoot);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const rt=new THREE.WebGLRenderTarget(1024,1024),rcam=cam.clone(),above=[new THREE.Plane(new THREE.Vector3(0,1,0),0)];
+rcam.layers.set(1);const rdir=new THREE.Vector3();
+scene.fog=new THREE.Fog(0,2000,7000);let fps=60;
+const amb=new THREE.HemisphereLight(0xbfd9ff,0x203038,.6),dl=new THREE.DirectionalLight(0xfff0d8,1);scene.add(amb,dl,dl.target);amb.layers.enable(1);dl.layers.enable(1);
+dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);Object.assign(dl.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:450});
+dl.shadow.bias=-.0004;dl.shadow.normalBias=.25;
+
+let x=0,z=0,hd=0,v=0,order=2,rud=0,last=performance.now();
+const orders=[['Back Full',-10],['All Stop',0],['Ahead 1/3',7],['Ahead 2/3',12],['Ahead Standard',18],['Ahead Full',24],['Ahead Flank',28]];
+order=2;let rudA=0;
+function cmd(k){if('adx'.includes(k))NAV.manual();
+ if(k=='w')order=Math.min(6,order+1);if(k=='s')order=Math.max(0,order-1);
+ if(k=='a')rud=Math.max(-35,rud-5);if(k=='d')rud=Math.min(35,rud+5);if(k=='x')rud=0}
+orders.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o[0];b.onclick=()=>order=i;$('tele').appendChild(b)});
+// Rudder: a tap orders 5 degrees at once; holding keeps moving the ordered angle without waiting for keyboard repeat.
+const hold={k:null,t:0},press=k=>{cmd(k);hold.k='ad'.includes(k)?k:null;hold.t=0},release=k=>{if(!k||hold.k===k)hold.k=null};
+function helm(dt){if(!hold.k)return;hold.t+=dt;if(hold.t>.22)rud=Math.max(-35,Math.min(35,rud+(hold.k==='a'?-22:22)*dt))}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey||k.length>1)return;if(e.repeat&&'adx'.includes(k))return;press(k)});
+addEventListener('keyup',e=>release(e.key.toLowerCase()));addEventListener('blur',()=>release());addEventListener('pointerup',()=>release());addEventListener('pointercancel',()=>release());
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{if(!e.button)press(b.dataset.k)};b.onclick=e=>{if(!e.detail)cmd(b.dataset.k)}});
+$('sea').add(new Option('From the wind','auto',true,true));ENV.SEA.forEach(([n,l,h],i)=>$('sea').add(new Option(`${i} ${n}, ${i===9?'over 14':i?l+'-'+h:0} m`,i)));
+$('cf').add(new Option('From the conditions','',true,true));Object.entries(ENV.SHAPES).forEach(([k,v])=>$('cf').add(new Option(v[0],k)));
+Object.entries(ENV.AREAS).forEach(([k,v])=>$('area').add(new Option(v.name,k)));$('area').onchange=e=>{E.area=e.target.value;status()};
+$('wx').add(new Option('Dynamic','auto',true,true));Object.entries(E.types).forEach(([k,v])=>$('wx').add(new Option(v[0],k)));
+$('wx').onchange=e=>{const k=e.target.value;E.auto=k==='auto';if(E.auto){E.left=Math.min(E.left,1200);status();return}const w=+$('wt').value;E.go(k,w*+$('tc').value);E.boost=w>100?4:w?40:1e5}; // the sea follows a hand-picked change faster than in nature
+// cloud cover: moving the slider takes it over by hand, the tick gives it back to the weather
+$('cc').oninput=()=>{$('ca').checked=false;E.coverFix=+$('cc').value/100;status()};$('ca').onchange=e=>{E.coverFix=e.target.checked?undefined:+$('cc').value/100;status()};$('cf').onchange=e=>E.shape=e.target.value||undefined;
+$('sea').onchange=e=>E.setSea(e.target.value);
+const windSet=()=>{$('wa').checked=false;E.setWind(+$('wf').value||0,+$('ws').value||0)};
+$('wa').onchange=e=>{E.windAuto=e.target.checked};$('ws').oninput=windSet;
+$('wd').oninput=e=>{E.swellAuto=false;E.sea.swellFrom=((+e.target.value%360)+360)%360};
+// the automatic choices say what is really there now
+const status=()=>{const put=(i,t)=>{const o=$(i).options[0];if(o.text!==t)o.text=t},o=E.out;put('wx','Dynamic: now '+E.name().toLowerCase()+(E.k<1?' (changing)':''));if(E.coverFix===undefined&&document.activeElement!==$('cc'))$('cc').value=Math.round(o.cover*100);{const f=E.coverFix??o.cover,t=Math.round(f*100)+' %, '+Math.round(f*8)+'/8 '+ENV.cloudName(f).toLowerCase();if($('cco').textContent!==t)$('cco').textContent=t}put('sea','From the wind: now '+ENV.stateOf(U.sea.value*2)+' '+ENV.SEA[ENV.stateOf(U.sea.value*2)][0].toLowerCase())};
+// SCENARIO. Loading one sets sea state 4, few to scattered cloud and 12 kn of wind, unless it brings its own weather (see E.begin in env.js).
+const SCENARIO=window.SCENARIO||{name:'Off San Andres'};
+const loadScenario=s=>{E.begin(s.weather,UI.ms);$('wx').value=E.auto?'auto':E.kind;$('ca').checked=true;$('cf').value='';$('sea').value=E.seaAuto?'auto':E.seaState;$('wa').checked=E.windAuto;$('wf').value=Math.round(E.wind.from)%360;$('ws').value=Math.round(E.wind.mean);$('wd').value=Math.round(E.sea.swellFrom)%360;status()};
+UI.init(R,cam);loadScenario(SCENARIO);const rose=$('rose'),rc=rose.getContext('2d'),draw=()=>{const a=(+$('wf').value||0)*Math.PI/180;rc.clearRect(0,0,150,150);rc.strokeStyle='#5fd18a';rc.fillStyle='#e4f2e9';rc.lineWidth=1;rc.font='11px monospace';rc.textAlign='center';rc.textBaseline='middle';
+ rc.beginPath();rc.arc(75,75,54,0,7);rc.stroke();['N','NE','E','SE','S','SW','W','NW'].forEach((n,i)=>rc.fillText(n,75+65*Math.sin(i*Math.PI/4),75-65*Math.cos(i*Math.PI/4)));
+ rc.lineWidth=3;const x=75+50*Math.sin(a),y=75-50*Math.cos(a);rc.beginPath();rc.moveTo(x,y);rc.lineTo(75,75);rc.stroke();rc.beginPath();rc.arc(x,y,5,0,7);rc.fill();rc.fillText(String(+$('wf').value).padStart(3,'0')+'°',75,95)};
+const pick=e=>{if(!e.buttons&&e.type!=='pointerdown')return;$('wf').value=Math.round(Math.atan2(e.offsetX-75,75-e.offsetY)*180/Math.PI+360)%360;windSet();draw()};
+rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()};draw();
+// free camera: handlers are attached before the normal camera's, so they can take over
+const FREE=FREECAM({cam,canvas:R.domElement,onchange:on=>{release();$('freeb').classList.toggle('on',on)},goto(to,F){if(to==='ship'){const a=phys.s.psi;F.goto(x-Math.sin(a)*120+Math.cos(a)*70,45,z+Math.cos(a)*120+Math.sin(a)*70,a-.5,-.25);return}
+ const[la,lo,h,yw,pt]=to==='sa'?[12.553,-81.655,220,-1.57,-.12]:[13.352,-81.43,320,1.57,-.1],q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);F.goto(q.e-s.e,h,s.n-q.n,yw,pt)}});
+CAM.bind(R.domElement);CAM.ship(hullRoot);$('freeb').onclick=e=>{FREE.toggle();e.currentTarget.blur()};
+
+const look=(()=>{const l=LOOK(R,U);l.glint.attach(sea);sea.material.uniforms.gsplit=l.glint.on;return l})(),cache=SKYCACHE({R,U,scene,cam,common:COMMON,at:()=>({x,z})});
+const fog=FOG({R,U,cam,common:COMMON});look.fog=fog;let fogShip=1;
+const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf}),WASH={wm:{value:new THREE.Matrix4()},ws:{value:new Float32Array(64)},wq:{value:new THREE.Vector4()},wv:{value:new THREE.Vector3()}},water=UNDER({scene,cam,U,R,height,look,wash:()=>WASH});
+const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
+const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);
+const audio=AUDIO({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
+$('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
+const phys=NavalPhysics.create(VESSEL),mate=HELM.create();let rudO=0;R.shadowMap.autoUpdate=false;
+const perf=PERF({R,U,E,sea,ship,look,terrain:()=>terrain,free:FREE,view:(la,lo,h,yw,pt)=>{const q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);FREE.goto(q.e-s.e,h,s.n-q.n,yw,pt)}}),skyfx=SKYFX({scene,cam,U,common:COMMON,H,shade:()=>cache.shade,perf:()=>perf});let uiT=0,hudT=0,hudWas='',orderWas=-1;const SLICE=.03; // s of simulated time
+// part of the reflection picture that holds the ship; the sea skips the lookup everywhere else
+const rq=new THREE.Vector4(),rm_=new THREE.Matrix4();function rbox(){const b=U.rbox.value;rcam.updateMatrixWorld();ship.updateMatrixWorld();rm_.multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse).multiply(ship.matrixWorld);let a=9,c=9,d=-9,e=-9;
+ for(let i=0;i<8;i++){rq.set(i&1?9:-9,i&2?36:-1,i&4?57:-57,1).applyMatrix4(rm_);if(rq.w<.1){b.set(-1,-1,2,2);return}a=Math.min(a,rq.x/rq.w);d=Math.max(d,rq.x/rq.w);c=Math.min(c,rq.y/rq.w);e=Math.max(e,rq.y/rq.w)}b.set(a*.5+.48,c*.5+.48,d*.5+.52,e*.5+.52)}
+// nothing of the ship or its shadow on the sea can be in the picture: the shadow map from before stays as it is
+const seen=new THREE.Sphere(),frus=new THREE.Frustum(),fm_=new THREE.Matrix4();function shipNear(){const y=U.key.value.y;seen.center.set(ship.position.x,10,ship.position.z);seen.radius=90+45/Math.max(.05,Math.min(1,y));
+ return frus.setFromProjectionMatrix(fm_.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(seen)}
+// The mirror picture cuts away everything under water, which needs its own version of each shader. three.js looks both versions up again
+// for every material and picture; remembering the last choice saves that work. k: 0 mirror picture, 1 main picture.
+const KEPT=['currentProgram','uniformsList','lightsStateVersion','numClippingPlanes','numIntersection'],kept=[new Map(),new Map()];let mirrored=[],mirrorAge=0;
+function shaderSet(k){if(k===0&&mirrorAge--<=0){mirrorAge=150;const l=new Set();ship.traverse(o=>{if(o.isMesh&&o.layers.mask&2)for(const m of[].concat(o.material))l.add(m)});mirrored=[...l]}
+ for(const m of mirrored){const p=R.properties.get(m);if(!p.currentProgram)continue;const now=kept[1-k].get(m)||{},then=kept[k].get(m);for(const e of KEPT)now[e]=p[e];now.v=p.__version;kept[1-k].set(m,now);if(then&&then.v===p.__version&&m.version===p.__version)for(const e of KEPT)p[e]=then[e]}}
+sky.name='Sky';phys.s.u=7*.5144;
+R.setAnimationLoop(now=>{
+ perf.begin(now);look.size();
+ const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05)),sdt=dt*+$('tc').value;last=now;if(raw>0)fps+=(1/raw-fps)*.05;U.t.value+=dt;
+ const here=Geo.toGeo(x,-z),conv=((Geo.inverse(here,Geo.toGeo(x,-z+200)).brg+180)%360)-180,D=Math.PI/180,P=phys.s;
+ if(NAV.cmd!==null)rud=0; // helm.js steers to an ordered course
+ helm(dt);
+ E.ms=UI.ms;E.step(dt,sdt);const W=E.wind,Sea=E.sea,waves={windFrom:W.from-conv,kn:W.mean,windHs:Sea.seaHs,windTp:Sea.seaTp,swellFrom:Sea.swellFrom-conv,swellHs:Sea.oldHs,swellTp:Sea.swellTp};
+ U.shipDepth=1000;if(bath){const e=bath.grid.elevation(here.lat,here.lon);if(e!==null)U.shipDepth=Math.max(0,-e)}
+ const tc=+$('tc').value,wd_=(W.now-conv)*D,ws_=W.kn*.5144,wx_=-Math.sin(wd_)*ws_,wz_=Math.cos(wd_)*ws_,cd=(NAV.set-conv)*D,cu=NAV.drift*.5144;
+ // ONE CLOCK. Waves, ship and spray advance together through the simulated time of this frame, in slices short enough for a wave to
+ // lift the bow and let it go again. Time compression only means more slices for each picture. Small ripples and the flag stay on real time.
+ perf.sec('weather');const slices=Math.max(1,Math.ceil(sdt/SLICE-1e-6)),h_=sdt/slices;let Q,hs;
+ for(let n=0;n<slices;n++){U.simt.value+=h_;waveUpdate(h_,waves);hs=U.sea.value*2;rudO=mate.step(h_,{speed:orders[order][1]*.5144,rud,cmd:NAV.cmd===null?null:(NAV.cmd-conv)*D,s:P});
+  phys.advance(h_,{hs,tp:3.5*Math.sqrt(hs)+3,waveFrom:(Sea.from-conv)*D,speed:orders[order][1]*.5144,rudder:rudO,wind:ws_,windFrom:wd_,curE:Math.sin(cd)*cu,curN:Math.cos(cd)*cu},height);
+  Q=phys.pose();const sx=Math.sin(Q.psi),sz=-Math.cos(Q.psi);
+  if(!perf.off.spray){const e={s:Q,wake,x:Q.x,z:Q.z,fx:sx,fz:sz,kn:P.u/.5144,hs,windX:wx_,windZ:wz_,tc,sway:P.v,yaw:P.r,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu};if(sdt>0)deckw.begin(h_,e);bow.step(h_,e);hullw.step(h_,e);if(sdt>0)deckw.step(h_,e)}
+  if(terrain&&!perf.off.spray)shoreSpray.step(h_,hs);}
+ perf.sec('ship, waves, spray');x=Q.x;z=Q.z;v=P.log/.5144;hd=Q.psi/D;rudA=P.delta;
+ const a=Q.psi,fx=Math.sin(a),fz=-Math.cos(a),trueHdg=(hd+conv+360)%360,tk={sog:Math.hypot(P.ve,P.vn)/.5144,cog:(Math.atan2(P.ve,P.vn)/D+conv+360)%360};
+ ship.position.set(x,Q.h,z);ship.rotation.set(Q.pitch,-a,Q.roll);
+   UI.tick(sdt,now);const ll=Geo.toGeo(x,-z),A=skyfx.update(dt,sdt,UI.ms,ll.lat,ll.lon,E,{x,z,h:look.h,under:water.all,vx:P.ve,vz:-P.vn});
+{const s=U.sun.value.y,q=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},c=E.out,G=E.fog,k=U.key.value.y; // light shafts: broken cloud, sunlight, moist air; most with a low Sun
+  fog.set(perf.off.fog?{share:0,vis:9,top:70,patch:.7,coast:0}:G,{x:E.fogX,z:E.fogZ,t:E.fogT},perf.off.fog?0:q(.12,.4,c.cover)*(1-q(.9,1,c.cover))*(1-U.gloom.value)*q(.03,.10,s)*(.25+.75*(1-q(.22,.62,s)))*(.55+.9*q(.55,.95,c.humid)+.5*Math.min(1,G.share)),1-.55*c.cover);
+  const a=fog.at(x,12,z,0),v=fog.at(cam.position.x,Math.max(0,cam.position.y),cam.position.z,0);fogShip+=(a.sun-fogShip)*Math.min(1,dt*1.5);E.visNow=3.9/(3.9/(c.vis*1000)+a.ext)/1000;
+  U.mist.value=Math.max(U.mist.value,.55*(1-Math.exp(-v.ext*Math.max(0,G.top-cam.position.y)*1.2)))}
+ const y=U.key.value.y,day=U.day.value,kc=U.keyc.value,ki=Math.max(kc.x,kc.y,kc.z,.001),fl=U.flash.value;skyfx.fog(scene.fog.color);
+ amb.intensity=(.1+.57*U.lum.value)*(1+.42*U.gloom.value)+.9*fl;amb.color.setRGB(.55+U.zen.value.x*.6,.68+U.zen.value.y*.45,.86+U.zen.value.z*.2);{const g=U.glow.value,p=U.plum.value,a=U.amb_.value,k=1-U.gloom.value;amb.color.r=amb.color.r*a.x+(g.x*.16+p.x*.5)*k;amb.color.g=amb.color.g*a.y+(g.y*.16+p.y*.5)*k;amb.color.b=amb.color.b*a.z+(g.z*.16+p.z*.5)*k}dl.color.setRGB(kc.x/ki,kc.y/ki,kc.z/ki);
+ dl.intensity=ki*(1-.86*U.gloom.value)*(1-.78*skyfx.shade)*(1-.5*U.mist.value)*(.12+.88*fogShip);dl.position.copy(U.key.value);
+ wetU.value=E.wet;
+ if(now-uiT>500){uiT=now;const f=document.activeElement,put=(i,v)=>{if(f!==$(i)&&$(i).value!==String(v))$(i).value=v};if(E.windAuto){put('wf',Math.round(W.from)%360);put('ws',Math.round(W.mean));if(!$('dev').hidden)draw()}if(E.swellAuto)put('wd',Math.round(Sea.swellFrom)%360);if(!$('dev').hidden)status()}
+ perf.sec('sky, clock');surf.level(height,x,z,fx,fz);
+ if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
+ if(!perf.off.spray){bow.draw(dt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw()}else U.bfc.value.w=0;
+ const way=Math.min(1,Math.max(0,v)/24);
+ U.hullp.value.set(x,z,fx,fz);U.hullt.value.set(Q.h,Q.pitch,Q.roll);U.spd.value=way;
+ perf.sec('wake, hull water');const bedAt=(X,Z)=>terrain?terrain.bed(X,Z):null;
+ if(FREE.on){FREE.update(dt,bedAt);FREE.place()}else CAM.place(cam,{x,z,hdg:hd},ship.position.y,dt);
+ // the sea mesh, seabed and depth lookup follow whatever is being looked at
+ const cx=FREE.on?cam.position.x:x,cz=FREE.on?cam.position.z:z;
+ if(bath){const sg=Geo.toGeo(cx,-cz),h=bath.grid.header,m=111132;U.gpos.value.set(cx,cz);
+  U.gref.value.set((sg.lon-h.xllcorner)/(h.ncols*h.cellsize),(h.yllcorner+h.nrows*h.cellsize-sg.lat)/(h.nrows*h.cellsize),1/(m*Math.cos(sg.lat*Math.PI/180)*h.ncols*h.cellsize),1/(m*h.nrows*h.cellsize));terrain(cx,cz);
+  terrain.detail(cam.position.x,cam.position.z,cam.position.y);const bed=bedAt(cam.position.x,cam.position.z);if(!FREE.on&&bed!==null)cam.position.y=Math.max(cam.position.y,bed+3);reef.update(cam.position,bed);
+  FREE.hud(now,()=>{const g=Geo.toGeo(cam.position.x,-cam.position.z),e=cam.position.y;return Geo.format(g)+' · '+(e>=0?e.toFixed(e<20?1:0)+' m above sea':(-e).toFixed(1)+' m deep')+(bed===null?'':' · '+(cam.position.y-bed).toFixed(cam.position.y-bed<20?1:0)+' m above '+(bed>0?'ground':'seabed'))})}
+ // near plane grows with height, so distant shoreline and sea no longer fight for the same depth value
+ const nearP=water.any&&!water.all?water.LENS*.7:FREE.on?Math.max(.25,Math.min(40,Math.min(Math.abs(cam.position.y),cam.position.y-(bedAt(cam.position.x,cam.position.z)??-1e4),Math.hypot(cam.position.x-x,cam.position.y-15,cam.position.z-z)-75)*.12)):Math.max(.3,Math.min(5,Math.abs(cam.position.y-1)*.3,(CAM.range-50)*.15));if(Math.abs(nearP/cam.near-1)>.25){cam.near=nearP;cam.updateProjectionMatrix()}
+ if(!FREE.on)cam.lookAt(CAM.target);
+ // under: nothing of the picture is above water; water.any: at least a part is below. In between, the waterline crosses the picture.
+ water.update({dt,bedAt,spd:phys.s.u,bed:bedAt(cam.position.x,cam.position.z),hs,tp:E.sea.seaHs>E.sea.oldHs?E.sea.seaTp:E.sea.swellTp,rain:E.out.rain,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu,w:look.w,h:look.h});const under=water.all;
+ if(water.any&&!water.all&&cam.near!==water.LENS*.7){cam.near=water.LENS*.7;cam.updateProjectionMatrix()}
+ {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under})}
+ sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
+ cam.updateMatrixWorld();ship.updateMatrixWorld();bow.show(!under);drive.update(dt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
+ perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
+ {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
+ {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(W.mean,W.mean*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
+ dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);
+  const d3=n=>String(Math.round(n)%360).padStart(3,'0')+'°',side=r=>Math.abs(r)<.5?'0°':Math.round(Math.abs(r))+'° '+(r<0?'P':'S'),kl=NAV.keel(bath&&bath.grid,bath&&bath.tid,ll,VESSEL.navDraft);
+ perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kn<br><b>GROUND</b>${tk.sog.toFixed(1)} kn ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kn${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kn)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kn<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
+ if(text!==hudWas)$('data').innerHTML=hudWas=text;if(order!==orderWas){orderWas=order;document.querySelectorAll('#tele button').forEach((b,i)=>b.classList.toggle('on',i===order))}}
+ if(!$('dev').hidden)$('dbg').textContent='Hs '+hs.toFixed(1)+' m  bow immersion '+Math.max(0,P.bow).toFixed(1)+' m\nRoll '+(P.roll*180/Math.PI).toFixed(1)+'°  Pitch '+(P.pitch*180/Math.PI).toFixed(1)+'°\nROT '+(P.r*10800/Math.PI).toFixed(0)+'°/min  Sway '+(P.v/.5144).toFixed(1)+' kn\nFPS '+fps.toFixed(0)+'\nSun '+(Math.asin(U.sun.value.y)/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.sun[0],A.sun[1])/D+360)+'\nMoon '+(Math.asin(A.moon[2])/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.moon[0],A.moon[1])/D+360)+'\n'+ASTRO.phaseName(A.age)+', '+(A.lit*100).toFixed(0)+'% lit\nVisibility '+(E.visNow||E.cur.vis).toFixed(1)+' km'+(E.auto&&E.k>=1?'\nNext weather change in '+Math.max(0,E.left/60).toFixed(0)+' min':'')+'\nSOG '+tk.sog.toFixed(1)+' kn  COG '+d3(tk.cog)+'\nWind force ahead '+(P.wx/1e3).toFixed(1)+' kN, to starboard '+(P.wy/1e3).toFixed(1)+' kN\nWater against drift '+(P.hy/1e3).toFixed(1)+' kN\nTurning moment of wind and drift '+(P.en/1e6).toFixed(2)+' MN m\nThrough water: ahead '+(P.u/.5144).toFixed(2)+' kn, drift '+(P.vd/.5144).toFixed(2)+' kn';
+ NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,time:UI.hhmm()});
+ perf.sec('instruments, map');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;
+ rcam.copy(cam);rcam.layers.set(1);rcam.position.y=-cam.position.y;{const d=cam.getWorldDirection(rdir);rcam.lookAt(rcam.position.x+d.x,rcam.position.y-d.y,rcam.position.z+d.z)}
+ scene.updateMatrixWorld();rbox();for(let n=perf.loop();n--;){R.shadowMap.needsUpdate=!perf.off.shadow&&shipNear(); // drawn more than once only inside the benchmark
+ R.setRenderTarget(rt);R.setClearColor(0,0);R.clippingPlanes=above;R.clear();{const b=U.rbox.value;if(!perf.off.reflect&&!under&&b.x<1&&b.y<1&&b.z>0&&b.w>0){shaderSet(0);R.render(scene,rcam);shaderSet(1)}} // only while the ship's mirror image can be in the picture
+ perf.sec('draw mirror');R.clippingPlanes=[];U.rmap.value=rt.texture;cache.update(R.domElement.width,R.domElement.height,under);perf.sec('draw clouds');
+ look.render(scene,cam,perf.info,water)}perf.sec('draw picture');if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
+ const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
+ if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
+ audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');perf.end();
+});
+</script></body></html>

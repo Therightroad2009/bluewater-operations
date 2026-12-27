@@ -1,0 +1,5 @@
+// node part2.js dir view : drawing time with single things left out
+const fs=require('fs');let s=fs.readFileSync(__dirname+'/h.js','utf8').replace("const [,,dir,out,...want]=process.argv","const dir=process.argv[2],out='',want=[process.argv[3]]")
+ .replace("const a=[];for(let i=0;i<3;i++)",`const pts=[];scene.traverse(o=>{if(o.isPoints)pts.push(o)});const T=()=>{const q=[];for(let i=0;i<4;i++){const t=__real();__step(1);fin();q.push(__real()-t)}q.sort((x,y)=>x-y);return q[1].toFixed(0)};const L=['all '+T()];
+ const hide=(n,l)=>{const o=l.map(m=>m.layers.mask);l.forEach(m=>m.layers.mask=1<<9);L.push('-'+n+' '+T());l.forEach((m,i)=>m.layers.mask=o[i])};hide('sea',[sea]);{const l=[];hullRoot.traverse(m=>{if(m.isMesh)l.push(m)});hide('ship',l)}pts.forEach((p,i)=>hide('pt'+i+'('+p.geometry.attributes.position.count+')'+p.visible,[p]));{const v=water.volume;water.volume=()=>water.rt.texture;L.push('-vol '+T());water.volume=v}L.push('all '+T());console.warn('PART '+L.join(' | '));const a=[];for(let i=0;i<1;i++)`)
+ .replace("a[1].toFixed","a[0].toFixed").replace(/await p\.screenshot\([^)]*\);/,'');module._compile(s,__dirname+'/h.js');

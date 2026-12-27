@@ -1,0 +1,10 @@
+// node area.js dir : side and front silhouette of the drawn ship above the waterline (and the side silhouette below it), 5 cm grid
+global.window=global;const fs=require('fs');const d=process.argv[2];eval(fs.readFileSync(d+'/model.js','utf8').replace(/^(const|let) MODEL/,'var MODEL')+';global.MODEL=typeof MODEL!=="undefined"?MODEL:window.MODEL');
+const by=b=>Uint8Array.from(Buffer.from(b,'base64')).buffer,q=.05,sil=(ax,lo,hi,y0,y1,skip)=>{const W=Math.ceil((hi-lo)/q),H=Math.ceil((y1-y0)/q),g=new Uint8Array(W*H);
+ for(const[n,,p]of MODEL.parts){if(skip.test(n))continue;const v=Float32Array.from(new Int16Array(by(p)),v=>v/200);for(let i=0;i<v.length;i+=9){const P=[0,3,6].map(k=>[(v[i+k+ax]-lo)/q,(v[i+k+1]-y0)/q]);const a=Math.max(0,Math.floor(Math.min(P[0][1],P[1][1],P[2][1]))),b=Math.min(H-1,Math.ceil(Math.max(P[0][1],P[1][1],P[2][1])));
+  for(let r=a;r<=b;r++){let l=1e9,h=-1e9;for(let e=0;e<3;e++){const A=P[e],B=P[(e+1)%3],Y=r+.5;if((A[1]<=Y)!==(B[1]<=Y)){const x=A[0]+(B[0]-A[0])*(Y-A[1])/(B[1]-A[1]);l=Math.min(l,x);h=Math.max(h,x)}}for(let c=Math.max(0,Math.round(l));c<Math.min(W,Math.round(h));c++)g[r*W+c]=1}}}
+ let n=0,sx=0,sy=0;for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(g[r*W+c]){n++;sx+=c+.5;sy+=r+.5}return{A:+(n*q*q).toFixed(1),centre:+(lo+sx/n*q).toFixed(2),height:+(y0+sy/n*q).toFixed(2)}};
+let mn=[9e9,9e9,9e9],mx=[-9e9,-9e9,-9e9];for(const[n,,p]of MODEL.parts){const v=new Int16Array(by(p));for(let i=0;i<v.length;i++){mn[i%3]=Math.min(mn[i%3],v[i]/200);mx[i%3]=Math.max(mx[i%3],v[i]/200)}}
+console.log(MODEL.parts.map(p=>p[0]).join(),mn,mx);const no=/^$/;
+console.log('side above',sil(0,mn[0]-.1,mx[0]+.1,0,mx[1]+.1,/flag/i));console.log('front above',sil(2,mn[2]-.1,mx[2]+.1,0,mx[1]+.1,/flag/i));console.log('side below',sil(0,mn[0]-.1,mx[0]+.1,mn[1]-.1,0,no));
+{const lo=-53.55,n=20,dx=107.1/n;let out=[];for(let k=0;k<n;k++){const a=lo+k*dx;out.push([+(a+dx/2).toFixed(1),+(sil(0,a,a+dx,mn[1]-.1,0,no).A/dx).toFixed(2)])}console.log('underwater side profile [x, mean depth]:',JSON.stringify(out))}

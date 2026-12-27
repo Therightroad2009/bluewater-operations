@@ -1,0 +1,13 @@
+// time compression: node tc.js <game dir> <sea state> <order> <multipliers...>. The same simulated time at every multiplier, nothing drawn.
+const fs=require('fs');const [,,dir,sea,ord,...tcs]=process.argv;process.env.W=160;process.env.H=90;
+let s=fs.readFileSync(__dirname+'/h.js','utf8').replace("const [,,dir,out,...want]=process.argv","const dir=process.argv[2],out='',want=['T']").replace("const V=require('./views.js');",`const V={T:${`()=>{window.__pre=0;R.render=()=>{};E.auto=false;E.windAuto=false;E.setSea(${sea});__step(4000);const out=[],tcI=document.getElementById('tc');
+ let m;scene.traverse(q=>{if(q.geometry&&q.geometry.attributes.pa)m=q});const pa=m.geometry.attributes.pa.array,va=m.geometry.attributes.va.array,N=pa.length/4,now=m.material.uniforms.now,st=bow.state,rms=a=>{const q=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-q)**2,0)/a.length)};
+ for(const tc of [${tcs}]){order=${ord};rud=0;const SP=[-3,0,3.6,6,8,10,12][${ord}];phys.s.psi=E.sea.from*Math.PI/180;phys.s.r=0;phys.s.u=SP;tcI.value=tc;__step(Math.ceil(20*75/tc));
+  phys.s.psi=E.sea.from*Math.PI/180;const n=Math.ceil(180*75/tc),P=[],Ro=[],He=[];let fr=st.fresh,sh=0,al=0,mx=0,tog=0,d=0,last=st.C.S.map(c=>c.on),x0=x,z0=z,vmax=0,ms=0,bz=0,bo=false,burst=0,quiet=0;
+  for(let i=0;i<n;i++){const t0=__real();__step(1);ms+=__real()-t0;d+=Math.hypot(x-x0,z-z0);x0=x;z0=z;const q=phys.s;P.push(q.pitch*57.3);Ro.push(q.roll*57.3);He.push(q.h);const f=st.fresh>=fr&&fr>0&&${/base/.test(dir)?0:1}?st.fresh-fr:st.fresh;fr=st.fresh;sh+=f;
+   if(f>0){if(quiet>1.5)burst++;quiet=0}else quiet+=tc/75;
+   st.C.S.forEach((c,j)=>{if(c.on!==last[j])tog++;last[j]=c.on});let a=0;for(let j=0;j<N;j++){const g=now.value-pa[j*4+3];if(g>0&&g<va[j*4+3])a++}al+=a;mx=Math.max(mx,a)}
+  const T=n*tc/75,psi=phys.s.psi;rud=20;let turn=0,pp=psi;for(let i=0;i<Math.ceil(60*75/tc);i++){__step(1);turn+=Math.atan2(Math.sin(phys.s.psi-pp),Math.cos(phys.s.psi-pp));pp=phys.s.psi}
+  out.push('x'+String(tc).padEnd(3)+' speed over sim time '+(d/T/.5144).toFixed(1)+' kn | turn in 60 s '+(turn*57.3).toFixed(0)+' deg | rms pitch '+rms(P).toFixed(2)+' roll '+rms(Ro).toFixed(2)+' heave '+rms(He).toFixed(2)+' | contact changes/min '+(tog/T*60).toFixed(0)+' | sheets/sim s '+(sh/T).toFixed(1)+' | in the air: mean '+(al/n).toFixed(0)+' max '+mx+' | separate bursts/min '+(burst/T*60).toFixed(1)+' | script ms/frame '+(ms/n).toFixed(2))}
+ console.warn('sea ${sea} order ${ord}\\n'+out.join('\\n'))}`}};`).replace("slice(0,1500)","slice(0,6000)").replace(/await p\.screenshot\([^)]*\);/,'').replace("__step(window.__pre??150);R.render=rr;__step(3);fin();","").replace("__step(1);fin();a.push","a.push");
+module._compile(s,__dirname+'/h.js');

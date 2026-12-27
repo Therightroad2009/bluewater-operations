@@ -1,0 +1,3 @@
+const fs=require('fs');let s=fs.readFileSync(__dirname+'/h.js','utf8');
+s=s.replace(/fin\(\);const a=\[\];for[\s\S]*?a\.sort\(\(x,y\)=>x-y\);/,`R.render=()=>{};const o={},st=()=>JSON.stringify([E.kind,E.auto,E.seaAuto,E.cur.rain,FREE.on,sea.visible,ship.visible,perf.off]);o.before=st();$('bench').click();let i=0;while(perf.running&&i<14000&&(i%2000||(console.warn(i,perf.running,$("report").textContent.slice(0,60)),1))){__step(20);i+=20;if(i%600===0)await 0}o.after=st();o.frames=i;o.txt=$('report').textContent;R.render=rr;__step(2);console.warn(o.txt);const a=[0,0];a.o=o;`).replace("return{ms:a[1].toFixed(0)","return{...a.o,txt:0,ms:0");
+module._compile(s,__dirname+'/h.js');

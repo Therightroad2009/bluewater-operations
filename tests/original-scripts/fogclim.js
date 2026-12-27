@@ -1,0 +1,3 @@
+// long run of the weather: how often fog and mist appear. node fogclim.js dir
+const E0=require(process.argv[2]+'/env.js');for(const a of['caribbean','pacific'])for(const mo of[1,6,11]){const E=E0.create();E.begin({},Date.UTC(2026,mo,3));E.area=a;const c={},f=[],hr=Array.from({length:24},()=>[]);let n=0;for(let i=0;i<720*60;i++){E.ms+=120000;E.step(1/30,120);const h=new Date(E.ms-5*36e5).getUTCHours();n++;c[E.kind]=(c[E.kind]||0)+1;hr[h].push(E.fog.share>.12&&E.fog.vis<8&&E.out.rain<.05?1:0)}
+console.log(a,mo+1,Object.entries(c).map(([k,v])=>k+' '+(100*v/n).toFixed(0)).join(' '),'| mist % at 0,3..21 h',[0,3,6,7,8,9,12,15,18,21].map(h=>h+':'+(100*hr[h].reduce((x,y)=>x+y,0)/hr[h].length).toFixed(0)).join(' '))}

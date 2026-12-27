@@ -1,0 +1,6 @@
+// share of the drawn sky that is cloud (from the finished sky picture, 3 to 45 degrees high), for values of the cloud setting
+const fs=require('fs');process.env.W=240;process.env.H=140;let s=fs.readFileSync(__dirname+'/h.js','utf8').replace("const V=require('./views.js');",`const V={T:${`()=>{window.__pre=0;const rr0=R.render;__step(2);const out=[],rt=cache.view;FREE.toggle();cam.fov=55;
+ for(let c=.1;c<=1.31;c+=.1){let n=0,b=0;for(let k=0;k<14;k++){U.cover.value=c;U.high.value=0;U.gloom.value=0;U.mist.value=0;U.rain.value=0;U.cgeo.value.set(870,c<.45?900:c<.75?900-833*(c-.45):650);cam.position.set(k*7919%41000,12,k*5281%37000);cam.rotation.order='YXZ';cam.rotation.set(.42,k*2.4,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();cache.update(240,140,false);
+  const px=new Uint16Array(rt.width*rt.height*4);R.readRenderTargetPixels(rt,0,0,rt.width,rt.height,px);for(let i=3;i<px.length;i+=4){const h=px[i],v=h===0?0:Math.pow(2,(h>>10&31)-15)*(1+(h&1023)/1024);n++;if(v<.5)b++}}out.push(c.toFixed(1)+':'+(b/n).toFixed(3))}
+ console.warn('drawn',out.join(' '))}`}};`)
+.replace(/await p\.screenshot\([^)]*\);/,'').replace("__step(window.__pre??150);R.render=rr;__step(3);fin();","").replace("__step(1);fin();a.push","a.push").replace("R.render=(s,c)=>{if(s.userData.sim)rr.call(R,s,c)};f();","f();");module._compile(s,__dirname+'/h.js');

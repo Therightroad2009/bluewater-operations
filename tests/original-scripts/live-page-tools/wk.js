@@ -1,0 +1,4 @@
+window.follow=()=>{FREE.update=()=>{const a=phys.s.psi,fx=Math.sin(a),fz=-Math.cos(a),v=VW;FREE.goto(x+fx*v[0]-fz*v[2],v[1],z+fz*v[0]+fx*v[2],a+v[3],v[4])}};follow();
+// speed kn, order, seconds; then an old wake of len metres is put behind the stored track
+window.prep=(kn,ord,sec,len=9000)=>{order=ord;phys.s.u=kn*.5144;runup(Math.round(sec*20),50);phys.s.u=kn*.5144;runup(20,1000/75);const q=wake.points;q.forEach(p=>p.e=wake.energy);let l=q[q.length-1];const sp=Math.max(1,phys.s.u),st=q.length>240?24:6;while(l.D>q[0].D-len&&q.length<(window.WMAX||900)){const d=q.length>240&&window.WTHIN?24:6;l={...l,x:l.x-l.dx*d,z:l.z-l.dz*d,D:l.D-d,age:l.age+d/sp};q.push(l)}__quiet(8,1000/75);return[(phys.s.u/.5144).toFixed(1),wake.energy.toFixed(2),q.length]};
+window.WV={top:[-60,230,0,0,-1.5],aft:[-60,17,3,3.1416,-.16],q8:[-190,42,75,-.42,-.2],bow:[125,62,2,3.13,-.5],side:[-20,24,70,-1.45,-.3]};1

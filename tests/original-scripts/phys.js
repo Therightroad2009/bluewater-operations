@@ -1,0 +1,9 @@
+const A=require('../base2/physics.js').create,B=require('../g/physics.js').create;global.window=global;require('../g/vessel.js');const V=global.VESSEL;
+const h=(x,z,d)=>.6*Math.sin(x*.05+z*.03);const run=(P,f,T,o)=>{for(let t=0;t<T;t+=1/75)P.advance(1/75,1/75,{hs:1.4,tp:7,waveFrom:1,speed:0,rudder:0,wind:7,windFrom:1,curE:0,curN:0,...f(t)},h),o&&o(t,P)};
+// 1. motion identical to before
+const f=t=>({speed:[0,3.6,14.4,-5.1,6][t/60|0]??9,rudder:t>90&&t<150?35:t>=150&&t<200?-35:0});const a=A(V),b=B(V);let m=0;run(a,f,360);run(b,f,360);for(const k in a.s)m=Math.max(m,Math.abs(a.s[k]-b.s[k]));console.log('largest difference in any motion value, old vs new:',m);
+// 2. every order from rest, steady state
+for(const[n,k]of[['Back Full',-10],['All Stop',0],['1/3',7],['2/3',12],['Standard',18],['Full',24],['Flank',28]]){const p=B(V);let pk=0;run(p,()=>({speed:k*.5144,hs:0}),500,(t,q)=>pk=Math.max(pk,q.s.shaft));console.log(n.padEnd(10),'speed',(p.s.u/.5144).toFixed(1).padStart(5),'kn  shaft',(p.s.shaft*60).toFixed(0).padStart(4),'rpm (peak',(pk*60).toFixed(0)+')','pitch',(p.s.pitchP/1.3*100).toFixed(0)+'%','thrust',(p.s.T/1e3).toFixed(0)+' kN')}
+// 3. flank -> stop -> astern -> ahead time history, largest step per 1/75 s
+const p=B(V);let l=[0,0],mx=[0,0,0],row=[],pr=null;run(p,t=>({speed:(t<200?28:t<260?0:t<360?-10:18)*.5144,rudder:t<200?0:t<215?35:t<235?-35:0,hs:0}),440,(t,q)=>{const s=q.s,z=[s.shaft,s.pitchP,q.pose().delta];if(pr)z.forEach((v,i)=>mx[i]=Math.max(mx[i],Math.abs(v-pr[i])));pr=z;if(Math.floor(t/10)!==Math.floor((t-1/75)/10)&&t>195)row.push([t.toFixed(0)+'s',(s.u/.5144).toFixed(1),(s.shaft*60).toFixed(0),(s.pitchP/1.3*100).toFixed(0)+'%',s.delta.toFixed(0)+'deg'].join(' '))});
+console.log('time speed rpm pitch rudder\n'+row.join('\n'));console.log('largest change in one frame: shaft',(mx[0]*60).toFixed(2),'rpm, pitch',mx[1].toFixed(4),', rudder',mx[2].toFixed(3),'deg');

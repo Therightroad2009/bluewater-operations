@@ -1,0 +1,4 @@
+// node pass.js dir view : milliseconds of every drawing pass, each finished before the next one starts (mean of 6 pictures)
+const fs=require('fs');let s=fs.readFileSync(__dirname+'/h.js','utf8').replace("const [,,dir,out,...want]=process.argv","const dir=process.argv[2],out='',want=[process.argv[3]]")
+ .replace("const a=[];for(let i=0;i<3;i++)","const P={},rq=R.render.bind(R);R.render=(sc,c)=>{const t=__real();rq(sc,c);const T=R.getRenderTarget();fin();const k=(sc===scene?'MAIN':sc.userData.sim?'sim':'q'+sc.id)+' '+(T?T.width+'x'+T.height:'screen');P[k]=(P[k]||0)+__real()-t};__step(6);R.render=rq;console.warn('PASS '+Object.entries(P).sort((x,y)=>y[1]-x[1]).slice(0,14).map(([k,v])=>k+' '+(v/6).toFixed(0)).join(' | '));const a=[];for(let i=0;i<1;i++)")
+ .replace("a[1].toFixed","a[0].toFixed").replace(/await p\.screenshot\([^)]*\);/,'');module._compile(s,__dirname+'/h.js');

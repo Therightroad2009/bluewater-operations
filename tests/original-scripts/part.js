@@ -1,0 +1,21 @@
+// usage: node h.js dir outprefix views...  ; renders fixed, seeded scenes with the real library
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');
+const [,,dir,out,...want]=process.argv,mime={'.js':'text/javascript','.html':'text/html'};
+const three=fs.readFileSync(__dirname+'/node_modules/three/build/three.min.js');
+const V=require('./views.js');
+(async()=>{const srv=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0);
+ const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+ for(const n of want.length?want:Object.keys(V)){const p=await b.newPage({viewport:{width:+(process.env.W||640),height:+(process.env.H||360)}});p.setDefaultTimeout(400000);
+  p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|404/.test(m.text()))console.log(n,m.type(),m.text().slice(0,1500))});p.on('pageerror',e=>console.log(n,'PAGEERR',e.stack.slice(0,600)));
+  await p.route('**/three.min.js',r=>r.fulfill({body:three,contentType:'text/javascript'}));
+  await p.addInitScript(()=>{let s=12345;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+   const real=performance.now.bind(performance);window.__real=real;let T=1000,q=[];performance.now=()=>T;const D0=1798221600000;Date.now=()=>D0+T;
+   window.requestAnimationFrame=f=>{q.push(f);return q.length};window.cancelAnimationFrame=()=>{};
+   window.__step=(n,ms=1000/75)=>{for(let i=0;i<n;i++){T+=ms;const c=q;q=[];c.forEach(f=>f(T))}}});
+  await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForFunction(()=>{try{return !!terrain&&!!reef&&(typeof surf==='undefined'||surf.ready)}catch(e){return false}},null,{polling:200});
+  if(!process.env.UI)await p.addStyleTag({content:'.box,#map,#snd{visibility:hidden!important}'});const r=await p.evaluate(async([src])=>{const f=eval(src);const gl=R.getContext(),px=new Uint8Array(4),fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+   // skip drawing while the simulation runs up
+   const rr=R.render;R.render=(s,c)=>{if(s.userData.sim)rr.call(R,s,c)};f();__step(window.__pre??150);R.render=rr;__step(3);fin();const a=[];const T_=(typeof terrain!=="undefined"&&terrain);const meas=()=>{const q=[];for(let i=0;i<3;i++){const t=__real();__step(1);fin();q.push(__real()-t)}return Math.round(q.sort((x,y)=>x-y)[1])};const res={};res.all=meas();const vis=(n,o)=>{if(!o)return;const b=o.visible;let v=false;Object.defineProperty(o,"visible",{get:()=>false,set:x=>{b2=x},configurable:true});let b2=b;res[n]=meas();delete o.visible;o.visible=b2};vis("-sea",sea);const big=[];scene.traverse(o=>{if(o.isMesh&&o.material&&o.visible&&(o.material.userData.bed||/terr|land|bed|reef|coral|grass|dust/i.test(o.name+(o.material.name||""))))big.push(o)});const cv=water.volume;if(cv){water.volume=()=>0;res["-vol"]=meas();water.volume=cv}const up=water.caus&&water.caus.update;if(up){water.caus.update=()=>{};res["-caus"]=meas();water.caus.update=up}const kids=scene.children.filter(o=>o.visible&&o!==sea&&(o.isGroup||o.isPoints||o.material&&o.material.isMeshLambertMaterial));const tm=[];for(const o of kids){let n=0;o.traverse(m=>{if(m.isMesh||m.isPoints)n++});if(n){const b=o.visible;Object.defineProperty(o,"visible",{get:()=>false,set:x=>{},configurable:true});const v=meas();delete o.visible;o.visible=b;tm.push([(o.name||o.type)+"#"+scene.children.indexOf(o)+(o.material?"."+o.material.type:""),v-res.all])}}tm.sort((x,y)=>x[1]-y[1]);console.warn("PROF "+JSON.stringify(res)+" "+JSON.stringify(tm.slice(0,8)));a.push(1,1,1);a.sort((x,y)=>x-y);
+   return{ms:a[1].toFixed(0),err:gl.getError(),calls:R.info.render.calls,x:x.toFixed(1),z:z.toFixed(1)}},['('+V[n].toString()+')']);
+  console.log(n.padEnd(10),JSON.stringify(r));await p.screenshot({path:`${out}-${n}.png`});await p.close()}
+ await b.close();srv.close()})();
