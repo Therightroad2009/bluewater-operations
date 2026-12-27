@@ -82,7 +82,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
 `;
  const make=(n,Kd)=>{const hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',inside=n=='interior',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...Kd),roughness:1,metalness:1,side:THREE.FrontSide});if(pane)Object.assign(m,{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});if(decal){m.transparent=true;m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}
-  m.customProgramCacheKey=()=>'ship-'+n;
+  const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,inside,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,S);
    s.vertexShader='attribute vec2 det;attribute vec4 pk,vb;varying vec4 vVb;varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;varying vec2 vDet,vAt;varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
    s.fragmentShader=common+(decal?'uniform sampler2D s_dec;\n':'')+s.fragmentShader.replace('#include <color_fragment>',`
@@ -227,7 +227,8 @@ ${glass||pane?'     if(r<.2)rad=textureLod(s_envt,vec2(atan(rw.z,rw.x)*.15915494
       if(w_p.z>.01&&fa_>.004)ck_=max(vec3(.74+.26*lo_)*(1.-.36*fa_)+hcaus_(hr,zz,length(fwidth(hr)))*fa_*(1.05+.75*lo_),0.);vec3 wl=vec3(.88,.97,1.02)*up_h*exp(-w_kd*zz)*mix(vec3(1.),max(ck_,.1),w_p.z)*1.25*min(w_p.z/max(max(s_keyc.r,max(s_keyc.g,s_keyc.b)),.01),1.);reflectedLight.directDiffuse*=wl;reflectedLight.directSpecular*=wl*.3;}
      // a film of water mirrors the sky sharply; on decks a little more than calculated, so that it is seen from the usual distance
      float so=clamp(pow(nv+ao,exp2(-16.*r-1.))-1.+ao,0.,1.);
-     reflectedLight.indirectSpecular+=rad*EnvironmentBRDF(geometry.normal,geometry.viewDir,material.specularColor,material.specularF90,r)*so*(1.+1.6*filmK)${glass?'*1.25':pane?'*1.8':''};${pane?'reflectedLight.directSpecular*=1.8;':''}
+     reflectedLight.indirectSpecular+=rad*EnvironmentBRDF(geometry.normal,geometry.viewDir,material.specularColor,material.specularF90,r)*so*(1.+4.*filmK)${glass?'*1.25':pane?'*1.8':''};${pane?'reflectedLight.directSpecular*=1.8;':''}
+     reflectedLight.directSpecular*=1.-.95*smoothstep(.3,.75,s_g); // behind closed cloud there is no disc of the sun to mirror, however wet the plate is
      // light from the part of the sky the surface faces, held back in corners
      vec3 sk=textureLod(s_env,nw,5.).rgb;float dn=dot(sk,vec3(.33))/max(vAv,.02);
      reflectedLight.indirectDiffuse*=mix(1.,clamp(dn,.55,1.5),.4)*mix(vec3(ao),vec3(1.),.12*(1.-ao)+.1*diffuseColor.rgb);reflectedLight.directDiffuse*=1.-.35*close;reflectedLight.directSpecular*=1.-.6*close;

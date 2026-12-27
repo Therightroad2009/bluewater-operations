@@ -1,0 +1,46 @@
+# PES 10714CO: new exterior model, materials and wetness, 2026-12-27
+
+## What is in it
+
+- `game/model.js`: the packed mesh, 365,092 triangles and 476,400 points (before: 30,694 triangles). `game/shipmap.js`: one surface map, 4096 x 4096, about 41 points per metre: shade, edges, corners, water runs.
+- `game/shipmodel.js` (new): unpacks the mesh and draws it from one shared list. Small fittings (bolts, rails, ladders) cast no shadow, are not in the mirror image and disappear beyond 340 m.
+- `game/shipmat.js`: 15 materials: painted hull, underwater hull, deck coating, panels, weapons, bare metal, dark metal, rubber, louvres, radomes, markings, draught marks, window glass, sensor glass, bridge interior.
+- `game/wetship.js`: water on the whole ship. Two layers, a film that runs off and dampness that dries.
+- `tools/ship-model/`: the scripts that make the model. `THREE_JS=<path to three.cjs> bash make.sh <old model.js> <work folder> [rays]`. Needs node, python (numpy, pillow, xatlas) and g++.
+
+## Size and place
+
+Length 107.5 m, beam 14.02 m, draught 3.93 m, as before. Origin, scale and the reference numbers of the physics were not touched.
+
+## Wetness: what causes it
+
+Sea level at each place of the hull, every contact of the bow spray, drops that land on deck, fine spray carried aft by the wind over the deck, rain by the direction a surface faces, dense fog.
+Drying depends on wind, sun and rain, in simulated time. Measured: plating dry about 1 minute after rain in sun, decks after 2 to 4 minutes (longest without sun). The times are chosen by eye.
+
+## What is known and what is not
+
+From the Janes picture supplied by Alcon: general arrangement, weapons, sensors, boats, rails on the flight deck, ladders on the sloped front.
+
+NOT confirmed, please correct when better information exists:
+
+- Type of the 40 mm gun on the hangar and the 30 mm gun in front of the bridge (Janes marks both "not confirmed").
+- The Rigel R-ESM and the LRAD are not drawn in the picture and are therefore not modelled.
+- Bridge interior: consoles, chairs and their places follow common practice. No plan has been published that I know of.
+- Safety rails on the bridge roof and mast platforms, positions of doors, hatches, louvres, drain openings, lashing points and draught marks: common practice, not from a drawing.
+- No hull number and no name, until Alcon gives them.
+
+## Checks (test browser without a graphics card)
+
+- Physics, sea, deck water, spray and random numbers: identical to the version before.
+- 88 shaders as before, all within 16 pictures; the ship's shaders pass the Windows compiler.
+- Draw calls in normal sailing: 95 before, 90 now. Triangles per picture: 425,000 before, 939,000 now.
+- Processor time per picture: 3.6 to 9.0 ms before, 3.0 to 9.0 now (the same within scatter). Wetness: 0.004 ms per picture. Time to start: 8.0 s before and now.
+- Drawing the ship without a graphics card: 270 ms before, 505 now; mirror image 310 and 405; whole picture about 3,500 and 3,850 (10 % more). Such times do not predict the real card.
+- Looked at from all sides and close up at midday, in the afternoon, at sunset, dawn and twilight, in overcast, fog, rain and storm, with spray at 27 knots, and under water. Pictures: `docs/ship-model/`.
+
+## Also repaired
+
+- Rain: a bright mark of the sun on wet plating under closed cloud.
+- Under water: a thin bright line at the horizon. It came with optimization pass 4.
+
+Real card: not measured yet.
