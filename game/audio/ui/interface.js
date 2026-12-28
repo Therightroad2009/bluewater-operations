@@ -1,6 +1,6 @@
 // SOUNDS OF THE INTERFACE. One place decides which sound belongs to which action. Only real actions of the player count: what the game changes by
 // itself is silent. The sounds go straight to the loudspeaker, beside the sea and the ship, whose levels are never touched. Level: "Interface" under
-// Sound levels; the mute button and "All sound" count here too.
+// Sound levels; the mute key (M) and "All sound" count here too.
 window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById(i),
  // loudness of each kind; hover is the quietest
  LOUD={hover:.08,adjust:.085,click:.125,select:.115,on:.115,off:.11,back:.115,warning:.115,confirm:.125},FILE={hover:'hover/soft-tick',adjust:'adjust/detent',click:'click/contact',select:'selection/mark',on:'toggle/on',off:'toggle/off',back:'back/release',warning:'warning/unavailable',confirm:'confirm/two-tones'};
@@ -18,14 +18,15 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
   if(audio.ctx.state==='running')start(kind);else audio.ctx.resume().then(()=>{if(performance.now()-t<300)start(kind)}).catch(()=>{})};
 
  // what a click on this element means, asked after the game has reacted to it
- const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#snd',()=>'on'],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
+ const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
   ['#bench,#steer,#mixer button,#music button',()=>'confirm'],['#del',()=>'back'],['#tele button,[data-tc],[data-m]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
- let refused=false,pressed=null,over=null,step=null;
- addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,marks:NAV.marks,chosen:NAV.chosen,x:e.clientX,y:e.clientY,tool:$('map').dataset.tool}:null},true);
+ let refused=false,large=false,pressed=null,over=null,step=null;
+ addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;large=NAV.open;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,marks:NAV.marks,chosen:NAV.chosen,x:e.clientX,y:e.clientY,tool:$('map').dataset.tool}:null},true);
  addEventListener('click',e=>{if(!e.isTrusted||e.target.tagName==='OPTION')return;if(refused){refused=false;play('warning');return}
   // the chart: opened, a mark set or chosen, or a point measured
   if(pressed&&e.target.matches('#map canvas')){const p=pressed;pressed=null;if(!p.open)play('select');else if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<5)play(NAV.marks>p.marks?'confirm':NAV.chosen!==p.chosen?'select':p.tool==='meas'?'click':null);return}
+  if(e.target.matches('body>canvas')){if(large&&!NAV.open)play('back');return} // the small picture of the sea
   if(e.target.closest('label')&&!e.target.matches('input'))return; // the browser clicks the tick itself right after
   play(kind(e.composedPath()))});
  addEventListener('change',e=>{if(!e.isTrusted)return;const t=e.target;if(t.tagName==='SELECT')play('select');else if(t.id==='oc')play(lastText&&NAV.cmd===null?'warning':NAV.cmd===null?'back':'confirm');else if(t.matches('[type=number],[type=date]'))play('adjust')});

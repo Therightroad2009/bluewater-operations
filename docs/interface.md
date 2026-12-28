@@ -51,3 +51,15 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - Clock: 1630L local, 2130Z Zulu. Knots are written "kts" everywhere.
 - Map at the top right: up to 420 points wide (before 340). Its width stands in `--inset` in `index.html` and in `inset()` in `ui/ui.js`; both must stay the same.
 - Since 0.7.0 no text of the game can be marked, copied or dragged; fields for typing work as usual, and the result of the benchmark can still be copied (`theme.css`).
+
+## Tactical map, Backspace, clock hands (0.8.0, 2026-12-28)
+
+- Signs follow the NTDS table (Naval Tactical Display System) chosen by Alcon. Friendly signs are blue circles; own ship is the surface circle with a plus inside (`symbol` in `ui/map.js`, colour `LOOKS.own`). Later contacts: hostile red and angular, unknown yellow and square.
+- A click on the ship selects her: four corners, and her name, heading and speed beside the sign. A second click, or a click on the water, lets go.
+- The cone starts where the camera really is, shows its direction and the width of its picture, and gets wider and shorter when the camera looks down. A ring marks the camera as soon as it stands apart from the ship. Is the camera outside the chart, an arrow at the edge shows where. The length of the cone is not the visibility.
+- Removed at Alcon's wish: range rings, the coordinates written on the chart, the mute button. The key M still mutes; its state stands in the hover box of "Sound levels".
+- The chart moves in every picture. Depth lines and coasts stand on a picture of their own, 1.5 times as wide and high as the chart, which is only shifted; a new one is drawn beside it in portions of about 1 ms. When nothing in the chart changes by at least 1/50 of a point, nothing is drawn.
+- The wheel zooms at the mouse, or at the ship while the chart follows her. The chart rolls out after a drag. Depth numbers belong to fixed places of the sea.
+- A click on the small picture of the sea beside the large chart goes back to it; dragging there turns the camera.
+- Backspace hides and shows all panels (`body.bare` in `theme.css`, `UI.hidden`); in a field for typing it deletes as usual. With the large chart open, the chart stays.
+- Clock: the hands follow the time continuously and are drawn for every picture; ring and marks once.

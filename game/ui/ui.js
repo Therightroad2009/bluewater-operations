@@ -4,25 +4,31 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  const local=ms=>Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p=>[p.type,p.value]));
  const offset=ms=>{const p=local(ms);return Math.round((Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)-ms)/60000)*60000};
  const fromLocal=(date,h)=>{const g=Date.parse(date+'T00:00:00Z')+h*3600000;return g-offset(g-offset(g))};
- let ms=fromLocal('2026-12-23',16.5),zulu=false,drawn=0;
- function clock(){const p=local(ms),d=new Date(ms),h=zulu?d.getUTCHours():+p.hour,m=zulu?d.getUTCMinutes():+p.minute,s=zulu?d.getUTCSeconds():+p.second,
-  c=$('dial').getContext('2d'),two=v=>String(v).padStart(2,'0');c.clearRect(0,0,100,100);c.strokeStyle=LOOKS.accent;c.lineWidth=1;c.beginPath();c.arc(50,50,47,0,7);c.stroke();
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;c.beginPath();c.moveTo(50+42*Math.sin(a),50-42*Math.cos(a));c.lineTo(50+46*Math.sin(a),50-46*Math.cos(a));c.stroke()}
-  for(const[t,len,w,col]of[[(h%12+m/60)/12,24,4,LOOKS.ink],[(m+s/60)/60,36,2,LOOKS.ink],[s/60,40,1,LOOKS.accent]]){const a=t*2*Math.PI;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(50,50);c.lineTo(50+len*Math.sin(a),50-len*Math.cos(a));c.stroke()}
-  $('dtime').textContent=two(h)+two(m)+(zulu?'Z':'L');$('ddate').textContent=zulu?d.toISOString().slice(0,10):`${p.year}-${p.month}-${p.day}`}
+ let ms=fromLocal('2026-12-23',16.5),zulu=false,drawn=0,hidden=false,face=null,shift=0,minute=-1,told='';
+ // THE CLOCK. The hands follow the time without steps, so they are drawn for every picture; ring and marks are drawn once. The difference to
+ // world time and the words below the dial change at most once a minute.
+ const dial=()=>{const e=$('dial'),n=Math.round(100*(devicePixelRatio||1));if(face&&e.width===n)return;e.width=e.height=n;e.style.width=e.style.height='100px';face=document.createElement('canvas');face.width=face.height=n;const c=face.getContext('2d');c.scale(n/100,n/100);c.strokeStyle=LOOKS.accent;c.lineWidth=1;c.beginPath();c.arc(50,50,47,0,7);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;c.moveTo(50+42*Math.sin(a),50-42*Math.cos(a));c.lineTo(50+46*Math.sin(a),50-46*Math.cos(a))}c.stroke()};
+ function clock(){const m=Math.floor(ms/60000);if(m!==minute){minute=m;shift=offset(ms);const d=new Date(ms+(zulu?0:shift)).toISOString(),t=d.slice(11,13)+d.slice(14,16)+(zulu?'Z':'L');if(t+d!==told){told=t+d;$('dtime').textContent=t;$('ddate').textContent=d.slice(0,10)}}
+  if(hidden)return;dial();const c=$('dial').getContext('2d'),n=face.width/100,s=(ms+(zulu?0:shift))/1000;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,face.width,face.width);c.drawImage(face,0,0);c.scale(n,n);
+  for(const[t,len,w,col]of[[s/43200%1,24,4,LOOKS.ink],[s/3600%1,36,2,LOOKS.ink],[s/60%1,40,1,LOOKS.accent]]){const a=t*2*Math.PI;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(50,50);c.lineTo(50+len*Math.sin(a),50-len*Math.cos(a));c.stroke()}}
  const inset=()=>{const w=Math.round(Math.min(420,Math.max(innerWidth*.28,Math.min(340,innerWidth*.3))));return[w,Math.round(w*.66)]};
  function layout(R,cam){const main=NAV.open,[w,h]=main?inset():[innerWidth,innerHeight],cv=R.domElement;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
   cv.style.cssText=main?'position:fixed;top:10px;right:10px;z-index:6;border:1px solid var(--line-strong)':'';document.body.classList.toggle('mapmain',main);
-  const[mw,mh]=inset();$('map').style.cssText=main?'':`inset:10px 10px auto auto;width:${mw}px;height:${mh}px;z-index:6;border:1px solid var(--line-strong)`}
+  const[mw,mh]=inset();$('map').style.cssText=main?'':`inset:10px 10px auto auto;width:${mw}px;height:${mh}px;z-index:6;border:1px solid var(--line-strong)`;NAV.fit()}
  const steps=[1,5,10,30],setTc=i=>{i=Math.max(0,Math.min(3,i));$('tc').value=steps[i];document.querySelectorAll('[data-tc]').forEach((b,j)=>b.classList.toggle('on',i===j))};
  function init(R,cam){
   document.querySelectorAll('[data-tc]').forEach((b,i)=>{b.onclick=()=>setTc(i);b.oncontextmenu=e=>{e.preventDefault();setTc(steps.indexOf(+$('tc').value)-1)}});
-  $('clock').onclick=()=>{zulu=!zulu;clock()};
+  $('clock').onclick=()=>{zulu=!zulu;minute=-1;clock()};
   $('oc').onchange=e=>{const v=e.target.value.trim();NAV.cmd=v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360;e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
   $('time').oninput=e=>ms=fromLocal($('date').value,+e.target.value);$('date').onchange=()=>ms=fromLocal($('date').value,+$('time').value);
   $('follow').onclick=e=>e.target.textContent=CAM.toggleFollow()?'Camera: Stern':'Camera: Free';$('reset').onclick=()=>CAM.reset();
   const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};$('swap').onclick=swap;$('map').onclick=()=>{if(!NAV.open)swap()};
-  addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if(e.key==='0'&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
+  // the small picture of the sea beside the large chart: a click brings it back, dragging still turns the camera
+  {const cv=R.domElement;let at=null;addEventListener('pointerdown',e=>at=NAV.open&&e.target===cv&&!e.button?[e.clientX,e.clientY]:null,true);cv.addEventListener('click',e=>{if(at&&NAV.open&&Math.hypot(e.clientX-at[0],e.clientY-at[1])<5)swap();at=null})}
+  // Backspace hides and shows everything that lies over the picture
+  const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
+  addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
   addEventListener('resize',()=>layout(R,cam));layout(R,cam);clock()}
- return{init,inset,fromLocal,get ms(){return ms},get zulu(){return zulu},set ms(v){ms=v},hhmm(){const p=local(ms);return p.hour+p.minute},
-  tick(sdt,now){ms+=sdt*1000;if(now-drawn>250){drawn=now;clock();if(document.activeElement!==$('time')){const p=local(ms);$('time').value=+p.hour+p.minute/60;$('date').value=`${p.year}-${p.month}-${p.day}`}}}}})();
+ return{init,inset,fromLocal,get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},hhmm(){const p=local(ms);return p.hour+p.minute},
+  tick(sdt,now){ms+=sdt*1000;clock();if(now-drawn>250){drawn=now;if(document.activeElement!==$('time')){const p=local(ms);$('time').value=+p.hour+p.minute/60;$('date').value=`${p.year}-${p.month}-${p.day}`}}}}})();

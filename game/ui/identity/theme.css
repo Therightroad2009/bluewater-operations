@@ -42,8 +42,6 @@ button.on:hover{background:#1c5d7b}
 summary:hover{color:var(--accent-high)}
 :is(button,select,input,summary):focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 button[aria-disabled=true],button:disabled{color:#667a88;background:#0b1722;border-color:rgba(118,176,204,.14)}
-#snd{color:var(--accent-high);background:var(--panel)}#snd:hover{border-color:var(--accent)}
-#snd.off{color:var(--warn);border-color:rgba(230,181,102,.5)}#snd.wait{color:var(--ink-3)}
 input::placeholder{color:var(--ink-3)}
 /* sliders and ticks take exactly the room of the browser's own */
 input[type=range]{appearance:none;height:16px;background:none;margin:2px;--at:50%}
@@ -68,6 +66,7 @@ label,output,pre,#data,.grp>span{cursor:inherit}
 input:not([type=range]):not([type=checkbox]){cursor:var(--cursor-text,text)}
 input[type=range]{cursor:var(--cursor-ew,ew-resize)}
 #rose{cursor:var(--cursor-exact,crosshair)}
+body.mapmain>canvas{cursor:var(--cursor-use,pointer)}
 body>canvas:active{cursor:var(--cursor-hold,grabbing)}
 #map canvas{cursor:var(--cursor-use,pointer)}
 #map.open canvas{cursor:var(--cursor-drag,grab)}
@@ -92,6 +91,10 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
 .hint dt{color:var(--ink-3);white-space:nowrap}.hint dd{margin:0;font:12px/1.42 var(--technical);text-align:right;color:var(--ink);white-space:nowrap}.hint dd.warn{color:var(--warn)}
 .hint footer{margin-top:7px;font-size:11.5px;color:var(--accent)}
 .hint :empty{display:none}
+
+/* Backspace: only the picture is left */
+.box,#map{transition:opacity .16s linear,visibility 0s}
+body.bare :is(.box,#map:not(.open),.hint),body.bare.mapmain>canvas{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s linear,visibility 0s .16s}
 
 /* lists that open: drawn by the page itself where the browser can do it, so that they share the look and the cursor */
 @supports(appearance:base-select){

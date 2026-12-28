@@ -27,7 +27,7 @@ window.FREECAM=function(o){const{cam,canvas}=o,clamp=(v,l,h)=>Math.max(l,Math.mi
  addEventListener('beforeunload',e=>{if(on&&K.ctrl){e.preventDefault();e.returnValue=''}});
  canvas.addEventListener('pointerdown',e=>{if(!on)return;e.stopImmediatePropagation();drag={x:e.clientX,y:e.clientY,m:0};try{canvas.setPointerCapture(e.pointerId)}catch(_){}},true);
  canvas.addEventListener('pointermove',e=>{if(!on)return;e.stopImmediatePropagation();if(document.pointerLockElement===canvas){F.look(e.movementX,e.movementY);return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;F.look(dx,dy)},true);
- canvas.addEventListener('pointerup',e=>{if(!on)return;e.stopImmediatePropagation();const d=drag;drag=null;if(d&&d.m<4){if(document.pointerLockElement)document.exitPointerLock();else if(canvas.requestPointerLock)try{const q=canvas.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(_){}}},true);
+ canvas.addEventListener('pointerup',e=>{if(!on)return;e.stopImmediatePropagation();const d=drag;drag=null;if(d&&d.m<4&&!NAV.open){if(document.pointerLockElement)document.exitPointerLock();else if(canvas.requestPointerLock)try{const q=canvas.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(_){}}},true);
  canvas.addEventListener('wheel',e=>{if(!on)return;e.stopImmediatePropagation();speed=clamp(speed*(e.deltaY<0?1.2:1/1.2),.3,4000)},{capture:true,passive:true});
  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{o.goto(b.dataset.go,F);b.blur()});
  return F};

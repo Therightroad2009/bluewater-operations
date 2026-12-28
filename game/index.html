@@ -262,8 +262,7 @@ R.setAnimationLoop(now=>{
  perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kts<br><b>GROUND</b>${tk.sog.toFixed(1)} kts ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kts${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kts)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kts<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
  if(text!==hudWas)$('data').innerHTML=hudWas=text;if(order!==orderWas){orderWas=order;document.querySelectorAll('#tele button').forEach((b,i)=>b.classList.toggle('on',i===order))}}
  if(!$('dev').hidden)$('dbg').textContent='Hs '+hs.toFixed(1)+' m  bow immersion '+Math.max(0,P.bow).toFixed(1)+' m\nRoll '+(P.roll*180/Math.PI).toFixed(1)+'°  Pitch '+(P.pitch*180/Math.PI).toFixed(1)+'°\nROT '+(P.r*10800/Math.PI).toFixed(0)+'°/min  Sway '+(P.v/.5144).toFixed(1)+' kts\nFPS '+fps.toFixed(0)+'\nSun '+(Math.asin(U.sun.value.y)/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.sun[0],A.sun[1])/D+360)+'\nMoon '+(Math.asin(A.moon[2])/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.moon[0],A.moon[1])/D+360)+'\n'+ASTRO.phaseName(A.age)+', '+(A.lit*100).toFixed(0)+'% lit\nVisibility '+(E.visNow||E.cur.vis).toFixed(1)+' km'+(E.auto&&E.k>=1?'\nNext weather change in '+Math.max(0,E.left/60).toFixed(0)+' min':'')+'\nSOG '+tk.sog.toFixed(1)+' kts  COG '+d3(tk.cog)+'\nWind force ahead '+(P.wx/1e3).toFixed(1)+' kN, to starboard '+(P.wy/1e3).toFixed(1)+' kN\nWater against drift '+(P.hy/1e3).toFixed(1)+' kN\nTurning moment of wind and drift '+(P.en/1e6).toFixed(2)+' MN m\nThrough water: ahead '+(P.u/.5144).toFixed(2)+' kts, drift '+(P.vd/.5144).toFixed(2)+' kts';
- NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,time:UI.hhmm()});
- perf.sec('instruments, map');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;
+ perf.sec('instruments');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;
  rcam.copy(cam);rcam.layers.set(1);rcam.position.y=-cam.position.y;{const d=cam.getWorldDirection(rdir);rcam.lookAt(rcam.position.x+d.x,rcam.position.y-d.y,rcam.position.z+d.z)}
  scene.updateMatrixWorld();rbox();for(let n=perf.loop();n--;){R.shadowMap.needsUpdate=!perf.off.shadow&&shipNear(); // drawn more than once only inside the benchmark
  R.setRenderTarget(rt);R.setClearColor(0,0);R.clippingPlanes=above;R.clear();{const b=U.rbox.value;if(!perf.off.reflect&&!under&&b.x<1&&b.y<1&&b.z>0&&b.w>0){shaderSet(0);R.render(scene,rcam);shaderSet(1)}} // only while the ship's mirror image can be in the picture
@@ -272,7 +271,8 @@ R.setAnimationLoop(now=>{
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
  if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
  audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');
- {const m=cam.matrixWorld.elements;compass.update(dt,Math.atan2(m[2],m[0])/D+conv,trueHdg,NAV.cmd,!NAV.open,FREE.on)}perf.end();
+ {const m=cam.matrixWorld.elements,view=Math.atan2(m[2],m[0])/D+conv;compass.update(dt,view,trueHdg,NAV.cmd,!NAV.open&&!UI.hidden,FREE.on);
+  NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,cam:{x:cam.position.x,north:-cam.position.z,brg:view,pitch:Math.asin(Math.max(-1,Math.min(1,-m[9]))),fov:cam.fov,aspect:cam.aspect}},dt)}perf.sec('compass, map');perf.end();
 });
 LOOKS.fit();
 const compass=COMPASS();
@@ -283,6 +283,6 @@ const musicNow=(()=>{let out=0;return()=>{const D=Math.PI/180,q=(a,b,v)=>{v=Math
  return{day:q(8,16,s)*(1-.7*q(.6,.9,c)),dawn:e?low:0,dusk:e?0:low,night:(1-q(-12,-5,s))*(e?1-low:1),grey:q(.6,.85,c)*(1-storm)*q(-8,2,s),storm,coast:(1-q(6,12,n[0]))*(.3+.7*q(8,16,s)*(1-Math.max(storm,q(.6,.85,c)))),sea:q(12,25,n[0]),home}}})();
 const music=MUSIC({audio,now:musicNow});
 // hover boxes: hints.js shows them, hint-texts.js says what stands in them, seen.js finds what lies under the mouse. They only read
-const hints=HINTS(HINT_TEXTS({piece:()=>music.piece,compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
+const hints=HINTS(HINT_TEXTS({audio,compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
  seen:SEEN({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null,visible:()=>E.visNow||E.cur.vis,at:()=>({x,z}),inverse:(a,b)=>Geo.inverse(Geo.toGeo(a.x,-a.z),Geo.toGeo(b.x,-b.z))})}));
 </script></body></html>

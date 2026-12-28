@@ -1,5 +1,5 @@
 // Values of the look (theme.css) for everything that is painted on a canvas, and the rule that new letters never move the old boxes.
-window.LOOKS={ink:'#e3ecf2',accent:'#6cc5e2',small:'11px "SSC Mono",Consolas,monospace',names:'500 11px "SSC Sans","Segoe UI",sans-serif'};
+window.LOOKS={ink:'#e3ecf2',accent:'#6cc5e2',own:'#3fb2f0',small:'11px "SSC Mono",Consolas,monospace',names:'500 11px "SSC Sans","Segoe UI",sans-serif'};
 // The interface was laid out with letters of one fixed width. The letters of the interface font are narrower, so every such text gets the room it had:
 // its number of signs times the old width (.keep in theme.css). Values stay in a font of that same width and need nothing.
 LOOKS.keep=root=>{const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),all=[];while(walk.nextNode())all.push(walk.currentNode);
@@ -12,4 +12,4 @@ LOOKS.fit=()=>{if(own)for(const s of document.querySelectorAll('select')){wide(s
  // the only button that changes its text
  const f=document.getElementById('follow');new MutationObserver(()=>LOOKS.keep(f)).observe(f,{childList:true})};
 // everything that reacts to the mouse; the cursor, the hover boxes and the sounds use the same list
-LOOKS.usable='button,select,option,summary,#clock,#map:not(.open),input,label:has(input[type=checkbox])';
+LOOKS.usable='button,select,option,summary,#clock,#map:not(.open),body.mapmain>canvas,input,label:has(input[type=checkbox])';

@@ -181,23 +181,18 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  // SWITCHING ON, MUTING, HIDING THE TAB. The players keep their place, so nothing restarts; the picture's state is applied in silence, then faded in.
  let quiet=true,sleep=0;const fade=(v,tc)=>{const p=G.out.gain;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,tc)};
  const live=()=>mode==='on'&&!document.hidden;
- const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';paint();return}clock=()=>ctx.currentTime}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
+ const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';return}clock=()=>ctx.currentTime}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
  const hush=()=>{if(!ctx)return;t=clock();if(G)fade(0,.07);quiet=true;clearTimeout(sleep);sleep=setTimeout(()=>{if(!live()&&ctx.suspend)ctx.suspend().catch(()=>{})},700)};
- const btn=document.createElement('button');btn.id='snd';btn.type='button';document.body.appendChild(btn);
- document.head.insertAdjacentHTML('beforeend','<style>#snd{position:fixed;top:10px;right:calc(18px + var(--inset));z-index:10;width:38px;height:38px;padding:0!important;display:grid;place-items:center;}#snd svg{width:22px;height:22px;display:block}#mixer label{display:flex;justify-content:space-between;align-items:center;gap:8px}</style>');
- const paint=()=>{const on=mode==='on',tip=mode==='none'?'Sound is not available in this browser':on?'Mute all sound (M)':mode==='off'?'Sound is muted. Click to turn it on (M)':'Sound starts with your first click or key';btn.className=on?'':mode==='wait'?'wait':'off';btn.setAttribute('aria-label',tip);btn.setAttribute('aria-pressed',String(mode==='off'));
-  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/>'+(on?'<path d="M15.8 9a4.2 4.2 0 0 1 0 6M18.4 6.4a8 8 0 0 1 0 11.2"/>':mode==='wait'?'<path d="M16.2 10.2a2.6 2.6 0 0 1 0 3.6"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>')+'</svg>'};
- const toggle=()=>{if(mode==='none')return;if(mode==='on'){mode='off';hush()}else{mode='on';wake()}paint();save()};
- btn.onclick=e=>{toggle();btn.blur()};
+ document.head.insertAdjacentHTML('beforeend','<style>#mixer label{display:flex;justify-content:space-between;align-items:center;gap:8px}</style>');
+ const toggle=()=>{if(mode==='none')return;if(mode==='on'){mode='off';hush()}else{mode='on';wake()}save()};
  // browsers allow sound only after the player has done something on the page
- const first=e=>{if(mode!=='wait'&&!(mode==='on'&&ctx&&ctx.state==='suspended'&&live()))return;if(e.target&&btn.contains(e.target))return;if(e.type==='keydown'&&(e.key==='m'||e.key==='M'))return;mode='on';wake();paint()};
+ const first=e=>{if(mode!=='wait'&&!(mode==='on'&&ctx&&ctx.state==='suspended'&&live()))return;if(e.type==='keydown'&&(e.key==='m'||e.key==='M'))return;mode='on';wake()};
  for(const k of['pointerup','keydown','touchend'])addEventListener(k,first,true);
  addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')))toggle()});
  document.addEventListener('visibilitychange',()=>{if(mode!=='on')return;if(document.hidden)hush();else wake()});
  // levels in the developer menu
  {const d=document.createElement('details');d.id='mixer';d.innerHTML='<summary>Sound levels</summary>'+[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>`<label>${n} <input type="range" min="0" max="1.5" step=".01" value="${vol[k]}" data-v="${k}"></label>`).join('')+'<button type="button">Default levels</button>';
   d.oninput=e=>{const k=e.target.dataset.v;if(k){vol[k]=+e.target.value;save()}};d.querySelector('button').onclick=()=>{vol.master=vol.ui=1;for(const k in CATS)vol[k]=CATS[k][1];d.querySelectorAll('input').forEach(i=>i.value=vol[i.dataset.v]);save()};$('dev').insertBefore(d,$('bench'))}
- paint();
 
  return{state:st,vol,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock

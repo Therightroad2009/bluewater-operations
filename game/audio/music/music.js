@@ -32,7 +32,7 @@ window.MUSIC=function(o){const{audio,now}=o,DIR='audio/music/',cl=(v,l=0,h=1)=>M
   p.a.addEventListener('error',()=>{if(p!==cur||!p.piece)return;const n=p.piece[0];
    // a page that may not play a file straight from its address can still read it whole and play the copy
    if(!whole&&location.protocol!=='file:'){whole=true;fetch(DIR+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(p!==cur||p.piece[0]!==n)return;p.a.src=p.url=URL.createObjectURL(b);if(playing)go(p)}).catch(()=>{whole=false;miss(p)});return}miss(p)});const miss=p=>{if(++st.fails>=PIECES.length){st.piece=null;show();return}clearTimeout(retry);retry=setTimeout(()=>{if(p===cur)begin(3)},600)}}
- // the loudspeaker button (M), a hidden tab and the switch for the music stop it softly; it goes on where it stopped
+ // the mute key (M), a hidden tab and the switch for the music stop it softly; it goes on where it stopped
  const want=()=>s.on&&audio.mode==='on'&&!document.hidden;
  const watch=()=>{const w=want();if(w&&!playing){playing=true;heldTo=1;if(!cur||st.fails>=PIECES.length){st.fails=0;begin(5,2.5)}else{for(const p of P)if(p.piece)go(p)}tick()}else if(!w&&playing&&heldTo){heldTo=0;tick()}else if(w&&!heldTo){heldTo=1;tick()}};
  setInterval(watch,400);document.addEventListener('visibilitychange',watch);
