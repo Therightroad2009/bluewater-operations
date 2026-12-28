@@ -4,9 +4,25 @@
 // louvres, doors and fittings. Everything smaller carries the first three at its points. Fine grain comes from two repeating 1024 x 1024 textures made here.
 // Wetness: wetship.js says how wet a place is, this file how it looks.
 // GIVEN: steel hull (COTECMAR). Everything about plating layout, wear and exact paint is typical practice, not data of this ship.
+// SHADOW EDGE, in place of the one of three.js (steps of 7 cm, visible as a staircase). A shadow is sharp close to what casts it and gets softer with distance, because the Sun
+// is a disc of about half a degree. First 12 points ask whether anything lies between here and the Sun and how far away; only near an edge 20 points then average it.
+{const K=THREE.ShaderChunk,k='shadowmap_pars_fragment',i=K[k].indexOf('float getShadow('),j=K[k].indexOf('#if NUM_POINT_LIGHT_SHADOWS',i),e=j<0?K[k].lastIndexOf('#endif'):j;
+K[k]=K[k].slice(0,i)+`uniform vec3 s_sm;
+ float s_at(sampler2D m,ivec2 i,ivec2 n){return unpackRGBAToDepth(texelFetch(m,clamp(i,ivec2(0),n-1),0));}
+ float getShadow(sampler2D shadowMap,vec2 shadowMapSize,float shadowBias,float shadowRadius,vec4 shadowCoord){
+  vec3 c=shadowCoord.xyz/shadowCoord.w;vec2 px=dFdx(c.xy),py=dFdy(c.xy);float zx=dFdx(c.z),zy=dFdy(c.z),D=px.x*py.y-px.y*py.x;c.z+=shadowBias;
+  if(any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))||c.z>1.)return 1.;
+  vec3 f=s_sm.x>0.?s_sm:vec3(.02,.01,440.);vec2 g=abs(D)>1e-14?vec2(py.y*zx-px.y*zy,px.x*zy-py.x*zx)/D:vec2(0.);g=clamp(g*f.xy*f.z,-4.,4.)/f.z; // slope of the lit surface itself, per metre
+  ivec2 n=ivec2(shadowMapSize);float b=0.,h=0.;
+  for(int i=0;i<12;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/12.)*.13;vec2 o=vec2(cos(a),sin(a))*r;float d=s_at(shadowMap,ivec2((c.xy+o*f.xy)*shadowMapSize),n),z=c.z+dot(g,o)-r*.25/f.z;if(d<z){b+=z-d;h++;}}
+  if(h<.5)return 1.;float w=clamp(b/h*f.z*.0047,.034,.13),s=0.;
+  for(int i=0;i<20;i++){float a=float(i)*2.39996+1.,r=sqrt((float(i)+.5)/20.)*w;vec2 o=vec2(cos(a),sin(a))*r,p=(c.xy+o*f.xy)*shadowMapSize-.5,t=fract(p);ivec2 q=ivec2(floor(p));float z=c.z+dot(g,o)-r*.25/f.z;
+   vec4 v=step(vec4(z),vec4(s_at(shadowMap,q,n),s_at(shadowMap,q+ivec2(1,0),n),s_at(shadowMap,q+ivec2(0,1),n),s_at(shadowMap,q+ivec2(1),n)));s+=mix(mix(v.x,v.y,t.x),mix(v.z,v.w,t.x),t.y);}
+  return s/20.;}
+ `+K[k].slice(e)}
 window.SHIPMAT=function(o){const{R,U}=o;
  const one=(a)=>{const t=new THREE.DataTexture(new Uint8Array(a),1,1);t.needsUpdate=true;return t};
- const S={s_ws:WETSHIP.uniform,s_dk:WETSHIP.deck,s_dt:WETSHIP.clock,s_rn:WETSHIP.rain,s_rf:WETSHIP.rainF,s_rw:WETSHIP.rainW,...MEDIUM.uni(U),s_ud:U.udep,s_px:U.pxa,s_map:{value:one([255,0,0,0])},s_paint:{value:null},s_grit:{value:null},s_env:{value:null},s_envt:U.envt,ntex:U.ntex,s_dec:{value:null},uday:U.day,s_key:U.key,s_keyc:U.keyc,s_g:U.gloom,s_wl:{value:new THREE.Vector3()},s_wp:{value:new THREE.Vector2()},s_c64:U.c64};
+ const S={s_ws:WETSHIP.uniform,s_dk:WETSHIP.deck,s_dt:WETSHIP.clock,s_rn:WETSHIP.rain,s_rf:WETSHIP.rainF,s_rw:WETSHIP.rainW,...MEDIUM.uni(U),s_ud:U.udep,s_sm:U.sfit,s_px:U.pxa,s_map:{value:one([255,0,0,0])},s_paint:{value:null},s_grit:{value:null},s_env:{value:null},s_envt:U.envt,ntex:U.ntex,s_dec:{value:null},uday:U.day,s_key:U.key,s_keyc:U.keyc,s_g:U.gloom,s_wl:{value:new THREE.Vector3()},s_wp:{value:new THREE.Vector2()},s_c64:U.c64};
 
  // ---- repeating fine textures: RG slope, B roughness, A tint ----
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
@@ -234,7 +250,10 @@ ${glass||pane?'     if(r<.2)rad=textureLod(s_envt,vec2(atan(rw.z,rw.x)*.15915494
      vec3 fr=EnvironmentBRDF(geometry.normal,geometry.viewDir,material.specularColor,material.specularF90,r);
      // seen from low down the film never becomes a full mirror: drops, grit and ripples keep breaking it up
      fr=mix(fr,fr*5./(1.+22.*fr),filmK);reflectedLight.indirectSpecular+=rad*fr*so${glass?'*1.25':pane?'*1.8':''};${pane?'reflectedLight.directSpecular*=1.8;':''}
-     reflectedLight.directSpecular*=1.-.95*smoothstep(.3,.75,s_g); // behind closed cloud there is no disc of the sun to mirror, however wet the plate is
+${glass||pane?'':`     // The low Sun mirrored at a flat angle in a whole painted plate: far brighter than white, so the plate became an evenly white area with a hard outline and a square glow.
+     // The brightness above that of a sunlit wall is compressed, so the sheen keeps its shades from one part of the plate to the other. Wet places may shine more.
+     {float x_=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b)),c_=mix(.3,.9,filmK);reflectedLight.directSpecular*=pow(1.+x_/c_,-.75);}
+`}     reflectedLight.directSpecular*=1.-.95*smoothstep(.3,.75,s_g); // behind closed cloud there is no disc of the sun to mirror, however wet the plate is
      // light from the part of the sky the surface faces, held back in corners
      vec3 sk=textureLod(s_env,nw,5.).rgb;float dn=dot(sk,vec3(.33))/max(vAv,.02);
      reflectedLight.indirectDiffuse*=mix(1.,clamp(dn,.55,1.5),.4)*mix(vec3(ao),vec3(1.),.12*(1.-ao)+.1*diffuseColor.rgb);reflectedLight.directDiffuse*=1.-.35*close;reflectedLight.directSpecular*=1.-.6*close;

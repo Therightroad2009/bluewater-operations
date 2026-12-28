@@ -110,7 +110,7 @@ scene.matrixWorldAutoUpdate=false;const cam=new THREE.PerspectiveCamera(55,1,1,6
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
 addEventListener('resize',resize);resize();
 
-const U={t:{value:0},simt:{value:0},air:{value:1},sea:{value:.95},sun:{value:new THREE.Vector3()},day:{value:1},dusk:{value:0},cover:{value:.5},gloom:{value:0},storm:{value:0},mist:{value:0},hullt:{value:new THREE.Vector3()},hullp:{value:new THREE.Vector4()},spd:{value:0},rmap:{value:null},smap:{value:null},smat:{value:new THREE.Matrix4()},res:{value:new THREE.Vector2(1,1)},dtex:{value:new THREE.DataTexture(new Uint8Array([255]),1,1,THREE.RedFormat)},gref:{value:new THREE.Vector4()},gpos:{value:new THREE.Vector2()},pxa:{value:.001},cpos:{value:cam.position}};
+const U={t:{value:0},simt:{value:0},air:{value:1},sea:{value:.95},sun:{value:new THREE.Vector3()},day:{value:1},dusk:{value:0},cover:{value:.5},gloom:{value:0},storm:{value:0},mist:{value:0},hullt:{value:new THREE.Vector3()},hullp:{value:new THREE.Vector4()},spd:{value:0},rmap:{value:null},smap:{value:null},smat:{value:new THREE.Matrix4()},sfit:{value:new THREE.Vector3()},res:{value:new THREE.Vector2(1,1)},dtex:{value:new THREE.DataTexture(new Uint8Array([255]),1,1,THREE.RedFormat)},gref:{value:new THREE.Vector4()},gpos:{value:new THREE.Vector2()},pxa:{value:.001},cpos:{value:cam.position}};
 
 U.dtex.value.needsUpdate=true;MEDIUM.init(U);
 const wake=WAKE({R,U});
@@ -131,8 +131,14 @@ const rt=new THREE.WebGLRenderTarget(1024,1024),rcam=cam.clone(),above=[new THRE
 rcam.layers.set(1);const rdir=new THREE.Vector3();
 scene.fog=new THREE.Fog(0,2000,7000);let fps=60;
 const amb=new THREE.HemisphereLight(0xbfd9ff,0x203038,.6),dl=new THREE.DirectionalLight(0xfff0d8,1);scene.add(amb,dl,dl.target);amb.layers.enable(1);dl.layers.enable(1);
-dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);Object.assign(dl.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:450});
-dl.shadow.bias=-.0004;dl.shadow.normalBias=.25;
+dl.castShadow=true;dl.shadow.mapSize.set(2048,4096);Object.assign(dl.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:450});
+dl.shadow.bias=-.00006;dl.shadow.normalBias=.05;
+// The shadow picture is turned along the ship and cut to its size as the light sees it, so its points are 1 to 3 cm apart. Only the ship casts shadows here.
+// U.sfit: parts of the picture per metre, across and along; metres from its front to its back. Used by the soft edge in shipmat.js and by the sea.
+const shadowFit=(()=>{const X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),p=new THREE.Vector3();let m=null,b=null;return()=>{if(!m){m=ship.getObjectByName('depth');if(!m)return;m.geometry.computeBoundingBox();b=m.geometry.boundingBox}
+ const c=dl.shadow.camera,o=dl.target.position;c.up.set(1,0,0).applyQuaternion(m.getWorldQuaternion(shadowFit.q||(shadowFit.q=new THREE.Quaternion())));Z.copy(dl.position).sub(o).normalize();X.crossVectors(c.up,Z);if(X.lengthSq()<1e-4){c.up.set(0,1,0);X.crossVectors(c.up,Z)}X.normalize();Y.crossVectors(Z,X);
+ let l=1e9,r=-1e9,d=1e9,t=-1e9;for(let i=0;i<8;i++){p.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(m.matrixWorld).sub(o);const u=p.dot(X),v=p.dot(Y);l=Math.min(l,u);r=Math.max(r,u);d=Math.min(d,v);t=Math.max(t,v)}
+ c.left=l-.5;c.right=r+.5;c.bottom=d-.5;c.top=t+.5;c.updateProjectionMatrix();U.sfit.value.set(1/(r-l+1),1/(t-d+1),c.far-c.near)}})();
 
 let x=0,z=0,hd=0,v=0,order=2,rud=0,last=performance.now();
 const orders=[['Back Full',-10],['All Stop',0],['Ahead 1/3',7],['Ahead 2/3',12],['Ahead Standard',18],['Ahead Full',24],['Ahead Flank',28]];
@@ -249,7 +255,7 @@ R.setAnimationLoop(now=>{
  pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
- dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);
+ dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);shadowFit();
   const d3=n=>String(Math.round(n)%360).padStart(3,'0')+'°',side=r=>Math.abs(r)<.5?'0°':Math.round(Math.abs(r))+'° '+(r<0?'P':'S'),kl=NAV.keel(bath&&bath.grid,bath&&bath.tid,ll,VESSEL.navDraft);
  perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kn<br><b>GROUND</b>${tk.sog.toFixed(1)} kn ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kn${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kn)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kn<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
  if(text!==hudWas)$('data').innerHTML=hudWas=text;if(order!==orderWas){orderWas=order;document.querySelectorAll('#tele button').forEach((b,i)=>b.classList.toggle('on',i===order))}}

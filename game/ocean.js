@@ -236,10 +236,10 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    if(dk_.x>.12&&dk_.y<6.2&&dk_.y>4.9)return true;if(big>.5){vec2 r_=wp.xz-hullp.xy;float X_=dot(r_,hullp.zw),Y_=dot(r_,vec2(-hullp.w,hullp.z));vec3 c_=cameraPosition-wp;float cd_=length(c_),el_=max(abs(c_.y)/cd_,.01),e_=min((1.5*pxa*cd_+min(min(cd_*.0008,.7),3.*el_))/el_,5.); /* the two seas overlap by about a pixel: cut exactly at the edge, single pixels belonged to neither and drew a dotted rectangle */
     if(X_>-110.5+e_&&X_<64.5-e_&&abs(Y_)<42.5-e_)return true;}return false;}`;
  // STEP 1. x,z: place seen from the camera, y: height, w: a whole number: 1 water is here, +2 its upper side, +4 x the samples in the shadow of the ship (0 to 9), +64 x water pouring over the bulwark (0 to 1023)
- const placeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:seaVert,fragmentShader:CUT+`uniform sampler2D smap;uniform mat4 smat;
+ const placeMat=new THREE.ShaderMaterial({uniforms:U,vertexShader:seaVert,fragmentShader:CUT+`uniform sampler2D smap;uniform mat4 smat;uniform vec3 sfit;
   void main(){if(cut_())discard;float r_=0.,n=0.;if(dk_.x>0.&&dk_.y>6.)r_=smoothstep(7.3,6.5,dk_.y)*smoothstep(6.,6.2,dk_.y)*smoothstep(-.1,.7,dk_.x);
-   vec4 s4=smat*vec4(wp,1.);s4.xyz/=s4.w;if(s4.x>0.&&s4.x<1.&&s4.y>0.&&s4.y<1.&&s4.z<1.)for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-    float q=dot(textureLod(smap,s4.xy+vec2(i,j)/1024.,0.),(255./256.)/vec4(16777216.,65536.,256.,1.));n+=step(q,s4.z-.002);}
+   vec4 s4=smat*vec4(wp,1.);s4.xyz/=s4.w;if(s4.x>0.&&s4.x<1.&&s4.y>0.&&s4.y<1.&&s4.z<1.)for(int i=0;i<15;i++){float a=float(i)*2.39996;
+    float q=dot(textureLod(smap,s4.xy+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/15.)*.2*sfit.xy,0.),(255./256.)/vec4(16777216.,65536.,256.,1.));n+=step(q,s4.z-.002);}
    gl_FragColor=vec4(vr_.x,wp.y,vr_.y,1.+(gl_FrontFacing?2.:0.)+4.*n+64.*floor(r_*1023.+.5));}`});
  // STEP 2.
  const lightMat=new THREE.ShaderMaterial({uniforms:U,depthFunc:THREE.GreaterDepth,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(position.xy,1.,1.);}', // as far away as possible and drawn only in front of something nearer, so the card skips every pixel without water
@@ -401,7 +401,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    float rl_=mix(1.,clamp(pow((.03+f1_)/(.03+f0_),.56)*1.05,.6,1.8),(1.-far1)*(1.-.7*nt_));const vec3 W_=vec3(.25,.5,.25);
    c=rl_>1.?c+(rl_-1.)*mix(c,sk_*dot(c,W_)/max(dot(sk_,W_),.02),.6):c*rl_;} // what is added has the colour of the mirrored sky
   float shp=0.;if(lit>.01&&shade_>0.){shp=shade_; // no clear shadow from a light that is nearly on the horizon, or weaker than the sky
-   shp*=smoothstep(.02,.13,key.y)/9.;c*=1.-.45*shp*lit*min(1.,1.7*keyc.r/(.05+hor.g));}
+   shp*=smoothstep(.02,.13,key.y)/15.;c*=1.-.45*shp*lit*min(1.,1.7*keyc.r/(.05+hor.g));}
   // THE SUN (or Moon) IN THE SEA. Every visible wave turns its own facet; the waves too small to see spread the light by their share of slope.
   // Sunlight is taken about 10 times brighter than the sky, close to the real ratio, so the path is bright because the Sun is, not because it is painted.
   // The steepness of the sea is shared out over two sizes, so that together they always come to the measured roughness of the sea for this wind:

@@ -49,3 +49,23 @@ Most expensive steps, normal sailing (14.0 ms): sea 9.04, clouds 1.09, fog 0.84,
 Along the coast (10.9 ms): sea 5.91. Under water (5.9 ms): sea 2.29.
 Longest calculations: 11 to 12 ms, of which "flag, sound" 8 to 9 ms, only in the first situation.
 Memory: 79 pictures, 315 shapes, 86 shaders, script 202 MB. First picture after 1.1 s.
+
+## Windows program 0.4.0 (Electron), 1920 x 1080 full screen, 2026-12-27 22:21, Radeon RX 6600, 75 Hz
+
+Same game files as version 1798424363-4439 of the page.
+
+| Situation | fps | 1 % low | lowest | late | graphics ms at full speed |
+|---|---|---|---|---|---|
+| Normal sailing | 75 | 73 | 73 | 0.0 % | 9.1 |
+| Rough sea, state 6 | 75 | 73 | 73 | 0.0 % | 9.1 |
+| Storm, sea state 7 | 75 | 74 | 74 | 0.0 % | 10.5 |
+| Overcast and rain | 75 | 50 | 25 | 0.3 % | 10.8 |
+| Sunrise | 75 | 74 | 74 | 0.0 % | 10.0 |
+| Time x10 | 75 | 74 | 74 | 0.0 % | 10.3 |
+| Along the coast | 75 | 74 | 74 | 0.0 % | 7.6 |
+| Above the reef | 75 | 74 | 74 | 0.0 % | 7.6 |
+| High over San Andres | 75 | 74 | 74 | 0.0 % | 6.8 |
+| Under water | 75 | 74 | 74 | 0.0 % | 4.3 |
+
+Normal sailing, all steps 9.2 ms: sea 2.21, clouds 1.11, fog 0.98, hull water and foam 0.78, ship 0.74, far trees 0.72, final picture 0.47. Shadows +0.2 ms.
+Memory: 87 pictures, 399 shapes, 88 shaders, script 226 MB. First picture after 5.7 s.

@@ -53,3 +53,11 @@ Real card: not measured yet.
 - Foam (hullwater.js): the bow wave throws a sheet along the hull that breaks and thins out towards the stern, after photos of the real ship at speed.
 - Clouds (clouds.js): a low heap beside a tall one is now shaded from the average around it; before it looked like a pale ball in front of the dark cloud.
 - Checks: ship movement identical, 88 shaders within 16 textures, 29 changed shaders pass the Windows compiler, drawing time without a graphics card 2,734 ms (before 2,768), flicker 1,447 bright dots per picture (before 1,664). A real graphics card has not been measured.
+
+## Shadows and the low Sun on painted plates (2026-12-27, 22:30)
+
+- Before: one square shadow picture of 150 x 150 m with 2048 x 2048 points, 7 cm apart, and every shadow moved 25 cm away from its object. The points showed as a staircase.
+- Now the picture is turned along the ship and cut to its size as the light sees it, 2048 x 4096 points, 1 to 3 cm apart (`shadowFit` in `index.html`). Shadows start 5 cm from the object.
+- The edge is calculated from the real size of the Sun (half a degree): sharp near the object, up to 13 cm soft farther away (`getShadow` in `shipmat.js`). The full average is only taken near an edge.
+- The shadow of the ship on the sea uses 15 points in a circle instead of 9 in a square.
+- The low Sun mirrored at a flat angle in a painted plate was far brighter than white: an evenly white plate with a hard outline and a square glow. The part of the reflection above the brightness of a sunlit wall is now compressed. Glass is unchanged, wet places may still shine more.
