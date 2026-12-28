@@ -4,7 +4,7 @@
 //  The last three are refreshed a strip at a time, so no single frame pays for all of it. The shader code of the clouds is in clouds.js.
 window.SKYCACHE=function(o){const{R,U,scene,cam,common}=o,C=CLOUDS,gl=R.getContext(),EW=512,EH=256,SH=512,SPAN=64000,STRIPS=8,ROWS=8,MW=1024,MROWS=16,SCALE=2/3;
  const rt=(w,h,type)=>new THREE.WebGLRenderTarget(w,h,{type,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),HF=THREE.HalfFloatType,B8=THREE.UnsignedByteType;
- let view=rt(2,2,HF),hist=rt(2,2,HF);const part=rt(2,2,HF),env=rt(EW,EH,HF);env.texture.wrapS=THREE.RepeatWrapping;let front=rt(SH,SH,B8),back=rt(SH,SH,B8),mapA=rt(MW,MW,HF),mapB=rt(MW,MW,HF);
+ let view=rt(2,2,HF),hist=rt(2,2,HF);const part=rt(2,2,HF),env=rt(EW,EH,HF);env.texture.generateMipmaps=true;env.texture.minFilter=THREE.LinearMipmapLinearFilter; /* smaller copies: soft reflections in calm water (ocean.js) */env.texture.wrapS=THREE.RepeatWrapping;let front=rt(SH,SH,B8),back=rt(SH,SH,B8),mapA=rt(MW,MW,HF),mapB=rt(MW,MW,HF);
  const V2=(x=0,y=0)=>new THREE.Vector2(x,y),V4=()=>({value:new THREE.Vector4()}),tri=new THREE.BufferGeometry();
  tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
  const cen={value:V2()},ip={value:cam.projectionMatrixInverse},cw={value:cam.matrixWorld},vpx={value:.001},full={value:V2(2,2)},cell={value:new THREE.Vector3(1,0,0)},jt={value:0},hs={value:null},pt={value:null},pm={value:new THREE.Matrix4()},drift={value:V2()},z_={value:0},cmid={value:V2()};

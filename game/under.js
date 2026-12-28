@@ -121,10 +121,14 @@ window.UNDER=function(o){const{scene,cam,U,R,height,look}=o,cl=(v,l=0,h=1)=>Math
  // Slow: weak and gradual, about two seconds. Fast: strong, over in about half a second.
  // CR: x how much water runs over the glass, y seconds since the passage, z above 0 going down, below 0 coming up, its size how quickly the effect passes; w how torn the waterline is, as part of the picture height. All of it follows from how fast the eye and the water really pass each other.
  const CR=S.cross=new THREE.Vector4(0,9,1,.02);let dep0=null,vd=0,sideOf=0;S.passed=0;
+ // CB, the two effects that fade slowly: x the swirl of the picture, y the blur, z how far the folds have slid over the glass. The passage sets a peak (kS, kB); from there each
+ // follows a curve that starts and ends flat, over tS and tB seconds, so neither can be seen to stop. A new passage in the meantime carries on from where they are.
+ const CB=S.film=new THREE.Vector3();let kS=0,kB=0,tS=3,tB=1;const fade=(t,T)=>{const q=cl(1-t/T);return q*q*(3-2*q)};
  const fast=v=>{const q=cl(Math.log(Math.max(Math.abs(v),.01)/.4)/4.135);return q*q*(3-2*q)};
- const cross=(dt,dep,c)=>{S.passed=0;if(!(dt>0))return;const v=dep0===null?0:(dep-dep0)/dt;dep0=dep;if(Math.abs(v*dt)>5){sideOf=Math.sign(dep);CR.x=0;vd=0;return} // a jump to another place is not a passage
+ const cross=(dt,dep,c)=>{S.passed=0;if(!(dt>0))return;const v=dep0===null?0:(dep-dep0)/dt;dep0=dep;if(Math.abs(v*dt)>5){sideOf=Math.sign(dep);CR.x=0;CB.x=CB.y=0;kS=kB=0;vd=0;return} // a jump to another place is not a passage
   vd+=(v-vd)*(1-Math.exp(-dt/.08));CR.y+=dt;CR.x*=Math.exp(-dt*Math.abs(CR.z)/.42);if(CR.x<.004)CR.x=0;
-  const n=dep>.04?1:dep<-.04?-1:sideOf;if(sideOf&&n!==sideOf){const q=fast(Math.max(Math.abs(vd),Math.abs(v)*.8)),k=.16+1.04*q;CR.x=Math.max(CR.x,k);CR.y=0;CR.z=n*(.42/(.9-.64*q));S.passed=-n*k}sideOf=n;
+  const n=dep>.04?1:dep<-.04?-1:sideOf;if(sideOf&&n!==sideOf){const q=fast(Math.max(Math.abs(vd),Math.abs(v)*.8)),k=.16+1.04*q;CR.x=Math.max(CR.x,k);CR.y=0;CR.z=n*(.42/(.9-.64*q));S.passed=-n*k;kS=Math.max(.10+.42*q,CB.x);tS=3.2-.9*q;kB=Math.max(.3+.7*q,CB.y);tB=.6+.4*q}sideOf=n;
+  const in_=1-Math.exp(-dt/.07),fs=fade(CR.y,tS);CB.x+=(kS*fs*fs-CB.x)*in_;CB.y+=(kB*fade(CR.y,tB)-CB.y)*in_;if(CR.y>tS+.3)CB.x=CB.y=0;CB.z+=dt*(CR.z>0?-1:1)*(.15+1.5*CB.x);
   const w=.014+.085*fast(vd)+.025*CR.x;CR.w+=(w-CR.w)*(1-Math.exp(-dt/.12))};
  // e: dt, bed height of the seabed below the camera or null, hs and tp of the waves, rain, curX and curZ m/s, w and h picture size
  S.update=e=>{const c=cam.position;let h0=height(c.x,c.z),hm=height;

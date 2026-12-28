@@ -131,7 +131,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
  // current wind and swell, so the sea keeps changing, never loops, and turns with the wind without spinning.
  const NW=17,NC=24,rnd=Math.random,gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.2832*rnd()),D2=Math.PI/180;
  const HS=ENV.HS,tpOf=ENV.tp,amp=new Float32Array(NC);U.amp={value:amp};U.wv={value:Array.from({length:NC},()=>new THREE.Vector4(0,0,0,0))};U.wind={value:12};U.sdir={value:new THREE.Vector2(-1,0)};U.shipDepth=1000;
- const C=Array.from({length:NC},()=>({k:1,kx:0,kz:0,omega:1,phase:0,age:0,life:1,bearing:0,length:10})),now_={wh:0,sh:0,wf:65,sf:70,wt:5,st:9};
+ const C=Array.from({length:NC},()=>({k:1,kx:0,kz:0,omega:1,phase:0,age:0,life:1,bearing:0,length:10})),now_={wh:0,sh:0,kn:0,wf:65,sf:70,wt:5,st:9};
  const born=(c,i)=>{const wind=i<NW,tp=wind?now_.wt:now_.st,wp=6.2832/tp;let w,b;
   if(wind){const lo=Math.log(.78),hi=Math.log(Math.min(3,Math.max(1.05,2.65/wp))),x=Math.exp(lo+(hi-lo)*(i+rnd())/NW);w=wp*x;b=now_.wf+180+(i%2?1:-1)*(.2+.9*Math.abs(gauss()))*Math.min(46,21+11*x)}
   else{w=wp*(.86+.3*(i-NW+rnd())/(NC-NW));b=now_.sf+180+gauss()*9}
@@ -160,7 +160,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
    // small waves turn with the wind, one set at a time
    ch.forEach((c,i)=>{const want=Math.atan2(wz,wx)+(i?-.5:.3);if(c.a===null){c.a=want;c.w=1}const off=Math.abs(Math.atan2(Math.sin(c.a-want),Math.cos(c.a-want))),o=ch[1-i];c.out=c.out?c.w>0:off>.2&&o.w>=1&&!o.out;if(c.out){c.w=Math.max(0,c.w-dt/6);if(c.w<=0){c.a=want;c.out=false}}else c.w=Math.min(1,c.w+dt/6);U.cha.value.setComponent(i*2,Math.cos(c.a));U.cha.value.setComponent(i*2+1,Math.sin(c.a));U.chw.value.setComponent(i,c.w)});
    const T=Math.max(4.5,Math.min(11,n.sh>.3?n.st:n.wt));U.surfp.value.y+=(T-U.surfp.value.y)*(1-Math.exp(-dt/60));U.surfp.value.x=(U.surfp.value.x+dt/U.surfp.value.y)%4096}
-  hv++;hsNow=Math.hypot(n.wh,n.sh);U.sea.value=hsNow/2;U.wind.value=q.kn;U.sdir.value.set(-Math.sin(n.sf*D2),Math.cos(n.sf*D2))};
+  hv++;hsNow=Math.hypot(n.wh,n.sh);U.sea.value=hsNow/2;n.kn+=(q.kn-n.kn)*k;U.wind.value=n.kn;U.sdir.value.set(-Math.sin(n.sf*D2),Math.cos(n.sf*D2))};
  // written with half the angle y = ph/2 + pi/4: then .5+.5*sin(ph) = sin(y)^2, its root is |sin(y)| and cos(ph) = 2 sin(y) cos(y). The same numbers with a third less work
  const wave=(f,m='')=>Array.from({length:NC},(_,i)=>f(i)?(i<NW?`w=wv[${i}];ph=dot(p,w.xy)+w.w;e=1.-wsh.x*cos(ph);ph-=wsh.x*(1.+sin(ph));`:`w=wv[${i}];ph=dot(p,w.xy)+w.w;e=1.;`)+`u=max(.5+.5*sin(ph),0.);s=sqrt(u);a=amp[${i}]${m}*(1.+.55*sin((p.y*w.x-p.x*w.y)*.23+w.z));${i<NW?`h+=a*(2.*u*(s*${(1-SHARP).toFixed(3)}+u*${SHARP.toFixed(3)})-wsh.y);g+=a*(s*${(1.5*(1-SHARP)).toFixed(4)}+u*${(2*SHARP).toFixed(4)})*cos(ph)`:'h+=a*(2.*u*s-.85);g+=a*1.5*s*cos(ph)'}*e*w.xy;`:'').join('');
  const H=`uniform vec4 wsh;uniform float amp[24];uniform vec4 wv[24];float shoal(float d){float q=(d-8.)/5.;return mix(.12,1.,smoothstep(.5,10.,d))*(1.+.35*exp(-q*q));}
@@ -390,7 +390,10 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
     float sh_=(1.-smoothstep(sea*1.1,sea*2.2,d0)),ph=dot(p,-sdir)/38.+surfp.x+nz(p,190.)*2.,fr=fract(ph);surf=max(surf,sh_*smoothstep(.45,.7,nz(p+floor(ph)*53.,120.))*max(exp(-fr*7.),.6*exp(-fr*2.6)));}
   float mot=aer>.004?.5+.75*nz(p+t*.2,19.):0.;vec3 bub=max(deep*1.1,vec3(.085,.335,.36)*(.1+.9*lum)*(.6+.4*lit));
   deep=mix(deep,bub,clamp(aer*mot*.85,0.,.75));if(wk.z>.004)deep+=vec3(.035,.062,.066)*wk.z*(.6+.6*nz(p,130.))*day*(.4+.6*lit);
-  vec3 sk_=envSky(D),c=mix(deep,sk_*(1.+.16*min(dh_,0.)),F*(1.-.35*step(dep,4.)));
+  // Calm water (below about 11 kn): the reflected sky is averaged over the directions that the finest ripples and the bend of the surface inside one pixel spread it to.
+  // A single direction per pixel turned bright cloud edges into hard-edged patches and glittering noise.
+  vec3 sk_;{vec3 a_=dFdx(D),b_=dFdy(D);float e_=(1.-smoothstep(5.,11.,wind))*sqrt(.024+2.*lost+.25*(dot(a_,a_)+dot(b_,b_)));
+   sk_=textureLod(envt,vec2(atan(D.z,D.x)*.15915494+.5,sqrt(clamp(D.y,0.,1.))),e_>.004?clamp(log2(e_*140.),0.,5.):0.).rgb;}vec3 c=mix(deep,sk_*(1.+.16*min(dh_,0.)),F*(1.-.35*step(dep,4.)));
   c=mix(c,rf.rgb/max(rf.a,.02)*.88,rf.a*clamp(.07+F*1.3,0.,.72));
   // RELIEF. A slope turned towards the viewer shows the dark water, one turned away mirrors the bright sky. These colours are display values, in which a mix of
   // dark water and a little bright sky comes out too even, so the big waves were hardly visible. rl_ gives them the contrast this mix has in real light.
@@ -407,7 +410,9 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   // Gusts and calmer patches change 2 from place to place: there the path is wider and dimmer, or narrower and brighter.
   float fs_=smoothstep(40.,900.,dist),gp_=tl(p-rip*1.6,290.).g*.6+tl(p.yx-rip.yx*2.1,1100.).r*.4,mc_=(.003+.0009*wind)*(.45+1.1*gp_)*(1.-.82*fr_)+.02*rain;
   {vec3 a_=dFdx(N),b_=dFdy(N);mc_+=min(.5*(dot(a_,a_)+dot(b_,b_)),.06);}
-  vec3 Hv=normalize(V+key);float nh=clamp(dot(N,Hv),.001,1.),nl=max(dot(N,key),0.),lo_=(1.-smoothstep(.02,.45,sun.y))*smoothstep(-.06,-.01,sun.y),m2=(mc_+lost)*(1.+2.*lo_)+.006*lo_,t2=(1.-nh*nh)/(nh*nh);
+  // Even without wind real water is never a perfect mirror: a remainder of fine ripples breaks the image of the Sun up, so it is no solid white patch with a hard edge.
+  float lw_=1.-smoothstep(3.,11.,wind);vec3 Ng=N;if(lw_>0.){vec2 q_=p-rip*.7,g_=(tl(q_,3.1).rg-.5)+.8*(tl(q_.yx+rip*.4,1.3).gr-.5);Ng=normalize(N+vec3(g_.x,0.,g_.y)*lw_*.075);mc_+=lw_*.009;}
+  vec3 Hv=normalize(V+key);float nh=clamp(dot(Ng,Hv),.001,1.),nl=max(dot(Ng,key),0.),lo_=(1.-smoothstep(.02,.45,sun.y))*smoothstep(-.06,-.01,sun.y),m2=(mc_+lost)*(1.+2.*lo_)+.006*lo_,t2=(1.-nh*nh)/(nh*nh);
   float dg=exp(-t2/m2)/(3.1416*m2*nh*nh*nh*nh)*.88+.12*m2*2.5/(3.1416*pow(nh*nh*(2.5*m2-1.)+1.,2.)),vi=.5/(nl*sqrt(m2+(1.-m2)*nv_*nv_)+nv_*sqrt(m2+(1.-m2)*nl*nl)+.004);
   float beam=(1.-.94*cs)*pow(1.-gloom,1.6)*(1.-.65*mist)*(1.-shp)*fsh;
   // under a grey sky: thin places in the cloud let weak, passing glints through
@@ -417,7 +422,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   // the lower the Sun, the brighter, up to fifty times. The whole path is set down by it, so its light and dark facets keep their contrast instead of all turning white.
   float mt_=.004+.001*wind+.0354*rough*rough*.6+1.35*capsd.y*capsd.y,s_=max(key.y,.03),n_=(.02+.98*pow(1.-s_,5.))*.0796/(mt_*sqrt(mt_+s_*s_))*(3.+6.5*day);gs_*=mix(1.5*(1.+5.5*lo_)/(1.+1.5*n_),1.,nt_);
   float ga_=gs_*mix(mix(1.6,3.4,lo_)*(1.-.6*smoothstep(.2,.9,gloom))*mix(1.,.45+1.1*gp_,fs_),1.,nt_);{float w_=smoothstep(14.,30.,wind),u_=smoothstep(.6,.85,key.y),v_=smoothstep(.15,.35,key.y)*(1.-smoothstep(.5,.72,key.y));ga_*=1.+(.75*u_-.28*v_)*(1.-nt_); /* a high Sun shows little of itself in the sea, one at half height a lot: brought closer together, so neither is dull nor a white sheet */
-  ga_*=mix((1.+.45*w_)*ga_/(ga_+.28+.4*w_+.25*u_+.12*v_),1.,nt_);}ga_/=1.+.36*ga_;ga_*=1.-.26*fr_*(1.-nt_);ga_*=1.-.45*fs_*clamp(dot(c,vec3(.3,.5,.2)),0.,1.); // bright shallow water keeps its colour
+  ga_*=mix((1.+.45*w_)*ga_/(ga_+.28+.4*w_+.25*u_+.12*v_),1.,nt_);}ga_/=1.+(.36+.55*lw_)*ga_;ga_*=1.-.26*fr_*(1.-nt_);ga_*=1.-.45*fs_*clamp(dot(c,vec3(.3,.5,.2)),0.,1.); // bright shallow water keeps its colour
   ga_*=mix(1.,1.05/(1.+dot(keyc,vec3(.33))*ga_*2.4),nt_); // moonlight levels off early: a silver shimmer, never a white sheet
   // gsplit: the light goes into its own picture and is averaged over time (glint.js, which also gives it its colour). Else it is added here.
   if(gsplit<.5)c+=mix(keyc,vec3(dot(keyc,vec3(.3,.6,.1)))*vec3(1.12,.98,.8),.4*lo_)*ga_;

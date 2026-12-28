@@ -5,7 +5,7 @@ Browser naval simulator around San Andres and Providencia, with the PES frigate.
 ## Folders
 
 - `game/`: everything the player receives. Open `game/index.html` in a browser to play. It works without internet: three.js r149 is in the folder (`three.min.js`, unchanged from the npm package, sha256 8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271).
-- `tests/original-scripts/`: the developer test scripts, as they were used so far. They contain paths of the old test machine and will become one test set in stage 3.
+- `tests/`: the fixed set of tests (`node tests/run.js`), see `tests/README.md`. `tests/original-scripts/` holds the older scripts, kept as they were.
 - `docs/`: baseline checksums, benchmark results and notes.
 
 ## Baseline
@@ -15,9 +15,9 @@ The branch `baseline-2026-12-27` is a fixed copy, never changed. Its `game` fold
 
 ## Plan
 
-1. Repository and baseline (this step)
-2. Own copy of three.js
-3. Fixed test set
+1. Repository and baseline (done)
+2. Own copy of three.js (done)
+3. Fixed test set (done)
 4. Windows trial with Electron
 5. Folders
 6. Ship description

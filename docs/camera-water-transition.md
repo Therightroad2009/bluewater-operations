@@ -22,3 +22,17 @@ Film, drops, bubbles and their durations are chosen by eye. The refraction is a 
 - Seen in rows of pictures: 0.4 to 20 m/s down and up, midday, late afternoon and dusk behind the stern at 25 to 27 kn, storm at sea state 7, rain with waves passing over a still camera.
 - Physics test: same numbers. 88 shaders within 16 textures. 28 changed shaders pass the Windows compiler.
 - Drawing time: above water 2,819 ms (before 2,815), half under water 2,895 ms (before 3,174, scatter included). A real graphics card has not been measured.
+
+## Second round (2026-12-27, evening)
+
+Wish: swirl less noticeable, a bit longer, fading out slowly; a short soft blur.
+
+- The swirl and the blur have their own curves now (`CB` in `under.js`). Both start and end flat, so neither can be seen to stop. A new passage in the meantime carries on from where they are.
+- Swirl: less than half as strong, larger and calmer folds; 2.3 s (fast) to 3.2 s (slow) long, before about 1 s after a fast passage.
+- Blur: 0.6 s (slow) to 1.0 s (fast), stronger the faster the passage. 14 samples per pixel, only while it is visible.
+
+## Calm water and a new wind speed
+
+- In sunshine the hard white patches were the Sun itself in the smooth swell; in cloud shade the sharp sparkle was the reflected clouds (each switched off in turn to check).
+- Below 11 kn of wind the Sun's image is broken up by a remainder of fine ripples and limited in brightness, and the reflected sky is averaged over a small range of directions. From 11 kn on nothing changes.
+- Ripples, whitecaps and the sun path follow a new wind speed with a time constant of 8 s instead of at once.
