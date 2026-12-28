@@ -60,7 +60,7 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - Removed at Alcon's wish: range rings, the coordinates written on the chart, the mute button. The key M still mutes; its state stands in the hover box of "Sound levels".
 - The chart moves in every picture. Depth lines and coasts stand on a picture of their own, 1.5 times as wide and high as the chart, which is only shifted; a new one is drawn beside it in portions of about 1 ms. When nothing in the chart changes by at least 1/50 of a point, nothing is drawn.
 - The wheel zooms at the mouse, or at the ship while the chart follows her. The chart rolls out after a drag. Depth numbers belong to fixed places of the sea.
-- A click on the small picture of the sea beside the large chart goes back to it; dragging there turns the camera.
+- The small picture of the sea beside the large chart: dragging there turns the camera. (Until 0.10.0 a click went back to it; removed at Alcon's wish, only Tab changes the view.)
 - Backspace hides and shows all panels (`body.bare` in `theme.css`, `UI.hidden`); in a field for typing it deletes as usual. With the large chart open, the chart stays.
 - Clock: the hands follow the time continuously and are drawn for every picture; ring and marks once.
 
@@ -71,10 +71,11 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - Right click on the large or small chart: new route to that place. Shift and right click: one more place at its end. The helmsman steers along it by the ordered course (`steer` in `ui/map.js`) and holds the last course at the end. A place counts as reached within 180 m, when the ship has passed it within 450 m, or after four minutes of circling within 500 m.
 - Rudder or course by hand stops following: broken line. Enter, or a new place, lets the helmsman go on.
 - A click on a square selects it (green), a second click lets it go, Delete removes it.
-- Since 0.10.0 all of this works on the small chart beside the 3D picture too. There a click on the water still opens the large chart, a click on a square does not. In the ship camera the ship stays selected on the small chart, also beside a selected square.
+- Since 0.10.0 all of this works on the small chart beside the 3D picture too. A left click never changes between the 3D picture and the chart (since 0.10.1): only Tab and its button do. In the ship camera the ship stays selected on the small chart, also beside a selected square.
 - Drag in one step: press on any square and move (more than 5 pixels); it is selected by that.
 - ETA always stands beside every square: way along the route divided by the speed over the ground (evened out over 4 s), local or Zulu like the clock, +1 for the next day. Without way on the ship: `--`. Worked out again at most every 0.4 s, or at once when the route changes. Near the right edge the words stand on the left.
 - Right click on a square opens its list (`#wpmenu`; the lines are the table `LIST` in `ui/map.js`, one entry for each new option). A click beside it, Escape, the wheel or a new window size closes it, and that click does nothing else.
 - Loop: needs two places. After the last place the ship steers to the first again; nothing is dropped, the closing line is drawn, lines she is not steering now are paler, and the ETA is that of the next time she reaches the place. Loop off: places already passed in this round are dropped and she sails the rest. A new route by plain right click ends the loop.
 - The small chart can be dragged. A middle click, or two clicks on the large chart, brings the ship back to the middle; so does closing the large chart.
 - Removed at Alcon's wish with the tool panel: measuring, plus and minus buttons, and the fields for a current. The current itself still exists in the program (`NAV.set`, `NAV.drift`) and is 0.
+- Scale line (0.10.1): in the bottom left corner; on the large chart just above the panel of the ship (`foot` in `ui/map.js`), at the very bottom while the interface is hidden. Distances are written "nmi".

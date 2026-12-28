@@ -12,4 +12,4 @@ LOOKS.fit=()=>{if(own)for(const s of document.querySelectorAll('select')){wide(s
  // the only button that changes its text
  const f=document.getElementById('follow');new MutationObserver(()=>LOOKS.keep(f)).observe(f,{childList:true})};
 // everything that reacts to the mouse; the cursor, the hover boxes and the sounds use the same list
-LOOKS.usable='button,select,option,summary,#clock,#map:not(.open),body.mapmain>canvas,input,label:has(input[type=checkbox])';
+LOOKS.usable='button,select,option,summary,#clock,input,label:has(input[type=checkbox])';
