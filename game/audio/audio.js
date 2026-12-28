@@ -2,10 +2,11 @@
 // The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute button are shared.
 // Everything runs on a fixed set of players and filters made once; settings glide, nothing is rebuilt. See sounds.js for the sounds themselves.
 window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random,D=Math.PI/180;
- const CATS={engine:['Engine',1],ocean:['Sea and hull water',1],wind:['Wind',1],weather:['Rain and thunder',1],hull:['Ship machinery',1],other:['Reef and shore',1]},vol={master:1,ui:1};for(const k in CATS)vol[k]=CATS[k][1];
+ const CATS={engine:['Engine',1],ocean:['Sea and hull water',1],wind:['Wind',1],weather:['Rain and thunder',1],hull:['Ship machinery',1],other:['Reef and shore',1]},vol={},plain=()=>{for(const k in CATS)vol[k]=CATS[k][1];vol.master=.75;vol.ui=1};plain();
  let wetK=0,airOn=true,airZ=-1;let ctx=null,clock=null,mode='wait',bank=null,G=null,snap=false,last=-1,t=0,dt=.05;const maker=SOUNDS.maker();
- const save=()=>{try{localStorage.setItem('cw-sound',JSON.stringify({vol,off:mode==='off'}))}catch(_){}};
- try{const s=JSON.parse(localStorage.getItem('cw-sound')||'null');if(s){for(const k in vol)if(s.vol&&s.vol[k]>=0)vol[k]=Math.min(1.5,s.vol[k]);if(s.off)mode='off'}}catch(_){}
+ const save=()=>{try{localStorage.setItem('cw-sound',JSON.stringify({n:2,vol,off:mode==='off'}))}catch(_){}};
+ // n: 2 since the scale ends at 100 % (0.10.0); levels saved before that start again at the defaults
+ try{const s=JSON.parse(localStorage.getItem('cw-sound')||'null');if(s){if(s.n===2)for(const k in vol)if(s.vol&&s.vol[k]>=0)vol[k]=Math.min(1,s.vol[k]);if(s.off)mode='off'}}catch(_){}
 
  // a setting glides to its new value; a change too small to hear is skipped
  const set=(p,v,tc=.12)=>{if(!isFinite(v))return;const w=p.w_;if(w!==undefined&&!snap&&Math.abs(v-w)<=Math.abs(w)*.004+1e-5)return;p.w_=v;if(snap){p.cancelScheduledValues(t);p.setValueAtTime(v,t)}else p.setTargetAtTime(v,t,tc)};
@@ -185,7 +186,6 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  const live=()=>mode==='on'&&!document.hidden;
  const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';return}clock=()=>ctx.currentTime}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
  const hush=()=>{if(!ctx)return;t=clock();if(G)fade(0,.07);quiet=true;clearTimeout(sleep);sleep=setTimeout(()=>{if(!live()&&ctx.suspend)ctx.suspend().catch(()=>{})},700)};
- document.head.insertAdjacentHTML('beforeend','<style>#mixer label{display:flex;justify-content:space-between;align-items:center;gap:8px}</style>');
  const toggle=()=>{if(mode==='none')return;if(mode==='on'){mode='off';hush()}else{mode='on';wake()}save()};
  // browsers allow sound only after the player has done something on the page
  const first=e=>{if(mode!=='wait'&&!(mode==='on'&&ctx&&ctx.state==='suspended'&&live()))return;if(e.type==='keydown'&&(e.key==='m'||e.key==='M'))return;mode='on';wake()};
@@ -193,8 +193,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')))toggle()});
  document.addEventListener('visibilitychange',()=>{if(mode!=='on')return;if(document.hidden)hush();else wake()});
  // levels in the developer menu
- {const d=document.createElement('details');d.id='mixer';d.innerHTML='<summary>Sound levels</summary>'+[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>`<label>${n} <input type="range" min="0" max="1.5" step=".01" value="${vol[k]}" data-v="${k}"></label>`).join('')+'<button type="button">Default levels</button>';
-  d.oninput=e=>{const k=e.target.dataset.v;if(k){vol[k]=+e.target.value;save()}};d.querySelector('button').onclick=()=>{vol.master=vol.ui=1;for(const k in CATS)vol[k]=CATS[k][1];d.querySelectorAll('input').forEach(i=>i.value=vol[i.dataset.v]);save()};$('dev').insertBefore(d,$('bench'))}
+ {const d=document.createElement('details'),b=document.createElement('button'),L=[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>LEVEL(n,{v:k},()=>vol[k],v=>{vol[k]=v;save()}));
+  d.id='mixer';d.innerHTML='<summary>Sound levels</summary>';b.type='button';b.textContent='Default levels';b.onclick=()=>{plain();for(const l of L)l.show();save()};d.append(...L,b);$('dev').insertBefore(d,$('bench'))}
 
  return{state:st,vol,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock

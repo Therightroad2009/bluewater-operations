@@ -6,8 +6,8 @@ window.MUSIC=function(o){const{audio,now}=o,DIR='audio/music/',cl=(v,l=0,h=1)=>M
  PIECES=[['Open_Waters','Open Waters',{any:.35,day:1}],['Horizon','Horizon',{any:.35,day:1,coast:.3}],['Distant_Lights','Distant Lights',{any:.08,dusk:1.1,night:.35}],['First_Light','First Light',{dawn:2.2}],
   ['Grey_Seas','Grey Seas',{grey:1.3}],['Approaching_Weather','Approaching Weather',{storm:1.8}],['Endless_Blue','Endless Blue',{any:.3,day:.8,night:.2,sea:.5}],['Last_Sunlight','Last Sunlight',{dusk:1.8}],
   ['Far_Shores','Far Shores',{any:.1,coast:1.1}],['Night_Watch','Night Watch',{night:1.7}],['Beyond_The_Horizon','Beyond the Horizon',{any:.3,sea:.8,day:.2}],['Homeward','Homeward',{any:.12,home:2}]],
- FULL=.4,FADE=6,s={on:true,vol:1,past:[]},st={piece:null,why:null,log:[],fails:0};
- try{const q=JSON.parse(localStorage.getItem('cw-music')||'null');if(q){s.on=q.on!==false;if(q.vol>=0)s.vol=Math.min(1.5,q.vol);if(Array.isArray(q.past))s.past=q.past.filter(n=>PIECES.some(p=>p[0]===n)).slice(-6)}}catch(_){}
+ FULL=.4,FADE=6,s={n:2,on:true,vol:.75,past:[]},st={piece:null,why:null,log:[],fails:0};
+ try{const q=JSON.parse(localStorage.getItem('cw-music')||'null');if(q){s.on=q.on!==false;if(q.n===2&&q.vol>=0)s.vol=Math.min(1,q.vol);if(Array.isArray(q.past))s.past=q.past.filter(n=>PIECES.some(p=>p[0]===n)).slice(-6)}}catch(_){}
  const save=()=>{try{localStorage.setItem('cw-music',JSON.stringify(s))}catch(_){}};
 
  // CHOICE. The situation is looked at only here, when a piece is needed: weather and time never cut a piece short.
@@ -40,8 +40,8 @@ window.MUSIC=function(o){const{audio,now}=o,DIR='audio/music/',cl=(v,l=0,h=1)=>M
  const set=(k,v)=>{s[k]=v;save();loud();show();watch()};
 
  // SETTINGS, below the sound levels in the menu
- const d=document.createElement('details');d.id='music';d.innerHTML='<summary>Music</summary><label>Play music <input type="checkbox" data-music="on"></label><label>Music level <input type="range" min="0" max="1.5" step=".01" data-music="vol"></label><div id="piece"></div><button type="button">Next piece</button>';
- const [on,vol]=d.querySelectorAll('input'),line=d.querySelector('#piece'),show=()=>{on.checked=s.on;if(+vol.value!==s.vol)vol.value=s.vol;line.textContent=!s.on?'Music is off':st.fails>=PIECES.length?'Music files not found':st.piece?'Now: '+st.piece:'Starts with the sound'};
- on.onchange=()=>set('on',on.checked);vol.oninput=()=>set('vol',+vol.value);d.querySelector('button').onclick=next;{const m=document.getElementById('mixer');m.parentNode.insertBefore(d,m.nextSibling)}
- document.head.insertAdjacentHTML('beforeend','<style>#music label{display:flex;justify-content:space-between;align-items:center;gap:8px}#piece{margin:4px 0;opacity:.8}</style>');show();
+ const d=document.createElement('details');d.id='music';d.innerHTML='<summary>Music</summary><label>Play music <input type="checkbox" data-music="on"></label><div id="piece"></div><button type="button">Next piece</button>';
+ const on=d.querySelector('input'),level=LEVEL('Music level',{music:'vol'},()=>s.vol,v=>set('vol',v)),line=d.querySelector('#piece'),show=()=>{on.checked=s.on;line.textContent=!s.on?'Music is off':st.fails>=PIECES.length?'Music files not found':st.piece?'Now: '+st.piece:'Starts with the sound'};
+ on.onchange=()=>set('on',on.checked);line.before(level);d.querySelector('button').onclick=next;{const m=document.getElementById('mixer');m.parentNode.insertBefore(d,m.nextSibling)}
+ document.head.insertAdjacentHTML('beforeend','<style>#music label:not(.level){display:flex;justify-content:space-between;align-items:center;gap:8px}#piece{margin:4px 0;opacity:.8}</style>');show();
  return{state:st,settings:s,PIECES,players:P,weigh,next,set,get piece(){return s.on&&st.piece}}};

@@ -83,6 +83,10 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
 #wpmenu button[aria-checked=true]::before{border-color:var(--accent)}
 #wpmenu button[aria-disabled=true]{background:none}
 
+/* a level in a menu (level.js) */
+.level{display:flex;align-items:center;font-family:var(--interface)}.level>span{flex:1;margin-right:16px}.level i{font-style:normal;opacity:.7;margin:0 8px 0 4px}
+.level input[type=text]{width:34px;height:18px;box-sizing:border-box;padding:0 4px;border:1px solid var(--line);font:inherit;font-size:12px;line-height:16px;text-align:right}
+
 /* HOVER BOXES (hints.js) */
 .hint{position:fixed;left:0;top:0;z-index:50;box-sizing:border-box;width:max-content;max-width:290px;padding:9px 12px 10px;pointer-events:none;
  color:var(--ink);background:var(--panel-solid);border:1px solid var(--line);border-radius:var(--round);box-shadow:var(--shade),inset 0 1px 0 var(--sheen);

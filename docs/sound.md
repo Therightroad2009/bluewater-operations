@@ -20,3 +20,10 @@ Alcon confirmed the correction under water and reported a similar effect in the 
 - Result: at Full and Flank no beat above the noise any more, note 14 dB above its surroundings instead of 22. The whole sound is 1 to 2 dB quieter at Standard and faster. Under water at Flank nothing new stands out.
 
 `tools/audio/beat.py` prints the beat, `SOLO=engine` before `rec.js` records one group alone.
+
+## Levels (0.10.0, 2026-12-28)
+
+- `ui/level.js` makes one line: name, box for the exact per cent, slider. It knows nothing about sound and can be put into the later settings menu as it is.
+- The scale ends at 100 % (before: 150 %). 100 % is as loud as 100 % was before. Defaults: All sound 75 %, every group and the interface 100 %, music 75 %.
+- Loudness goes with the square of the value: 75 % is 5 dB below 100 %.
+- Levels saved before 0.10.0 are not taken over; the game starts once with the new defaults. The mute state and the music switch are kept.
