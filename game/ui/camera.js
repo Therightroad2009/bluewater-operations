@@ -1,7 +1,7 @@
 // Viewpoints share the simulation state. Future 3D stations register here with their own place().
 // The ship camera always looks at the centre of the ship. Zooming only changes the distance, never the point it looks at.
 window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the ship; its bow is 54 m from there
- let az=.6,el=.22,range=260,a=az,e=el,r=range,hdg=null,follow=false,ty=8,pts=new Map(),root=null;
+ let az=.6,el=.22,range=260,a=az,e=el,r=range,hdg=null,ty=8,pts=new Map(),root=null;
  const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),T=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3();
  const close=x=>{const t=clamp((130-x)/80,0,1);return t*t*(3-2*t)},low=()=>-.35-.95*close(range);
 
@@ -9,11 +9,10 @@ window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the
   ship(o){root=o},
   orbit(dx,dy){const s=1-.45*close(range);az-=dx*.005*s;el=clamp(el+dy*.004*s,low(),1.4)},
   zoom(k){range=clamp(range*k,NEAR,FAR);el=Math.max(el,low())},
-  reset(){el=.22;range=260;az=follow?0:.6},toggleFollow(){follow=!follow;az=follow?0:.6;return follow},
   views:{external(cam,s,heave,dt){const k=1-Math.exp(-dt*5),w=close(r),H=s.hdg*Math.PI/180;
     // close up, the camera belongs to the ship: it turns, heaves and rolls along with the part it looks at
-    if(hdg!==null&&!follow){const d=Math.atan2(Math.sin(H-hdg),Math.cos(H-hdg))*w;az-=d;a-=d}hdg=H;
-    const goal=follow?az-H:az;a+=Math.atan2(Math.sin(goal-a),Math.cos(goal-a))*k;e+=(el-e)*k;r+=(range-r)*k;ty+=(8+heave*.35-ty)*(1-Math.exp(-dt*.8));
+    if(hdg!==null){const d=Math.atan2(Math.sin(H-hdg),Math.cos(H-hdg))*w;az-=d;a-=d}hdg=H;
+    a+=Math.atan2(Math.sin(az-a),Math.cos(az-a))*k;e+=(el-e)*k;r+=(range-r)*k;ty+=(8+heave*.35-ty)*(1-Math.exp(-dt*.8));
     T.set(s.x,ty,s.z);
     if(root){root.updateWorldMatrix(true,false);if(w>0)T.lerp(root.localToWorld(v1.set(...HOME)),w)}
     const d=v2.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));

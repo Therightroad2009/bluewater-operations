@@ -186,7 +186,7 @@ const inform=s=>{const q=keel(NAV.grid,NAV.tid,own.g,root.VESSEL.navDraft),cur=m
 // s: x, north (m from the start), hdg, cog, sog, kn, cam {x, north, brg, pitch, fov, aspect}. Called for every picture; draws only when something in it has moved
 const CTL=document.getElementById('ctl');
 NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=G.toLocal(own.g.lat,own.g.lon);if(s.cam){s.cam.e=own.m.e+s.cam.x-s.x;s.cam.n=own.m.n+s.cam.north-s.north}
- if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open){follow=true;gap.e=gap.n=vel.e=vel.n=0;mouse=null}down=pen=aim=null;wipe=false;ink++;close();el.classList.remove('moving')} 
+ if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=null;wipe=false;ink++;close();el.classList.remove('moving')} 
  // a waypoint under the hand
  if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(down.i===leg)fresh()}
  pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&!wps.length)close();

@@ -29,8 +29,7 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
   $('clock').onclick=()=>{zulu=!zulu;minute=-1;clock()};
   $('oc').onchange=e=>{const v=e.target.value.trim();NAV.order(v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360);e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
   $('time').oninput=e=>ms=fromLocal($('date').value,+e.target.value);$('date').onchange=()=>ms=fromLocal($('date').value,+$('time').value);
-  $('follow').onclick=e=>e.target.textContent=CAM.toggleFollow()?'Camera: Stern':'Camera: Free';$('reset').onclick=()=>CAM.reset();
-  const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};$('swap').onclick=swap;
+  const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};
   // Backspace hides and shows everything that lies over the picture
   const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
   addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')){if(!e.repeat)pause(!paused)}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});

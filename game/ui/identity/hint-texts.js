@@ -29,9 +29,8 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   return{id:'level '+k,get:()=>({title:e.firstChild.textContent,text:T[k],info:[['Level',Math.round(n.value*100)+' %']],hint:'Drag the slider or type a number'})}};
  const list=(title,text,more)=>()=>({get:()=>({title,text,info:more?more():[]})});
  const PLACES={sa:'San Andrés',pr:'Providencia and Santa Catalina',bo:'Cayo Bolívar',al:'Cayos de Alburquerque',ro:'Cayo Roncador'},land=(k,q)=>({title:PLACES[k]||'Island',text:k==='sa'||k==='pr'?'Inhabited island of the archipelago, Colombia.':'Cays of the archipelago, Colombia.',info:[['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]]});
- const ship=()=>({title:'PES frigate',text:'Your ship. Plataforma Estratégica de Superficie, Colombian Navy.',info:[['Length',VESSEL.length.toFixed(0)+' m'],['Beam',VESSEL.beam.toFixed(1)+' m'],['Full load','about '+VESSEL.displacement.toLocaleString('en-US')+' t'],['Heading',d3(o.heading())+'T'],['Speed',kn(o.speed())]]});
- // the picture of the sea: only when the mouse rests, for seven seconds, and only the ship and the islands have a text
- const picture=(e,x,y)=>{if(NAV.open)return{id:'small picture',side:'left',get:()=>({title:'The sea',key:'Tab',text:'Tab shows it in the large picture again.',hint:'Drag to turn the camera'})};const k=compass.el.getBoundingClientRect();return x>k.left&&x<k.right&&y>k.top&&y<k.bottom?null:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&(q.kind==='ship'?ship():land(q.key,q))}})};
+ // the picture of the sea: only when the mouse rests, for seven seconds, and only the islands have a text
+ const picture=(e,x,y)=>{if(NAV.open)return{id:'small picture',side:'left',get:()=>({title:'The sea',key:'Tab',text:'Tab shows it in the large picture again.',hint:'Drag to turn the camera'})};const k=compass.el.getBoundingClientRect();return x>k.left&&x<k.right&&y>k.top&&y<k.bottom?null:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&q.kind==='land'?land(q.key,q):null}})};
  const none=e=>e.getAttribute('aria-disabled')==='true';
  return[
   // Alcon's wish (2026-12-28): the clock says only what a click does; compass, time compression and chart have no box
@@ -39,10 +38,6 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   ['#data',dataRow],
   ['#tele button',engine],['[data-k]',rudder],
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
-  ['#swap',()=>({get:()=>({title:NAV.open?'Back to the sea':'Tactical chart',key:'Tab',text:NAV.open?'Shows the ship in the large picture again.':'Opens the chart in the large picture. The sea moves to the corner.'})})],
-  ['#follow',e=>({get:()=>/Stern/.test(e.textContent)?{title:'Camera follows the stern',text:'The camera turns with the ship.',hint:'Click to let it turn freely'}:{title:'Camera turns freely',text:'The camera keeps its direction while the ship turns.',hint:'Click to follow the stern'}})],
-  ['#reset',still('Reset camera','Puts the ship camera back to its first place and distance.')],
-  ['#freeb',()=>({get:()=>({title:'Free camera',key:'2',text:FREE.on?'You fly the camera yourself.':'Leaves the ship and flies anywhere, also under water.',hint:FREE.on?'Click to go back to the ship':'Click to start'})})],
   ['#fc [data-go=ship]',still('To the ship','Moves the free camera beside your ship.')],['#fc [data-go=sa]',still('To San Andrés','Moves the free camera to the island. The ship stays where she is.')],['#fc [data-go=pr]',still('To Providencia','Moves the free camera to the island. The ship stays where she is.')],
   ['#fcinfo',still('Free camera','Speed of the camera, its height and its place.',{hint:'Wheel or + and − change the speed'})],
   // developer menu

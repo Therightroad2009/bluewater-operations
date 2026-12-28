@@ -35,10 +35,10 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
  // so no two streaks are quite parallel. Drop sizes follow the usual falling-off with diameter. The rain comes in swathes that drift with the wind (gust_).
  const RN=21000,box=[26,20,26],F2=2.7,F3=7.5,rg=new THREE.InstancedBufferGeometry(),seed=new Float32Array(RN*4);for(let i=0;i<seed.length;i++)seed[i]=Math.random();
  rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3));rg.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));rg.setIndex([0,1,2,0,2,3]);rg.instanceCount=0;
- const ru={w_line:U.w_line,rain:U.rain,day:U.day,hor:U.hor,deck:U.deck,gloom:U.gloom,keyc:U.keyc,key:U.key,flash:U.flash,pxa:U.pxa,ntex:U.ntex,rip:U.rip,envt:U.envt,off:{value:new THREE.Vector3()},off2:{value:new THREE.Vector3()},off3:{value:new THREE.Vector3()},cyc:{value:new THREE.Vector3()},vel:{value:new THREE.Vector3(0,-9,0)},wnd:{value:new THREE.Vector3()}},fall=[0,0,0],eye=new THREE.Vector3(1e9,0,0),ev=new THREE.Vector3();
+ const ru={room:PANES.room,w_line:U.w_line,rain:U.rain,day:U.day,hor:U.hor,deck:U.deck,gloom:U.gloom,keyc:U.keyc,key:U.key,flash:U.flash,pxa:U.pxa,ntex:U.ntex,rip:U.rip,envt:U.envt,off:{value:new THREE.Vector3()},off2:{value:new THREE.Vector3()},off3:{value:new THREE.Vector3()},cyc:{value:new THREE.Vector3()},vel:{value:new THREE.Vector3(0,-9,0)},wnd:{value:new THREE.Vector3()}},fall=[0,0,0],eye=new THREE.Vector3(1e9,0,0),ev=new THREE.Vector3();
  const HASH='float hs(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}';
  const rainM=new THREE.Mesh(rg,new THREE.ShaderMaterial({uniforms:ru,transparent:true,depthWrite:false,side:THREE.DoubleSide,
-  vertexShader:`attribute vec4 seed;uniform vec3 off,off2,off3,vel,key,cyc,wnd;uniform vec2 rip;uniform float pxa,rain;uniform sampler2D ntex;varying float a,v,mu,sd_;varying vec3 vd;${HASH}
+  vertexShader:`attribute vec4 seed;uniform vec3 off,off2,off3,vel,key,cyc,wnd;uniform vec2 rip;uniform float pxa,rain,room;uniform sampler2D ntex;varying float a,v,mu,sd_;varying vec3 vd;${HASH}
   void main(){int L=seed.w<.42?0:seed.w<.74?1:2;float K=L==0?1.:L==1?${F2}:${F3.toFixed(1)};vec3 B=vec3(${box.map(b=>b.toFixed(1)).join()})*K,o=L==0?off:L==1?off2:off3;float y=seed.y*B.y+o.y,n=floor(y/B.y)+(L==0?cyc.x:L==1?cyc.y:cyc.z);
    vec3 r=mod(vec3((seed.x+hs(vec2(n,seed.z*917.)))*B.x+o.x,y,(seed.z+hs(vec2(seed.x*733.,n)))*B.z+o.z),B)-.5*B;float d=length(r),u=fract(seed.w*57.3),u2=fract(seed.w*173.9);
    float D=.35+(.9+2.9*rain)*pow(u,mix(3.2,2.,rain)),q=.40+.60*(1.-exp(-.9*D)); // diameter in mm; share of the full falling speed
@@ -46,7 +46,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
    vec3 w=vel*vec3(1.,q,1.)+wnd*(1.-q)*.55+g_,ax=normalize(w),sd=normalize(cross(ax,r));float real=D*.00085,wd=max(real,d*pxa*(L==2?.75:.55));
    float len=length(w)*mix(.010,.021,u2)*(L==2?1.7:1.);r+=ax*position.y*len;vec3 p=cameraPosition+r+sd*position.x*wd;v=position.y;vd=normalize(r);mu=max(dot(vd,key),0.);sd_=position.x;float R_=B.x*.5;
    float gu=textureLod(ntex,(p.xz-rip*7.)/210.,2.).r*.6+textureLod(ntex,(p.xz-rip*9.)/57.,2.).g*.4;gu=mix(1.,smoothstep(.22,.74,gu)*1.75,.35+.5*rain);
-   float in_=L==0?smoothstep(1.6,4.,d):L==1?smoothstep(9.,16.,d):smoothstep(25.,42.,d);
+   float in_=L==0?smoothstep(1.6,4.,d):L==1?smoothstep(9.,16.,d):smoothstep(25.,42.,d);in_*=mix(1.,smoothstep(7.,10.,d),room); // no rain inside the bridge
    a=in_*(1.-smoothstep(R_*.62,R_*.99,d))*clamp(real/wd*9.,.42,.9)*(.45+.55*u)*gu*(L==2?1.35:1.)*(1.+1.9*rain);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(a<.008)gl_Position=vec4(2.,2.,2.,1.);}`,
   // water is clear: a drop shows the bright sky from above and behind it, upside down, so it is pale against the sea and hardly seen against the sky
   fragmentShader:'uniform vec3 w_line;uniform vec3 hor,keyc,deck;uniform float gloom,flash;uniform sampler2D envt;varying float a,v,mu,sd_;varying vec3 vd;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;float m=mu*mu;m*=m;vec3 s=textureLod(envt,vec2(atan(vd.z,vd.x)*.15915494+.5,.62),0.).rgb*.55+mix(hor,deck*1.1,gloom)*.5;gl_FragColor=vec4(s*(1.22+.14*v)+keyc*(.04+.8*m*m)*(1.-.8*gloom)+flash*.4,a*sin(v*3.14159)*(1.-sd_*sd_*.75));}'}));

@@ -36,7 +36,6 @@ input{vertical-align:middle;width:140px}
  <div class="grp"><span>PROPULSION</span><div id="tele"></div></div>
  <div class="grp"><span>RUDDER</span><div><button data-k="a">Port (A)</button><button data-k="x">Midships (X)</button><button data-k="d">Stbd (D)</button></div></div>
  <div class="grp"><span>COURSE °T</span><input id="oc" inputmode="numeric" maxlength="3" placeholder="manual"></div>
- <div class="grp"><span>VIEW</span><div><button id="swap">Map (Tab)</button><button id="follow">Camera: Free</button><button id="reset">Reset</button><button id="freeb">Free camera (2)</button></div></div>
 </div>
 <div class="box" id="dev" hidden><b>DEVELOPER (0)</b>
  <label>Date <input id="date" type="date"></label><label>Local time <input id="time" type="range" min="0" max="23.99" step="any"></label>
@@ -61,7 +60,7 @@ input{vertical-align:middle;width:140px}
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
-<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/shipmat.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
@@ -183,9 +182,9 @@ rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()
 const FREE=FREECAM({cam,canvas:R.domElement,
  // a click on the ship chooses her on the chart too
  pick(e){const r=R.domElement.getBoundingClientRect(),q=document.pointerLockElement?null:under_((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);if(!q||q.kind!=='ship')return false;NAV.pick();return true},
- onchange:on=>{release();$('freeb').classList.toggle('on',on)},goto(to,F){if(to==='ship'){const a=phys.s.psi;F.goto(x-Math.sin(a)*120+Math.cos(a)*70,45,z+Math.cos(a)*120+Math.sin(a)*70,a-.5,-.25);return}
+ onchange:on=>{release()},goto(to,F){if(to==='ship'){const a=phys.s.psi;F.goto(x-Math.sin(a)*120+Math.cos(a)*70,45,z+Math.cos(a)*120+Math.sin(a)*70,a-.5,-.25);return}
  const[la,lo,h,yw,pt]=to==='sa'?[12.553,-81.655,220,-1.57,-.12]:[13.352,-81.43,320,1.57,-.1],q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);F.goto(q.e-s.e,h,s.n-q.n,yw,pt)}});
-CAM.bind(R.domElement);CAM.ship(hullRoot);$('freeb').onclick=e=>{FREE.toggle();e.currentTarget.blur()};
+CAM.bind(R.domElement);CAM.ship(hullRoot);
 
 const look=(()=>{const l=LOOK(R,U);l.glint.attach(sea);l.sea=seaWork;sea.material.uniforms.gsplit=l.glint.on;return l})(),cache=SKYCACHE({R,U,scene,cam,common:COMMON,at:()=>({x,z})});
 const fog=FOG({R,U,cam,common:COMMON});look.fog=fog;let fogShip=1;
@@ -236,7 +235,7 @@ R.setAnimationLoop(now=>{
  const y=U.key.value.y,day=U.day.value,kc=U.keyc.value,ki=Math.max(kc.x,kc.y,kc.z,.001),fl=U.flash.value;skyfx.fog(scene.fog.color);
  amb.intensity=(.1+.57*U.lum.value)*(1+.42*U.gloom.value)+.9*fl;amb.color.setRGB(.55+U.zen.value.x*.6,.68+U.zen.value.y*.45,.86+U.zen.value.z*.2);{const g=U.glow.value,p=U.plum.value,a=U.amb_.value,k=1-U.gloom.value;amb.color.r=amb.color.r*a.x+(g.x*.16+p.x*.5)*k;amb.color.g=amb.color.g*a.y+(g.y*.16+p.y*.5)*k;amb.color.b=amb.color.b*a.z+(g.z*.16+p.z*.5)*k}dl.color.setRGB(kc.x/ki,kc.y/ki,kc.z/ki);
  dl.intensity=ki*(1-.86*U.gloom.value)*(1-.78*skyfx.shade)*(1-.5*U.mist.value)*(.12+.88*fogShip);dl.position.copy(U.key.value);
- {const u_=P.log,sd=P.v,ax=wx_*fx+wz_*fz-u_,az=wz_*fx-wx_*fz-sd;WETSHIP.draw(sdt,{rain:Math.min(1,E.out.rain),ax,az,sun:Math.max(0,Math.min(1,y*1.6))*(1-U.gloom.value)*(1-.7*skyfx.shade),mist:Math.max(0,Math.min(1,(U.mist.value-.35)/.5))})}
+ {const u_=P.log,sd=P.v,ax=wx_*fx+wz_*fz-u_,az=wz_*fx-wx_*fz-sd;WETSHIP.draw(sdt,{rain:Math.min(1,E.out.rain),ax,az,sun:Math.max(0,Math.min(1,y*1.6))*(1-U.gloom.value)*(1-.7*skyfx.shade),mist:Math.max(0,Math.min(1,(U.mist.value-.35)/.5))});PANES.step(wdt,sdt,WETSHIP,E.out.humid)}
  if(now-uiT>500){uiT=now;const f=document.activeElement,put=(i,v)=>{if(f!==$(i)&&$(i).value!==String(v))$(i).value=v};if(E.windAuto){put('wf',Math.round(W.from)%360);put('ws',Math.round(W.mean));if(!$('dev').hidden)draw()}if(E.swellAuto)put('wd',Math.round(Sea.swellFrom)%360);if(!$('dev').hidden)status()}
  perf.sec('sky, clock');surf.level(height,x,z,fx,fz);
  if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
@@ -257,9 +256,9 @@ R.setAnimationLoop(now=>{
  // under: nothing of the picture is above water; water.any: at least a part is below. In between, the waterline crosses the picture.
  water.update({dt,bedAt,spd:phys.s.u,bed:bedAt(cam.position.x,cam.position.z),hs,tp:E.sea.seaHs>E.sea.oldHs?E.sea.seaTp:E.sea.swellTp,rain:E.out.rain,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu,w:look.w,h:look.h});const under=water.all;
  if(water.any&&!water.all&&cam.near!==water.LENS*.7){cam.near=water.LENS*.7;cam.updateProjectionMatrix()}
- {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:UI.paused?0:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
+ {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:UI.paused?0:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),room:PANES.room.value,wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
  sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
- cam.updateMatrixWorld();ship.updateMatrixWorld();bow.show(!under);drive.update(wdt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
+ cam.updateMatrixWorld();ship.updateMatrixWorld();PANES.enter(cam.position,hullRoot);bow.show(!under);drive.update(wdt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
  pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind

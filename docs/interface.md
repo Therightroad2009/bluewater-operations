@@ -100,3 +100,10 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - The chart is still drawn only when something on it changes (`ink` counts changes of the drawings).
 - Hover boxes: none on compass, time compression, chart, chart tools and waypoint list. The clock only says "Click for Zulu time", or "Click for local time" while it shows Zulu.
 - At the last place of a route (no loop) the engine order goes to All Stop (`NAV.arrived`). The helmsman holds the course over the ground of that moment while she has way on. A place deleted by hand does not touch the engine; an engine order astern or stopped stays as it is.
+
+## Camera keys, chart position (0.15.0, 2026-12-28)
+
+- Key 1: ship camera. Key 2: free camera. Key 3 is kept for the walk on the bridge and does nothing yet.
+- The group View in the bottom bar is gone (chart, camera behind the stern, reset, free camera). Tab opens the chart. The camera that follows the stern and the reset of the camera went with their buttons.
+- No hover box over the ship in the 3D picture; the islands keep theirs.
+- Changing between chart and 3D view keeps place and scale of the chart. Only the button Ownship, a middle click or a double click on the large chart bring it back to the ship. This replaces the older rule that closing the large chart locks it.

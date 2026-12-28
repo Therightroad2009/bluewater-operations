@@ -18,7 +18,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
   if(audio.ctx.state==='running')start(kind);else audio.ctx.resume().then(()=>{if(performance.now()-t<300)start(kind)}).catch(()=>{})};
 
  // what a click on this element means, asked after the game has reacted to it
- const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
+ const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],
   ['#bench,#mixer button,#music button',()=>'confirm'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#pause',()=>UI.paused?'off':'on'],['#pen button',e=>e.classList.contains('on')?'on':'off'],['#wpmenu button',e=>e.getAttribute('aria-checked')==='true'?'on':'off'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,pressed=null,over=null,step=null;

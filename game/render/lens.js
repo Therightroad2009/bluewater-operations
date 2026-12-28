@@ -31,7 +31,8 @@ window.LENS=function(o){const{R,finish,uniforms}=o,MAX=340,D=[],cl=(v,l=0,h=1)=>
  const grow=(p,q)=>{p.r=Math.min(.021,Math.cbrt(p.r**3+q.r**3));p.life+=1.5;q.r=0};
  return{drops:D,get ramp(){return ramp},
   // rain 0..1, side: wind across the view (m/s, + to the right), face: 1 looking into the rain, -1 away; wet: the camera touches or is under the sea
-  update(dt,q){asp=q.asp;dt=Math.min(dt,.05);if(q.wet){ramp=Math.max(0,ramp-dt/.09);if(ramp<=0||q.under){D.length=0;ramp=0}was=true;due=0;return}
+  update(dt,q){asp=q.asp;dt=Math.min(dt,.05);if(q.room){D.length=0;ramp=0;due=0;return} // the camera stands inside the bridge
+   if(q.wet){ramp=Math.max(0,ramp-dt/.09);if(ramp<=0||q.under){D.length=0;ramp=0}was=true;due=0;return}
    if(was){was=false;refill=1.3;/* coming up out of the sea: the drops that stay on the glass, soon gone */for(let i=Math.round(46*(q.splash||0));i>0;i--){const n=D.length;put(rnd()*asp,rnd()*1.02,.0016+.0115*Math.pow(rnd(),3.2));if(D.length>n)D[n].life=.5+2.2*rnd()}}refill=Math.max(0,refill-dt);ramp=Math.min(1,ramp+dt/.35);
    const n=q.rain,hit=n<.02?0:(2+46*Math.pow(n,1.3))*cl(.8+.55*q.face,.25,1.4)*(refill>0?5:1);due+=hit*dt;
    while(due>1){due--;const big=Math.pow(rnd(),5.5-2.5*n);put(rnd()*asp,rnd()*1.04,.0015+(.0065+.0065*n)*big)}

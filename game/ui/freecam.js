@@ -1,7 +1,7 @@
-// Free camera (key 2): an inspection tool with its own position. It never touches the ship, the simulation or the normal camera.
+// Free camera (key 2, key 1 goes back to the ship camera; 3 is kept for the walk on the bridge): an inspection tool with its own position. It never touches the ship, the simulation or the normal camera.
 window.FREECAM=function(o){const{cam,canvas}=o,clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),el=document.createElement('div');el.className='box';el.id='fc';el.hidden=true;
  document.head.insertAdjacentHTML('beforeend','<style>#fc{left:202px;right:calc(20px + var(--inset));width:fit-content;margin:0 auto;flex-wrap:wrap;row-gap:3px;top:10px;z-index:9;display:flex;gap:14px;align-items:center;white-space:nowrap;font-size:12px;padding:7px 12px}#fc[hidden]{display:none}#fc button{padding:4px 8px}#fc span{display:inline-block}#fckeys{opacity:.75}@media(max-width:1250px){#fckeys{display:none!important}}</style>');
- el.innerHTML='<b>FREE CAMERA</b><span id="fcinfo" style="min-width:330px"></span><button data-go="ship">Ship</button><button data-go="sa">San Andrés</button><button data-go="pr">Providencia</button><span id="fckeys">WASD move · Q/E down/up · drag or click to look · +/− speed · Shift fast · C or Ctrl slow · 2 exit</span>';document.body.appendChild(el);
+ el.innerHTML='<b>FREE CAMERA</b><span id="fcinfo" style="min-width:330px"></span><button data-go="ship">Ship</button><button data-go="sa">San Andrés</button><button data-go="pr">Providencia</button><span id="fckeys">WASD move · Q/E down/up · drag or click to look · +/− speed · Shift fast · C or Ctrl slow · 1 ship camera</span>';document.body.appendChild(el);
  const K={},p=[0,0,0],v=[0,0,0];let on=false,yaw=0,pitch=0,speed=20,slow=false,ctrlOnly=false,drag=null,shown=0;
  const typing=e=>e.target.matches&&e.target.matches('input,select,textarea'),MOVE=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight','KeyC'];
  const F={get on(){return on},get pos(){return p},get speed(){return speed},get slow(){return slow},get yaw(){return yaw},get pitch(){return pitch},
@@ -17,7 +17,7 @@ window.FREECAM=function(o){const{cam,canvas}=o,clamp=(v,l,h)=>Math.max(l,Math.mi
   place(){const c=Math.cos(pitch);cam.position.set(p[0],p[1],p[2]);cam.lookAt(p[0]+Math.sin(yaw)*c,p[1]+Math.sin(pitch),p[2]-Math.cos(yaw)*c)},
   hud(now,text){if(on&&now-shown>120){shown=now;document.getElementById('fcinfo').textContent=(speed<10?speed.toFixed(1):Math.round(speed))+' m/s'+(slow||K.KeyC||K.ctrl?' slow':'')+' · '+text()}}};
  // capture phase: while the free camera is on, its keys never reach the ship's controls
- addEventListener('keydown',e=>{if(typing(e))return;if((e.code==='Digit2'||e.code==='Numpad2')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!e.repeat)F.toggle();e.preventDefault();e.stopImmediatePropagation();return}
+ addEventListener('keydown',e=>{if(typing(e))return;if(/^(Digit|Numpad)[12]$/.test(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!e.repeat)e.code.endsWith('1')?F.exit():F.enter();e.preventDefault();e.stopImmediatePropagation();return}
   if(!on)return;if(e.key==='Control'){if(!e.repeat){K.ctrl=true;ctrlOnly=true}e.stopImmediatePropagation();return}ctrlOnly=false;
   if(['Equal','NumpadAdd','BracketRight'].includes(e.code)||e.key==='+')speed=Math.min(4000,speed*1.4);else if(['Minus','NumpadSubtract','Slash'].includes(e.code)||e.key==='-')speed=Math.max(.3,speed/1.4);
   else if(MOVE.includes(e.code))K[e.code]=true;else if(!'xX'.includes(e.key))return;e.preventDefault();e.stopImmediatePropagation()},true);

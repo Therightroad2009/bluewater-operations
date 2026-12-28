@@ -18,6 +18,7 @@ window.SHIPMODEL=function(o){const{surf,hullRoot}=o,FAR=340,fine=[],flags=[];let
   for(const[layer,mt,name,map,np,nt]of M.seg){const k=surf.part(name,mt),dec=mt=='decal';for(let e=p+np;p<e;p++){const j=p*4;K[j]=k[0];K[j+1]=k[1];K[j+2]=k[2];K[j+3]=mt=='interior'?q.c[ci++]:k[3];
     if(map){A[p*2]=ua+=ra();A[p*2+1]=va+=ra();V[j+3]=255}else{V[j]=B[bi++];V[j+1]=B[bi++];V[j+2]=B[bi++]}
     if(dec){const m=surf.mark(D[p*2],D[p*2+1],N[j+2]);A[p*2]=m[0];A[p*2+1]=m[1]}}
+   if(name=='windows'&&mt=='metal_dark')I.fill(0,t*3,(t+nt)*3); // the wipers of the model do not move; panes.js draws them
    const l=runs[runs.length-1],w=name=='whip_antennas'&&layer==1;if(l&&l.layer==layer&&l.mt==mt&&l.w==w)l.n+=nt*3;else runs.push({layer,mt,w,a:t*3,n:nt*3});t+=nt}
   const nb=new THREE.InterleavedBuffer(N,4),attr={position:new THREE.BufferAttribute(P,3),normal:new THREE.InterleavedBufferAttribute(nb,3,0,true),thin:new THREE.InterleavedBufferAttribute(nb,1,3,false),at:new THREE.BufferAttribute(A,2,true),det:new THREE.BufferAttribute(D,2),pk:new THREE.BufferAttribute(K,4,true),vb:new THREE.BufferAttribute(V,4,true)},index=new THREE.BufferAttribute(I,1),ball=new THREE.Sphere(new THREE.Vector3(0,9,0),64);
   const add=(a,n,mat,only)=>{const g=new THREE.BufferGeometry();for(const k in attr)if(!only||k=='position')g.setAttribute(k,attr[k]);g.setIndex(index);g.setDrawRange(a,n);g.boundingSphere=ball;const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.raycast=()=>{};hullRoot.add(m);return m};
@@ -25,7 +26,12 @@ window.SHIPMODEL=function(o){const{surf,hullRoot}=o,FAR=340,fine=[],flags=[];let
   const first=new THREE.MeshBasicMaterial({colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,shadowSide:THREE.DoubleSide}),solid=runs.filter(r=>r.layer==0),d=add(0,solid.reduce((s,r)=>s+r.n,0),first,true);d.renderOrder=-2;d.name='depth';d.castShadow=true;d.layers.enable(1);
   for(const r of runs){const mat=surf.mats[r.mt];if(/^flag/.test(r.mt)){// the cloth moves (fx.js): a small mesh of its own
      const at=new THREE.BufferGeometry(),p=new Float32Array(r.n*3),nr=new Float32Array(r.n*3);for(let i=0;i<r.n;i++){const j=I[r.a+i];for(let c=0;c<3;c++){p[i*3+c]=P[j*3+c];nr[i*3+c]=N[j*4+c]/32767}}at.setAttribute('position',new THREE.BufferAttribute(p,3));at.setAttribute('normal',new THREE.BufferAttribute(nr,3));const m=new THREE.Mesh(at,mat);m.name='flag';m.castShadow=m.receiveShadow=true;m.layers.enable(1);hullRoot.add(m);flags.push(m);continue}
-   const m=add(r.a,r.n,mat);m.name=r.mt;m.receiveShadow=true;if(r.layer==2)fine.push(m);else m.layers.enable(1);if(r.mt=='window')m.renderOrder=1}
+   if(r.mt=='window'){// the glass: a small mesh of its own that knows the number of the pane and the place on it (panes.js); +32 on the inner face
+     const ids=[...new Set(I.subarray(r.a,r.a+r.n))],to=new Map(ids.map((v,i)=>[v,i])),g=new THREE.BufferGeometry(),pn=new Float32Array(ids.length*3);for(const k in attr){const q=attr[k],s=q.itemSize,T=q.isInterleavedBufferAttribute?N:q.array,st=q.isInterleavedBufferAttribute?4:s,o=q.offset||0,a=new T.constructor(ids.length*s);ids.forEach((v,i)=>{for(let c=0;c<s;c++)a[i*s+c]=T[v*st+o+c]});g.setAttribute(k,new THREE.BufferAttribute(a,s,q.normalized))}
+     ids.forEach((v,i)=>{const q=PANES.find(P[v*3],P[v*3+1],P[v*3+2]),n=PANES.L[q[2]].n;pn.set([q[0],q[1],q[2]+(N[v*4]*n[0]+N[v*4+1]*n[1]+N[v*4+2]*n[2]<0?32:0)],i*3)});g.setAttribute('pn',new THREE.BufferAttribute(pn,3));
+     g.setIndex(Array.from(I.subarray(r.a,r.a+r.n),v=>to.get(v)));g.boundingSphere=ball;const m=new THREE.Mesh(g,mat);m.name='window';m.matrixAutoUpdate=false;m.raycast=()=>{};m.receiveShadow=true;m.renderOrder=1;m.layers.enable(1);hullRoot.add(m);continue}
+   const m=add(r.a,r.n,mat);m.name=r.mt;m.receiveShadow=true;if(r.layer==2)fine.push(m);else m.layers.enable(1)}
+  {const m=PANES.wipers(surf.mats.metal_dark);m.name='wipers';m.matrixAutoUpdate=false;m.raycast=()=>{};m.receiveShadow=true;hullRoot.add(m);fine.push(m)}
   stats={points:n,triangles:M.triangles,meshes:hullRoot.children.length};window.MODEL=null;built=true;return flags};
  const loaded=load();loaded.catch(e=>console.error('Ship model failed',e));
  return{loaded,get built(){return built},get stats(){return stats},
