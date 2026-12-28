@@ -63,12 +63,12 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
  const u={now:{value:0},soft:{value:1},wnd:{value:new THREE.Vector2()},map:{value:atlas.texture},day:U.day,key:U.key,keyc:U.keyc,gloom:U.gloom,mist_:U.mist,flash:U.flash,csm:U.csm,csc:U.csc,coff:U.coff,cgeo:U.cgeo,cover:U.cover,smap:U.smap,smat:U.smat,envt:U.envt,ext:U.ext,bed:{value:null},s_xz:{value:new THREE.Vector4()},s_hp:{value:new THREE.Vector3()}};let deck=null;
  const mesh=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,vertexShader:`attribute vec4 pa,va,ca,da;uniform float now,gloom,mist_,cover;uniform vec2 wnd,coff,cgeo;uniform float soft;uniform vec3 key,csc;uniform sampler2D csm,smap,bed;uniform mat4 smat;uniform vec4 s_xz;uniform vec3 s_hp;
   varying vec2 uv_;varying vec2 ax;varying vec4 k_;varying vec4 l_;varying float wy,dy_;
-  // pa: start, time. va: speed, life. ca: size, strength, picture, kind (0 sheet, 1 drops, 2 mist). da: sea level at start and end
+  // pa: start, time. va: speed, life. ca: size, strength (below zero: thrown up at the stem, so it is under the flare from the start), picture, kind (0 sheet, 1 drops, 2 mist). da: sea level at start and end
   void main(){float a=now-pa.w,t=a/va.w;if(t<=0.||t>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
    float kd=ca.w,sl=step(${SLOW.toFixed(1)},kd);kd-=${SLOW.toFixed(1)}*sl;float k=kd<.5?mix(${FREE[0]},${AIR[0]},sl):kd<1.5?mix(${FREE[1]},${AIR[1]},sl):1.5,gr=kd<1.5?mix(${FREE[2]},${AIR[2]},sl):1.6,E=exp(-k*a),vt=gr/k;vec3 v0=va.xyz,w=vec3(wnd.x,0.,wnd.y);
    vec3 p=pa.xyz;p.xz+=w.xz*a+(v0.xz-w.xz)*(1.-E)/k;p.y+=(v0.y+vt)*(1.-E)/k-vt*a;vec3 v=vec3(w.xz+(v0.xz-w.xz)*E,(v0.y+vt)*E-vt).xzy;
    // height above the deck, gun or bridge front below: what has touched is gone
-   vec2 sp_=p.xz-s_xz.xy;sp_=vec2(dot(sp_,s_xz.zw),dot(sp_,vec2(-s_xz.w,s_xz.z)));float dk_=9.,pl_=s_hp.x+sp_.x*s_hp.y+sp_.y*s_hp.z;{vec2 q=(sp_-vec2(16.,-7.))*2.;if(q.x>0.&&q.y>0.&&q.x<76.&&q.y<28.){float b=texelFetch(bed,ivec2(q),0).r;if(b>0.)dk_=p.y-pl_-b;}}if(dk_<-.05){gl_Position=vec4(2.,2.,2.,1.);return;}
+   vec2 sp_=p.xz-s_xz.xy;sp_=vec2(dot(sp_,s_xz.zw),dot(sp_,vec2(-s_xz.w,s_xz.z)));float dk_=9.,pl_=s_hp.x+sp_.x*s_hp.y+sp_.y*s_hp.z;{vec2 q=(sp_-vec2(16.,-7.))*2.;if(ca.y>0.&&q.x>0.&&q.y>0.&&q.x<76.&&q.y<28.){float b=texelFetch(bed,ivec2(q),0).r;if(b>0.)dk_=p.y-pl_-b;}}if(dk_<-.05){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec4 mv=viewMatrix*vec4(p,1.);vec3 vv=mat3(viewMatrix)*v;float sp=length(vv.xy);vec2 d=sp>.2?vv.xy/sp:vec2(0.,1.);
    // turn only partly towards the flight path, so neighbours do not line up like needles
    float sd=ca.z;d=normalize(mix(vec2(sin(sd*40.),cos(sd*40.)),d,kd<.5?clamp(sp*.16,.3,.93):kd<1.5?.9:.1));
@@ -77,7 +77,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
    float cut=smoothstep(.05,.2,L/max(-mv.z,.5))*(kd<.5?.4:kd<1.5?.6:.68),kp=1.-smoothstep(1.-cut-.08,1.-cut+.02,fract(sd*53.7));if(cut<.01)kp=1.;if(kp<=.01||mv.z>-.6){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec2 c=position.xy,o=d*c.y*L+vec2(d.y,-d.x)*c.x*s;mv.xy+=o*.5;mv.z+=s*.2; // lean towards the eye: less cutting into the hull
    float cell=floor(fract(sd*7.31)*16.);vec2 cu=c;if(fract(sd*91.7)>.5)cu.x=-cu.x;uv_=(vec2(mod(cell,4.),floor(cell/4.))+cu*.5+.5)/4.;ax=d;
-   k_=vec4(t,kd,kp*(1.+cut*(kd<1.5?.25:.9))*ca.y*soft*smoothstep(1.,5.,-mv.z)*smoothstep(0.,kd<.5?.04:.18,t),fract(sd*3.7));
+   k_=vec4(t,kd,kp*(1.+cut*(kd<1.5?.25:.9))*abs(ca.y)*soft*smoothstep(1.,5.,-mv.z)*smoothstep(0.,kd<.5?.04:.18,t),fract(sd*3.7));
    float sea=mix(da.x,da.y,t);float up_=dot(o*.5,vec2(viewMatrix[1][0],viewMatrix[1][1]));wy=p.y+up_-sea;dy_=dk_>8.?9.:dk_+up_;
    // light: cloud shadow and the shadow of the ship, once per clump
    float cs=0.;if(key.y>.02&&cover>.01)cs=textureLod(csm,(p.xz+key.xz/max(key.y,.12)*(cgeo.x+cgeo.y*.3)-coff-csc.xy)*csc.z+.5,0.).r;float lit=(1.-.75*cs)*(1.-gloom)*(1.-mist_);
@@ -99,7 +99,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
    gl_FragColor=vec4(min(c,vec3(1.)),min(a,.94));}`}));
  mesh.name='Spray';mesh.frustumCulled=false;mesh.renderOrder=2;scene.add(mesh);
  let next=0,lo=N,hi=0,full=false,T=0,endT=-1;const emit=(x,y,z,vx,vy,vz,life,size,str,kind,e0,e1,at)=>{const i=next;next=(next+1)%N;if(next===0)full=true;lo=Math.min(lo,i);hi=Math.max(hi,i);const j=i*4;
-  const P=bufs[0],V=bufs[1],S=bufs[2],D=bufs[3];P[j]=x;P[j+1]=y;P[j+2]=z;P[j+3]=at;V[j]=vx;V[j+1]=vy;V[j+2]=vz;V[j+3]=life;S[j]=size;S[j+1]=str;S[j+2]=rnd();S[j+3]=kind;D[j]=e0;D[j+1]=e1;endT=Math.max(endT,at+life);if(deck&&kind%SLOW<1.5&&e0>-50&&sh.on)follow(i,x,y,z,vx,vy,vz,life,kind,at)};
+  const P=bufs[0],V=bufs[1],S=bufs[2],D=bufs[3];P[j]=x;P[j+1]=y;P[j+2]=z;P[j+3]=at;V[j]=vx;V[j+1]=vy;V[j+2]=vz;V[j+3]=life;S[j]=size;S[j+1]=str;S[j+2]=rnd();S[j+3]=kind;D[j]=e0;D[j+1]=e1;endT=Math.max(endT,at+life);if(deck&&kind%SLOW<1.5&&str>0&&e0>-50&&sh.on)follow(i,x,y,z,vx,vy,vz,life,kind,at)};
  // ---- what may meet the ship. A fixed store, nothing is created while running ----
  const WN=4096,wi=new Int32Array(WN),wt=new Float64Array(WN),wc=new Float32Array(WN),wX=new Float32Array(WN),wZ=new Float32Array(WN),wo=new Uint8Array(WN);let wn=0,vlo=N,vhi=-1;const sh={on:false,x:0,z:0,fx:1,fz:0,vx:0,vz:0,h:0,p:0,r:0},g6=new Float64Array(6);
  const path=(kd,vx,vy,vz,a)=>{const c=airOf(kd),k=kd%SLOW<.5?c[0]:c[1],E=Math.exp(-k*a),q=(1-E)/k,vt=c[2]/k,w=u.wnd.value;g6[0]=w.x*a+(vx-w.x)*q;g6[1]=(vy+vt)*q-vt*a;g6[2]=w.y*a+(vz-w.y)*q;g6[3]=w.x+(vx-w.x)*E;g6[4]=(vy+vt)*E-vt;g6[5]=w.y+(vz-w.y)*E};

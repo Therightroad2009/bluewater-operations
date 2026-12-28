@@ -16,21 +16,21 @@ window.WAKE=function(o){const{R,U}=o,MAX=640,STEP=6,FINE=240,NEAR=700,FAR=9600,S
  // out: x wide, thin foam of the hull water; y bubbles below the surface; z smoothed water; w dense core washed up by the propellers. Each fades at its own pace.
  const wm=new THREE.Mesh(W.g,mat(THREE.MaxEquation,VS,`uniform float hs,len,spd;varying vec4 q;
   void main(){float n=abs(q.x),s=max(q.y,0.),age=q.z,e=q.w,hw=5.6+1.2*pow(s,.42)*(.6+.4*e),r=n/hw,rough=1./(1.+.11*hs);
-   float fs_=smoothstep(7.,13.,spd),core=exp(-r*r*r*r),edge=exp(-pow((r-.88)/.24,2.)),shaft=exp(-pow((n-3.2-s*.012)/(1.7+s*.013),2.));
+   float fs_=smoothstep(7.,15.,spd),so=smoothstep(2.5,13.,spd),fl=smoothstep(12.4,13.8,spd),core=exp(-r*r*r*r),edge=exp(-pow((r-.88)/.24,2.));
    float tw=(15.+36.*e+34.*fs_)*rough,fresh=exp(-age/tw);
    // BANDS. The first crest at the bow and the first at the stern break; their foam stays where it fell and so trails behind as two bands on each side, parallel to the track.
    // wb: how far the bow's band reaches from the ship's side (hullwater.js)
    float wb=WB_,bk=smoothstep(4.,12.5,spd),x0=6.5+wb*.72+.03*min(s,600.),b0=(n-x0)/(wb*.34+.02*min(s,600.)),x1=6.+wb*.38*smoothstep(0.,26.,s)+.025*min(s,600.),b1=(n-x1)/(1.2+wb*.3+.02*min(s,600.));
    float tb=mix(8.,34.,fs_)*sqrt(rough),bow_=bk*exp(-b0*b0*b0*b0)*(.66*exp(-pow((age+100./max(spd,3.))/tb,1.5))+.16*exp(-age/(tb*4.))),stern_=bk*exp(-b1*b1*b1*b1)*smoothstep(0.,14.,s)*(.86*exp(-pow(age/(tb*1.25),1.5))+.2*exp(-age/(tb*4.5)));
-   float white=e*fresh*(core*(.42+.2*fs_)+edge*(.5+.12*fs_))+e*exp(-age/(tw*3.6))*(edge*.26+core*(.16+.12*fs_));white=max(white,max(bow_,stern_)*.9);
+   float white=e*fresh*(core*(.42+.2*fs_)+edge*(.5+.12*fs_))+e*exp(-age/(tw*3.6))*(edge*.26+core*(.16+.12*fs_));white=max(white*.6,max(bow_,stern_)*(.26+.14*fl));
    // in a calm sea the pale water of a fast ship can be followed almost to the horizon, a rough sea stirs it away
-   float bub=pow(e,1.5)*(.72*exp(-pow(r/1.05,4.))+.28*exp(-r*r*.42))*(.8*exp(-age/((60.+90.*e)*rough*rough))+.2*exp(-age/(620.*rough*rough*rough)));
+   float bub=pow(e,1.1)*(.72*exp(-pow(r/1.05,4.))+.28*exp(-r*r*.42))*(.72*exp(-age/((110.+90.*e)*rough*rough))+.28*exp(-age/(900.*rough*rough*rough)));
    float slick=min(1.,.3+e)*(1.-smoothstep(1.,1.75,r))*(.6*exp(-age/(320.*rough))+.4*exp(-age/(900.*rough*rough)));
-   float in_=n/(4.6+.9*pow(s,.36)),churn=e*(exp(-in_*in_*in_*in_)*.75+shaft*.35)*(.55*exp(-age/(11.+9.*e))+.45*exp(-age/((26.+22.*e)*rough)));
-   // The wash of the propellers is closed and white for the first ship length, then it opens into pale water with foam on part of it, brighter along its sides than in the middle.
-   // White for about 3 ship lengths at full speed, in pieces to about 5, sooner gone in a rough sea
-   float in2=n/(7.6+.8*pow(s,.45)),ts=mix(18.,46.,fs_)*sqrt(rough),mid_=1.-.46*smoothstep(25.,170.,s)*(1.-smoothstep(.4,.9,in2));churn=max(churn*mix(1.,mid_,fs_),e*max(fs_,.72*smoothstep(4.,7.5,spd))*.96*mid_*exp(-in2*in2*in2*in2)*exp(-pow(age/ts,2.)));
-   churn=max(churn,max(bow_*.72,stern_));
+   // THE WASH. Behind the transom one closed boil as wide as the stern (LB m long, hullwater.js draws its detail close to the ship); then its middle clears and two tracks remain, which drift apart slowly,
+   // break into pieces and sink into the pale trail. Slow ships leave thinner foam, but it is stirred less and can be followed as far; the last knots of flank speed make the boil much longer and whiter
+   float LB=6.+9.*so+9.*so*so+18.*fl,rs_=sqrt(rough),in2=n/(6.3+.05*min(s,60.)+.014*s),n0=3.4+.045*min(s,60.)+.011*s,wt=1.7+.022*min(s,60.)+.011*s,trk=exp(-pow((n-n0)/wt,2.)),tw_=(17.+8.*so+10.*fl)*rs_;
+   float churn=pow(e,.6)*(.40+.32*so+.16*fl)*max(exp(-pow(s/(LB*(1.7+.9*fl)),2.))*exp(-in2*in2*in2*in2),max(trk*(.74*exp(-pow(age/tw_,1.5))+.26*exp(-age/(tw_*3.4))),(.62+.12*fl)*exp(-in2*in2*in2*in2)*exp(-pow(age/(tw_*(.62+.1*fl)),1.5))));
+   churn=max(churn,max(bow_*.72,stern_)*(.16+.16*fl));
    float end=smoothstep(0.,mix(40.,.35*len,smoothstep(1500.,5000.,len)),len-s);
    gl_FragColor=clamp(vec4(white,bub,slick,churn)*end,0.,1.);}`.replace('WB_',WAKE.WB)));
  // THE SHIP'S WAVES (Kelvin's pattern, after Principles of Naval Architecture and D. C. Simon, "Wake Patterns"). The pattern stands still beside the ship. At every place exactly two waves meet:
