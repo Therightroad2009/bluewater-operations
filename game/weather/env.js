@@ -79,9 +79,10 @@ function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,wi
  E.load=s=>{Object.assign(E,s.f);a={...s.a};b={...s.b};Object.assign(cur,s.c);Object.assign(W,s.w);Object.assign(Q,s.q)};
  E.name=k=>TYPES[k||E.kind][0];E.types=TYPES;
  const noise=(t,s)=>Math.sin(t*1.0+s)*.5+Math.sin(t*2.17+s*1.7)*.3+Math.sin(t*4.73+s*2.9)*.2;
- E.step=(dt,sdt)=>{dt=Math.max(0,dt)||0;sdt=Math.max(0,sdt)||0; // a browser can stamp the first frame before the page clock started
+ E.step=(dt,sdt)=>{dt=Math.max(0,dt)||0;sdt=Math.max(0,sdt)||0;const wdt=sdt>0?dt:0; // wdt: 0 in a pause; only what is chosen by hand in the sky still changes then.
+  // a browser can stamp the first frame before the page clock started
   const chg=E.k<1;
-  if(E.k<1){E.k=Math.min(1,E.k+sdt/E.dur);const t=E.k,up=b.rain>a.rain;
+  if(E.k<1){E.k=Math.min(1,E.k+(E.dur<=.01?1:sdt/E.dur));const t=E.k,up=b.rain>a.rain;
    // order of events: cloud and wind lead, rain follows; when clearing, rain stops first
    for(const n of K){const w=n==='rain'||n==='vis'?(up?ease((t-.45)/.55):ease(t/.5)):n==='storm'||n==='wind'?ease(t/.8):n==='gloom'?(up?ease(t/.8):ease((t-.2)/.8)):ease(t);cur[n]=mix(a[n],b[n],w)}}
   else if(E.auto){E.left-=sdt;if(E.left<=0){const k=E.next();if(k===E.kind)E.left=E.spell(k);else E.go(k,60*(k==='shower'||E.kind==='shower'?6+rnd()*6:14+rnd()*22))}}
@@ -92,19 +93,19 @@ function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,wi
   {const Z=AREAS[E.area],day_=E.ms/864e5-.55,dq=n=>{const v=Math.sin(Math.floor(n)*91.7)*43758.5453;return v-Math.floor(v)},some=mix(dq(day_),dq(day_+1),ease((day_%1-.8)/.2)),h=(((E.ms/3.6e6-5)%24)+24)%24,i=Math.floor(h),m=mix(MORN[i],MORN[(i+1)%24],h-i),w=W.mean,moist=ease((out.humid+.25*E.wet-.52)/.38)*(1-out.rain),nat=.85*Z.mist*ease((some-.50)/.35)*moist*m*(1-ease((w-4)/9)),thin=1-.75*ease((w-15)/16);
    // by hand chosen fog also gives way to wind and thins a little under a high Sun
    const c=out.fogc*(out.rain>.05?1:thin*(.82+.18*m)),n=nat>c;fogWant.share=Math.max(nat,c);fogWant.vis=n?mix(7,2,ease(nat/.6)):out.fogv*(1+.5*(1-thin));fogWant.top=(n?45+35*nat:out.fogt)*(1+.45*ease((w-6)/16));fogWant.patch=n?.6:out.fogp;fogWant.coast=n?.7:out.fogk;
-   const q=E.instant||E.fogOn!==E.area+E.kind&&E.dur<1?1:1-Math.exp(-(E.k<1?sdt/Math.max(2,E.dur*.12):sdt/900+dt/90));if(E.k>=1||E.dur<1)E.fogOn=E.area+E.kind;for(const k in fog)fog[k]+=(fogWant[k]-fog[k])*q;if(fog.share<.004)fog.vis=fogWant.vis}
+   const q=E.instant||E.fogOn!==E.area+E.kind&&E.dur<1?1:1-Math.exp(-(E.k<1?sdt/Math.max(2,E.dur*.12):sdt/900+wdt/90));if(E.k>=1||E.dur<1)E.fogOn=E.area+E.kind;for(const k in fog)fog[k]+=(fogWant[k]-fog[k])*q;if(fog.share<.004)fog.vis=fogWant.vis}
   // wind. Dynamic weather: the mean of the month plus slow swings (days) and quicker ones (hours), as a vector, so speed and direction change together.
   // Weather picked by hand: the wind that belongs to it, around the usual direction of the month.
   const cm=E.climate(),O=E.ou,sw=(k,h)=>{const e=Math.exp(-sdt/3600/h);O[k]=O[k]*e+Math.sqrt(1-e*e)*gauss()};if(sdt>0){sw('x',60);sw('y',60);sw('p',2.5);sw('q',2.5);sw('z',48);sw('s',50)}
   E.trade=bearing(cm.u,cm.v);
   if(E.windAuto){const q=1-Math.exp(-sdt/60);if(E.auto){const[x,y]=wantWind(cm),e=1-Math.exp(-sdt/900);if(E.vx===undefined||E.jump){const r=W.from*Math.PI/180;E.vx=-Math.sin(r)*W.mean;E.vy=-Math.cos(r)*W.mean;E.jump=false}E.vx+=(x-E.vx)*e;E.vy+=(y-E.vy)*e;W.mean=Math.hypot(E.vx,E.vy);W.from=bearing(E.vx,E.vy)}
    else{E.jump=true;W.mean+=(cur.wind-W.mean)*(chg?1:q);W.from=turn(W.from,E.trade+cur.veer,chg?(E.dur<1?1:1-Math.exp(-sdt/40)):q)}}else E.jump=true;
-  gt+=dt;const g=.09+.13*out.storm+.05*out.rain;W.kn=Math.max(0,W.mean*(1+g*(noise(gt*.21,1)+.6*noise(gt*.9,5))));W.now=((W.from+(5+9*out.storm)*noise(gt*.13,3))%360+360)%360;
+  gt+=wdt;const g=.09+.13*out.storm+.05*out.rain;W.kn=Math.max(0,W.mean*(1+g*(noise(gt*.21,1)+.6*noise(gt*.9,5))));W.now=((W.from+(5+9*out.storm)*noise(gt*.13,3))%360+360)%360;
   // waves: wind sea grows and decays with a lag, swell arrives from far away
   const u=W.mean*.5144,s2=sdt*E.boost;
   if(E.swellAuto){Q.swellFrom=turn(Q.swellFrom,cm.dir,1-Math.exp(-s2/7200))}
   if(E.seaAuto){const full=Math.min(9.5,.0214*u*u),k=1-Math.exp(-s2/(full>Q.windHs?5400:9000));Q.windHs+=(full-Q.windHs)*k;const mw=.0214*(cm.u*cm.u+cm.v*cm.v+.6*(cm.su**2+cm.sv**2))*.2646,base=Math.sqrt(Math.max(.12,.86*cm.hs**2-mw*mw))*cl(1+.28*O.s,.4,1.7);Q.swellHs+=(base+(E.auto?0:.5*cur.storm)-Q.swellHs)*(1-Math.exp(-s2/14400));Q.swellTp=cm.tm*1.25}
-  else{const h=HS[E.seaState],k=1-Math.exp(-dt/6);Q.windHs+=(h*.9-Q.windHs)*k;Q.swellHs+=(h*.436-Q.swellHs)*k;Q.swellTp=mix(tp(h)*1.25,9,cl(1-h/2)*.5)}
+  else{const h=HS[E.seaState],k=1-Math.exp(-wdt/6);Q.windHs+=(h*.9-Q.windHs)*k;Q.swellHs+=(h*.436-Q.swellHs)*k;Q.swellTp=mix(tp(h)*1.25,9,cl(1-h/2)*.5)}
   // TRADE-WIND SEA. windHs is only what the wind at this place raises. Here the rest of the waves is mostly the sea of the same trade wind from farther
   // upwind: just as short and steep, and coming from many directions. Only waves from well off the wind, or left behind when the wind dies, are smooth swell.
   // seaHs, seaTp: all of the wind-driven sea. oldHs: the swell. Together they always make up the same height as before.
@@ -113,12 +114,12 @@ function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,wi
   const D=Math.PI/180,e1=Q.windHs**2,e2=Q.swellHs**2;Q.from=((Math.atan2(e1*Math.sin(W.from*D)+e2*Math.sin(Q.swellFrom*D),e1*Math.cos(W.from*D)+e2*Math.cos(Q.swellFrom*D))/D)+360)%360;
   if(E.boost>1&&E.k>=1&&(!E.seaAuto||Math.abs(Math.min(9.5,.0214*u*u)-Q.windHs)<.15))E.boost=1;
   // accumulated drift of clouds (wind aloft: stronger, veered) and of surface ripples
-  const c=(W.from+12)*D,cs=(W.mean*.5144*1.45+1.5)*sdt,r=W.now*D,rs=Math.min(3,.25+W.mean*.05)*dt;E.cloudT=(E.cloudT||0)+sdt;E.cloudX-=Math.sin(c)*cs;E.cloudZ+=Math.cos(c)*cs;E.ripX-=Math.sin(r)*rs;E.ripZ+=Math.cos(r)*rs;
+  const c=(W.from+12)*D,cs=(W.mean*.5144*1.45+1.5)*sdt,r=W.now*D,rs=Math.min(3,.25+W.mean*.05)*wdt;E.cloudT=(E.cloudT||0)+sdt;E.cloudX-=Math.sin(c)*cs;E.cloudZ+=Math.cos(c)*cs;E.ripX-=Math.sin(r)*rs;E.ripZ+=Math.cos(r)*rs;
   {const v=(W.mean*.5144*.8+.4)*sdt,b=W.from*D;E.fogX-=Math.sin(b)*v;E.fogZ+=Math.cos(b)*v;E.fogT+=sdt}
-  E.wet+=((out.rain>.05?1:0)-E.wet)*(1-Math.exp(-dt/(out.rain>.05?8:60)));
+  E.wet+=((out.rain>.05?1:0)-E.wet)*(1-Math.exp(-wdt/(out.rain>.05?8:60)));
   // lightning: a flash or two, far apart
-  if(out.storm>.7){nxt-=dt;if(nxt<=0){nxt=9+rnd()*22;E.flashDir=rnd()*6.283;E.bolt=rnd()<.55?.22:0;fl=[[0,.8+.2*rnd()]];if(rnd()<.6)fl.push([.22+rnd()*.15,.5])}}
-  let f=0;fl=fl.filter(p=>p[0]<1.2);for(const p of fl){p[0]+=dt;if(p[0]>0)f=Math.max(f,p[1]*Math.min(1,p[0]*18)*Math.exp(-p[0]*5))}E.flash=f*cl(out.storm);if(E.bolt>0)E.bolt-=dt;
+  if(out.storm>.7){nxt-=wdt;if(nxt<=0){nxt=9+rnd()*22;E.flashDir=rnd()*6.283;E.bolt=rnd()<.55?.22:0;fl=[[0,.8+.2*rnd()]];if(rnd()<.6)fl.push([.22+rnd()*.15,.5])}}
+  let f=0;fl=fl.filter(p=>p[0]<1.2);for(const p of fl){p[0]+=wdt;if(p[0]>0)f=Math.max(f,p[1]*Math.min(1,p[0]*18)*Math.exp(-p[0]*5))}E.flash=f*cl(out.storm);if(E.bolt>0)E.bolt-=wdt;
   return E};
  return E}
 root.CLOUDFORM=FORM;root.ENV={AREAS,create,HS,SEA,CLOUDS,SHAPES,cloudName,layers,DEFAULTS,SPELL,shares,tp,stateOf,TYPES};if(typeof module!=='undefined')module.exports=root.ENV;

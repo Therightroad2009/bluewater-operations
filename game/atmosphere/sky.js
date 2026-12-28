@@ -96,7 +96,8 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
    su.lim.value=5.7-Math.max(0,sa+16.5)*.5-1.5*ml;su.px.value=Math.max(.8,q.h/900);stars.visible=su.lim.value>-4.5&&!q.under&&c.gloom<.98;
    if(Math.abs(ms-pt)>60000){pt=ms;ASTRO.planets(ASTRO.jd(ms)).forEach((k,i)=>{pos.set(k.v,i*3);inf[i*2]=k.mag;inf[i*2+1]=[.8,1.5,.85,1.05][i]});pa.needsUpdate=ia.needsUpdate=true}
    // rain
-   const wet=c.rain>.01&&!q.under;rainM.visible=wet;const e=cam.position;if(wet){const v=W.kn*.5144*.85,r=W.now*D,vx=-Math.sin(r)*v,vz=Math.cos(r)*v,vy=-(7.2+1.8*c.rain);fall[0]+=vx*dt;fall[1]+=vy*dt;fall[2]+=vz*dt;
+   const wet=c.rain>.01&&!q.under;rainM.visible=wet;const e=cam.position;if(wet){const v=W.kn*.5144*.85,r=W.now*D,vx=-Math.sin(r)*v,vz=Math.cos(r)*v,vy=-(7.2+1.8*c.rain);{const f=sdt>0?dt:0;fall[0]+=vx*f;fall[1]+=vy*f;fall[2]+=vz*f} // drops hang still in a pause
+    
     const f=(a,b)=>((a%b)+b)%b,F=(u,k,y)=>{const Y=fall[1]-e.y,B=box[1]*k;u.set(f(fall[0]-e.x,box[0]*k),f(Y,B),f(fall[2]-e.z,box[2]*k));return Math.floor(Y/B)%1024};ru.cyc.value.set(F(ru.off.value,1),F(ru.off2.value,F2),F(ru.off3.value,F3));ru.wnd.value.set(vx,0,vz);
     // the camera's own movement tilts the streaks; jumps of the camera do not count
     if(dt>0){ev.set((e.x-eye.x)/dt,(e.y-eye.y)/dt,(e.z-eye.z)/dt);if(ev.length()>45)ev.set(q.vx,0,q.vz)}ru.vel.value.lerp(ev.set(vx-ev.x,vy-ev.y,vz-ev.z),.25);rg.instanceCount=Math.round(RN*Math.min(1,.05+.95*Math.pow(c.rain,1.15)))}

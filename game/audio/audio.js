@@ -183,5 +183,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
  return{state:st,ship,vol,ALL,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock
   attach(c,k){ctx=c;clock=k;mode='on';while(!maker.tick(50));},
-  update(e){if(!maker.ready){maker.tick(document.hidden?20:2.5);return}if(!ctx||!live()||ctx.state!=='running'&&!(ctx instanceof OfflineAudioContext))return;
+  // still: the game is paused. The sounds of the world fade out and come back; music and interface are not part of this
+  update(e,still){if(!maker.ready){maker.tick(document.hidden?20:2.5);return}if(!ctx||!live()||ctx.state!=='running'&&!(ctx instanceof OfflineAudioContext))return;
+   if(still){if(!quiet){t=clock();fade(0,.09);quiet=true}return}
    t=clock();if(!bank){bank=maker.bank;G=build()}if(last>=0&&t-last<.05&&!quiet)return;dt=last<0||quiet?.05:cl(t-last,.01,.2);last=t;snap=quiet;step(e());if(quiet){quiet=false;snap=false;fade(1,.55)}}}};

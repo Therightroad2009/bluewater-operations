@@ -17,6 +17,7 @@ select{font:inherit;border:1px solid;padding:6px}
 input{vertical-align:middle;width:140px}
 #data{left:10px;top:172px!important;line-height:1.7}#data b{display:inline-block;width:64px}
 #clock{left:10px;top:10px;width:100px;text-align:center;z-index:8;padding:8px}#clock b,#clock small{display:block}
+#pace{left:134px;top:10px;width:58px;height:151.3px;box-sizing:border-box;padding:5px;z-index:8;display:grid;grid-template-rows:repeat(4,1fr) 1.15fr;gap:2px}#pace button{padding:0}
 #ctl{z-index:10;gap:14px!important;align-items:flex-end!important}.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px}.grp>div{display:flex;flex-wrap:wrap;gap:3px}
 .grp.id{flex-direction:row;align-items:center;gap:7px;font-size:18px}.flag{width:30px;height:20px;background:linear-gradient(#fcd116 50%,#003893 50% 75%,#ce1126 75%)}
 #oc{width:64px;font:inherit;border:1px solid;padding:7px}
@@ -27,13 +28,13 @@ input{vertical-align:middle;width:140px}
 </style>
 <link rel="stylesheet" href="ui/identity/theme.css"></head><body>
 <div id="clock" class="box"><canvas id="dial" width="100" height="100"></canvas><b id="dtime"></b><small id="ddate"></small></div>
+<div id="pace" class="box" role="group" aria-label="Time compression"><button data-tc="30">30×</button><button data-tc="10">10×</button><button data-tc="5">5×</button><button data-tc="1" class="on">1×</button><button id="pause" aria-label="Pause" aria-pressed="false"><i></i></button><input type="hidden" id="tc" value="1"></div>
 <div class="box" id="data"></div>
 <div class="box" id="ctl">
  <div class="grp id"><i class="flag" role="img" aria-label="Colombian flag"></i><b>PES</b></div>
  <div class="grp"><span>PROPULSION</span><div id="tele"></div></div>
  <div class="grp"><span>RUDDER</span><div><button data-k="a">Port (A)</button><button data-k="x">Midships (X)</button><button data-k="d">Stbd (D)</button></div></div>
  <div class="grp"><span>COURSE °T</span><input id="oc" inputmode="numeric" maxlength="3" placeholder="manual"></div>
- <div class="grp"><span>TIME</span><div><button data-tc class="on">1×</button><button data-tc>5×</button><button data-tc>10×</button><button data-tc>30×</button><input type="hidden" id="tc" value="1"></div></div>
  <div class="grp"><span>VIEW</span><div><button id="swap">Map (Tab)</button><button id="follow">Camera: Free</button><button id="reset">Reset</button><button id="freeb">Free camera (2)</button></div></div>
 </div>
 <div class="box" id="dev" hidden><b>DEVELOPER (0)</b>
@@ -207,7 +208,7 @@ function shaderSet(k){if(k===0&&mirrorAge--<=0){mirrorAge=150;const l=new Set();
 sky.name='Sky';phys.s.u=7*.5144;
 R.setAnimationLoop(now=>{
  perf.begin(now);look.size();
- const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05)),sdt=dt*+$('tc').value;last=now;if(raw>0)fps+=(1/raw-fps)*.05;U.t.value+=dt;
+ const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05)),sdt=dt*UI.rate,wdt=UI.paused?0:dt;last=now;if(raw>0)fps+=(1/raw-fps)*.05;U.t.value+=wdt; // dt: real time, for camera, map and helm orders. sdt: simulated time. wdt: real time of the things in the world, stands still in a pause
  const here=Geo.toGeo(x,-z),conv=((Geo.inverse(here,Geo.toGeo(x,-z+200)).brg+180)%360)-180,D=Math.PI/180,P=phys.s;
  if(NAV.cmd!==null)rud=0; // helm.js steers to an ordered course
  helm(dt);
@@ -216,7 +217,7 @@ R.setAnimationLoop(now=>{
  const tc=+$('tc').value,wd_=(W.now-conv)*D,ws_=W.kn*.5144,wx_=-Math.sin(wd_)*ws_,wz_=Math.cos(wd_)*ws_,cd=(NAV.set-conv)*D,cu=NAV.drift*.5144;
  // ONE CLOCK. Waves, ship and spray advance together through the simulated time of this frame, in slices short enough for a wave to
  // lift the bow and let it go again. Time compression only means more slices for each picture. Small ripples and the flag stay on real time.
- perf.sec('weather');const slices=Math.max(1,Math.ceil(sdt/SLICE-1e-6)),h_=sdt/slices;let Q,hs;
+ perf.sec('weather');const slices=UI.paused?0:Math.max(1,Math.ceil(sdt/SLICE-1e-6)),h_=sdt/slices;let Q=phys.pose(),hs=U.sea.value*2;
  for(let n=0;n<slices;n++){U.simt.value+=h_;waveUpdate(h_,waves);hs=U.sea.value*2;rudO=mate.step(h_,{speed:orders[order][1]*.5144,rud,cmd:NAV.cmd===null?null:(NAV.cmd-conv)*D,s:P});
   phys.advance(h_,{hs,tp:3.5*Math.sqrt(hs)+3,waveFrom:(Sea.from-conv)*D,speed:orders[order][1]*.5144,rudder:rudO,wind:ws_,windFrom:wd_,curE:Math.sin(cd)*cu,curN:Math.cos(cd)*cu},height);
   Q=phys.pose();const sx=Math.sin(Q.psi),sz=-Math.cos(Q.psi);
@@ -237,7 +238,7 @@ R.setAnimationLoop(now=>{
  if(now-uiT>500){uiT=now;const f=document.activeElement,put=(i,v)=>{if(f!==$(i)&&$(i).value!==String(v))$(i).value=v};if(E.windAuto){put('wf',Math.round(W.from)%360);put('ws',Math.round(W.mean));if(!$('dev').hidden)draw()}if(E.swellAuto)put('wd',Math.round(Sea.swellFrom)%360);if(!$('dev').hidden)status()}
  perf.sec('sky, clock');surf.level(height,x,z,fx,fz);
  if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
- if(!perf.off.spray){bow.draw(dt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw()}else U.bfc.value.w=0;
+ if(!perf.off.spray){bow.draw(wdt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw()}else U.bfc.value.w=0;
  const way=Math.min(1,Math.max(0,v)/24);
  U.hullp.value.set(x,z,fx,fz);U.hullt.value.set(Q.h,Q.pitch,Q.roll);U.spd.value=way;
  perf.sec('wake, hull water');const bedAt=(X,Z)=>terrain?terrain.bed(X,Z):null;
@@ -254,9 +255,9 @@ R.setAnimationLoop(now=>{
  // under: nothing of the picture is above water; water.any: at least a part is below. In between, the waterline crosses the picture.
  water.update({dt,bedAt,spd:phys.s.u,bed:bedAt(cam.position.x,cam.position.z),hs,tp:E.sea.seaHs>E.sea.oldHs?E.sea.seaTp:E.sea.swellTp,rain:E.out.rain,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu,w:look.w,h:look.h});const under=water.all;
  if(water.any&&!water.all&&cam.near!==water.LENS*.7){cam.near=water.LENS*.7;cam.updateProjectionMatrix()}
- {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
+ {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:UI.paused?0:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
  sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
- cam.updateMatrixWorld();ship.updateMatrixWorld();bow.show(!under);drive.update(dt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
+ cam.updateMatrixWorld();ship.updateMatrixWorld();bow.show(!under);drive.update(wdt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
  pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
@@ -272,8 +273,8 @@ R.setAnimationLoop(now=>{
  perf.sec('draw mirror');R.clippingPlanes=[];U.rmap.value=rt.texture;cache.update(R.domElement.width,R.domElement.height,under);perf.sec('draw clouds');
  look.render(scene,cam,perf.info,water)}perf.sec('draw picture');if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
- if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
- audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');
+ if(!perf.off.fx)fx_.post(dt,wdt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
+ audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}),UI.paused);perf.sec('flag, sound');
  {const m=cam.matrixWorld.elements,view=Math.atan2(m[2],m[0])/D+conv;compass.update(dt,view,trueHdg,NAV.cmd,!NAV.open&&!UI.hidden,FREE.on);
   NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,aboard:!FREE.on,cam:{x:cam.position.x,north:-cam.position.z,brg:view,pitch:Math.asin(Math.max(-1,Math.min(1,-m[9]))),fov:cam.fov,aspect:cam.aspect}},dt,sdt)}perf.sec('compass, map');perf.end();
 });

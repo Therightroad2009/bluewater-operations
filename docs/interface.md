@@ -79,3 +79,13 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - The small chart can be dragged. A middle click, or two clicks on the large chart, brings the ship back to the middle; so does closing the large chart.
 - Removed at Alcon's wish with the tool panel: measuring, plus and minus buttons, and the fields for a current. The current itself still exists in the program (`NAV.set`, `NAV.drift`) and is 0.
 - Scale line (0.10.1): in the bottom left corner; on the large chart just above the panel of the ship (`foot` in `ui/map.js`), at the very bottom while the interface is hidden. Distances are written "nmi".
+
+## Time beside the clock, pause (0.12.0, 2026-12-28)
+
+- `#pace` stands to the right of the clock and is as high as the clock. From top to bottom: 30×, 10×, 5×, 1×, pause. The marks on the left are lit up to the chosen speed. The group TIME in the bottom bar is gone, so the bar is narrower and stays centred.
+- Pause: button or key P. The chosen speed stays marked by its frame; pause again goes on with it, a click on a speed goes on with that one. A right click on a speed still means one step slower.
+- `UI.rate` is the simulated time for each real second (0 in a pause), `UI.paused` and `UI.pause(true or false)` belong to it. `#tc` keeps the chosen speed. The benchmark ends a pause.
+- What stands still: ship, waves, spray, foam, wake, rain, lightning, clouds, fog, flag, propellers, clock, weather, route. What goes on: camera, free camera, chart, hover boxes, the ordered engine step, rudder and course, music and interface sounds. Changes of weather with a duration and a new sea state begin when the game goes on; "Instant", cloud cover and time of day show at once.
+- The main loop has three times: `dt` real, `sdt` simulated, `wdt` real for small things in the world and 0 in a pause.
+- The sounds of the world fade out in a pause and come back after it.
+- The bar of the free camera begins 64 pixels farther right. On screens where Windows enlarges texts the picture was drawn too large; that is corrected (order of two lines in `layout`, ui/ui.js).

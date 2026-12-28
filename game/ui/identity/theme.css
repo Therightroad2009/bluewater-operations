@@ -19,7 +19,6 @@ html,body{background:#061019;color:var(--ink)}
 /* the boxes themselves keep the technical font, because the empty space between two parts is a letter too */
 .keep,#music,#fckeys,.grp>span,#data b,#msg{font-family:var(--interface)}
 button{font-weight:500}
-[data-tc] .keep{font-family:var(--technical)}
 .grp>span{font-weight:600;letter-spacing:.07em;color:var(--ink-2)}
 .grp.id b{font-weight:600}
 #dev>b,#fc b,legend{font-weight:600;color:var(--accent)}:is(#dev>b,#fc b,legend) .keep{font-size:10.5px;letter-spacing:.03em}
@@ -80,6 +79,18 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
 #wpmenu button::before{content:"";box-sizing:border-box;width:5px;height:9px;margin:-2px 4px 0 3px;rotate:45deg;border:solid transparent;border-width:0 1.6px 1.6px 0}
 #wpmenu button[aria-checked=true]::before{border-color:var(--accent)}
 #wpmenu button[aria-disabled=true]{background:none}
+
+/* TIME (ui.js): a scale from pause at the bottom to the fastest at the top. The marks on the left are lit up to the chosen speed. */
+#pace button{position:relative;display:flex;align-items:center;justify-content:center;font:500 12.5px/1 var(--technical);color:var(--ink-2);background:none;border-color:transparent;padding-left:7px}
+#pace button:hover{color:var(--ink);background:var(--field-high)}
+#pace button.on{color:#f3fafd;background:var(--chosen);border-color:var(--accent)}
+[data-tc]::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:2px;border-radius:1px;background:var(--line);transition:background-color var(--quick)}
+[data-tc].lit::before{background:var(--accent)}
+#pace #pause{padding:0;margin-top:3px;background:var(--field);border-color:var(--line)}#pace #pause:hover{background:var(--field-high);border-color:var(--line-strong)}#pace #pause.on{background:var(--chosen);border-color:var(--accent)}
+#pause i{box-sizing:border-box;width:9px;height:10px;border:solid currentColor;border-width:0 3px;color:var(--accent)}
+#pause.on i{width:0;height:0;margin-left:2px;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #f3fafd}
+/* in a pause the chosen speed stays marked by its frame only: it is the one the game goes on with */
+#pace.paused [data-tc].on{background:none;color:var(--ink);border-color:var(--line-strong)}#pace.paused .lit::before{background:var(--line-strong)}
 
 /* a level in a menu (level.js) */
 .level{display:flex;align-items:center;font-family:var(--interface)}.level>span{flex:1;margin-right:16px}.level i{font-style:normal;opacity:.7;margin:0 8px 0 4px}

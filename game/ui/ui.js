@@ -1,4 +1,4 @@
-// Clock, solar position, layout switching, time compression and developer menu.
+// Clock, solar position, layout switching, time compression, pause and developer menu.
 window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const local=ms=>Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p=>[p.type,p.value]));
@@ -13,12 +13,17 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
   if(hidden)return;dial();const c=$('dial').getContext('2d'),n=face.width/100,s=(ms+(zulu?0:shift))/1000;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,face.width,face.width);c.drawImage(face,0,0);c.scale(n,n);
   for(const[t,len,w,col]of[[s/43200%1,24,4,LOOKS.ink],[s/3600%1,36,2,LOOKS.ink],[s/60%1,40,1,LOOKS.accent]]){const a=t*2*Math.PI;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(50,50);c.lineTo(50+len*Math.sin(a),50-len*Math.cos(a));c.stroke()}}
  const inset=()=>{const w=Math.round(Math.min(420,Math.max(innerWidth*.28,Math.min(340,innerWidth*.3))));return[w,Math.round(w*.66)]};
- function layout(R,cam){const main=NAV.open,[w,h]=main?inset():[innerWidth,innerHeight],cv=R.domElement;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
-  cv.style.cssText=main?'position:fixed;top:10px;right:10px;z-index:6;border:1px solid var(--line-strong)':'';document.body.classList.toggle('mapmain',main);
+ function layout(R,cam){const main=NAV.open,[w,h]=main?inset():[innerWidth,innerHeight],cv=R.domElement;cam.aspect=w/h;cam.updateProjectionMatrix();
+  cv.style.cssText=main?'position:fixed;top:10px;right:10px;z-index:6;border:1px solid var(--line-strong)':'';R.setSize(w,h);document.body.classList.toggle('mapmain',main); // after the line before, which also clears width and height: on screens with magnified text the picture would be too large
   const[mw,mh]=inset();$('map').style.cssText=main?'':`inset:10px 10px auto auto;width:${mw}px;height:${mh}px;z-index:6;border:1px solid var(--line-strong)`;NAV.fit()}
- const steps=[1,5,10,30],setTc=i=>{i=Math.max(0,Math.min(3,i));$('tc').value=steps[i];document.querySelectorAll('[data-tc]').forEach((b,j)=>b.classList.toggle('on',i===j))};
+ // TIME. #tc keeps the chosen speed, also in a pause. Choosing a speed ends the pause; the pause ends with the speed there was before.
+ const steps=[1,5,10,30];let paused=false;
+ const pace=()=>{const v=+$('tc').value;$('pace').classList.toggle('paused',paused);$('pause').classList.toggle('on',paused);$('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Continue':'Pause');
+  for(const b of document.querySelectorAll('[data-tc]')){const s=+b.dataset.tc;b.classList.toggle('on',s===v);b.classList.toggle('lit',s<=v)}};
+ const pause=v=>{paused=!!v;pace()},setTc=v=>{$('tc').value=v;pause(false)};
  function init(R,cam){
-  document.querySelectorAll('[data-tc]').forEach((b,i)=>{b.onclick=()=>setTc(i);b.oncontextmenu=e=>{e.preventDefault();setTc(steps.indexOf(+$('tc').value)-1)}});
+  document.querySelectorAll('[data-tc]').forEach(b=>{b.onclick=()=>{setTc(+b.dataset.tc);b.blur()};b.oncontextmenu=e=>{e.preventDefault();setTc(steps[Math.max(0,steps.indexOf(+$('tc').value)-1)])}});
+  $('pause').onclick=e=>{pause(!paused);e.currentTarget.blur()};$('pause').oncontextmenu=e=>e.preventDefault();pace();
   $('clock').onclick=()=>{zulu=!zulu;minute=-1;clock()};
   $('oc').onchange=e=>{const v=e.target.value.trim();NAV.order(v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360);e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
   $('time').oninput=e=>ms=fromLocal($('date').value,+e.target.value);$('date').onchange=()=>ms=fromLocal($('date').value,+$('time').value);
@@ -26,9 +31,10 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
   const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};$('swap').onclick=swap;
   // Backspace hides and shows everything that lies over the picture
   const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
-  addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
+  addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')){if(!e.repeat)pause(!paused)}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
   addEventListener('resize',()=>layout(R,cam));layout(R,cam);clock()}
- return{init,inset,fromLocal,get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},// the time so many ms from now, written like the clock; +1 for the next day
+ return{init,inset,fromLocal,pause,get paused(){return paused},get rate(){return paused?0:+$('tc').value}, // simulated seconds for each real one
+  get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},// the time so many ms from now, written like the clock; +1 for the next day
   stamp(d){const z=v=>v+(zulu?0:offset(v)),v=z(ms+d),n=Math.floor(v/864e5)-Math.floor(z(ms)/864e5),t=new Date(v).toISOString();return t.slice(11,13)+t.slice(14,16)+(zulu?'Z':'L')+(n?' +'+n:'')},
   hhmm(){const p=local(ms);return p.hour+p.minute},
   tick(sdt,now){ms+=sdt*1000;clock();if(now-drawn>250){drawn=now;if(document.activeElement!==$('time')){const p=local(ms);$('time').value=+p.hour+p.minute/60;$('date').value=`${p.year}-${p.month}-${p.day}`}}}}})();

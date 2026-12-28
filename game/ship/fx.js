@@ -16,7 +16,8 @@ window.FX=function(o){const{R,scene,cam,ship,hullRoot,U,height}=o,cl=v=>Math.max
    float dzx=-((cos(p1)*.72*8.2+cos(p2)*.26*15.1)*gz+(sin(p1)*.72+sin(p2)*.26)*fa)/${w.toFixed(3)},dzy=-(cos(p1)*.72*1.1-cos(p2)*.26*2.3)*gz/${fh.toFixed(3)};vec3 objectNormal=normalize(vec3(-dzx,-dzy,1.))*(normal.z<0.?-1.:1.);`).replace('#include <begin_vertex>',`#include <begin_vertex>
    transformed.z+=wz;float sag=(1.-fl)*fs;transformed.x*=1.-.62*(1.-fl);transformed.y-=sag*fs*${(w*.85).toFixed(3)};transformed.x+=abs(wz)*.12*fs;`)};pivot.add(m)})});
  let env=9;
- function post(dt,under,air){if(air&&pivot.userData.amp){const d=pivot.userData,k=Math.min(1,dt*2.5),lift=cl((air.kn-3)/15);pivot.rotation.y+=Math.atan2(Math.sin(air.a-pivot.rotation.y),Math.cos(air.a-pivot.rotation.y))*k;d.lift.value+=(lift*lift*(3-2*lift)-d.lift.value)*k;d.amp.value+=(Math.min(.42,.07+air.kn*.011)-d.amp.value)*k;(d.phs||[]).forEach(p=>p.value+=dt*(2.2+air.kn*.42))}
+ // dt: real time, for the reflection of the sky; wdt: 0 in a pause, for the flag
+ function post(dt,wdt,under,air){if(air&&pivot.userData.amp){const d=pivot.userData,k=Math.min(1,wdt*2.5),lift=cl((air.kn-3)/15);pivot.rotation.y+=Math.atan2(Math.sin(air.a-pivot.rotation.y),Math.cos(air.a-pivot.rotation.y))*k;d.lift.value+=(lift*lift*(3-2*lift)-d.lift.value)*k;d.amp.value+=(Math.min(.42,.07+air.kn*.011)-d.amp.value)*k;(d.phs||[]).forEach(p=>p.value+=wdt*(2.2+air.kn*.42))}
   if((env+=dt)>2){env=0;cube.position.copy(ship.position);cube.position.y+=15;dome.position.copy(cube.position);dome.updateMatrixWorld();cube.update(R,scene)}
 }
  return{post}};
