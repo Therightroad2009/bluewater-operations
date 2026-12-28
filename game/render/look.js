@@ -45,6 +45,10 @@ float band(vec4 b,vec2 r){if(r.x<=0.)return 0.;vec2 k=vec2(css.x/css.y,1.),p=(v-
 ${FINISH}vec3 glare(vec2 q){return(textureLod(bloom,q+btx*vec2(.5,.5),0.).rgb+textureLod(bloom,q+btx*vec2(-.5,.5),0.).rgb+textureLod(bloom,q+btx*vec2(.5,-.5),0.).rgb+textureLod(bloom,q-btx*vec2(.5,.5),0.).rgb)*.25*glow;}
 // beams and wash from under.js, enlarged from half size. Neighbours at a very different distance are left out, so edges of the hull stay clean.
 vec4 volume(vec2 u){float d=min(ld(u),200.),w=0.;vec4 s=vec4(0.);for(int i=0;i<9;i++){vec2 o=vec2(float(i-i/3*3)-1.,float(i/3)-1.),q=clamp(u+o*tx*2.6,tx,1.-tx);float k=(i==4?1.:.8)/(.04+abs(min(ld(q),200.)-d)/d);s+=textureLod(vol,q,0.)*k;w+=k;}return s/w;}
+// SOFT EDGES OF THE PICTURE, in all cameras: like a real lens, a little out of focus towards the corners. 0 in the middle, begins at about 70 % of the way to an edge, full in the corners.
+// In the corners it takes up 0.5 % of the height of the picture (5 points at 1080). The interface lies above this picture and stays sharp.
+vec3 rimsoft(vec2 u,vec2 lim,vec3 c){vec2 p=v*2.-1.;p*=p;float k=smoothstep(.70,1.14,sqrt(sqrt(dot(p,p))));if(k<.02)return c;vec3 s=min(c,vec3(20.));float w=1.;
+ for(int i=0;i<12;i++){float a=float(i)*2.39996;vec3 g=textureLod(map,clamp(u+sqrt((float(i)+.7)/12.)*k*.0052*vec2(cos(a)*css.y/css.x,sin(a))*uvs,tx*.5,lim),0.).rgb;if(bad(g)<.5){s+=min(g,vec3(20.));w+=1.;}}return bad(c)>.5?c:s/w;}
 // THE FAR AIR. Close to the horizon, and only for things more than about 2 km away, the picture is a little out of focus, up and down more than sideways,
 // so the sea and the sky meet softly. The ship and everything near stays sharp, and so does LAND at any distance: its trees and houses keep every pixel.
 // land_: the height above the sea of what a pixel shows, from its depth and its angle to the horizon (volk.x..: hzn, camy).
@@ -82,7 +86,7 @@ vec3 soften(vec2 u,vec2 lim,vec3 c){vec2 a=vec2(tx.x,0.),b=vec2(0.,tx.y),uw=min(
 // MOTION BLUR of a turning head (ui/walkcam.js): mbw is the turn during the time the eye needs, in camera axes, mbt the half size of the view. Longer in the picture where the turn moves it more
 uniform vec3 mbw;uniform vec2 mbt;
 vec3 streak(vec2 u,vec2 lim,vec3 c){vec3 r=vec3((v*2.-1.)*mbt,-1.),q=r+cross(mbw,r);vec2 d=(q.xy/-q.z-r.xy)/mbt*.5;float l=length(d*vec2(1.,css.y/css.x));if(l<.0007)return c;d*=min(1.,.045/l)*uvs;
- float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));vec3 s=vec3(0.);float w=0.;for(int i=0;i<10;i++){vec3 g=textureLod(map,clamp(u+d*((float(i)+j)/10.-.5),tx*.5,lim),0.).rgb;if(bad(g)<.5){g=min(g,vec3(20.));s+=g;w+=1.;}}return w>0.?s/w:c;}
+ float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));vec3 s=vec3(0.);float w=0.;for(int i=0;i<10;i++){vec3 g=textureLod(map,clamp(u+d*((float(i)+j)/10.-.5),tx*.5,lim),0.).rgb;if(bad(g)<.5){g=min(g,vec3(20.));s+=g;w+=1.;}}return w>0.?mix(c,s/w,smoothstep(.0007,.0035,l)):c;}
 void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
  // the waterline on the glass: a thin film of water climbs it and bends the picture
  vec2 wn=vec2(0.,-1.),pH=v*css/css.y;float bz=0.;
@@ -105,7 +109,7 @@ void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
    q-=c_+.5+(h_-.5)*.44;g_=q/r_;float d_=dot(g_,g_);if(fract(h_.x*7.3+h_.y*3.1)<min(1.,crs.x*1.6)*(i==0?.12:.18)*smoothstep(1.5,.7,crs.y*max(crs.z,.63))&&d_<1.){u-=g_*d_*.05*vec2(css.y/css.x,1.);bz=max(bz,.35+.65*d_*d_)*1.;bz*=g_.y>.25&&g_.x<.2&&d_<.62&&d_>.2?-1.:1.;}}}}
  if(shim>.01){float m=max(band(bA,bR.xy),band(bB,bR.zw))*shim;if(m>.003){vec2 q=v*vec2(css.x/css.y,1.);u+=(textureLod(ntex,q*.55+vec2(time*.05,-time*.21),2.).ba+textureLod(ntex,q*1.3-vec2(time*.17,time*.09),1.).ba-1.)*m*.02;}}u=(1.-abs(1.-abs(u)))*uvs;vec3 src=texture2D(map,clamp(u,tx*.5,lim)).rgb;
  if(crb.y>.004){vec3 s_=min(src,vec3(2.));float a_=6.2832*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5);for(int i=0;i<14;i++){float g_=float(i)*2.39996+a_*.15;s_+=min(textureLod(map,clamp(u+sqrt((float(i)+.5)/14.)*crb.y*.0065*vec2(cos(g_)*css.y/css.x,sin(g_))*uvs,tx*.5,lim),0.).rgb,vec3(2.));}src=mix(src,s_/15.,min(1.,crb.y*8.));} // the eye out of focus for a moment while the water runs off (under.js, CB)
- bool turn_=mbt.x>0.;if(turn_)src=streak(u,lim,src);
+ src=rimsoft(u,lim,src);bool turn_=mbt.x>0.;if(turn_)src=streak(u,lim,src);
  if(bad(src)>.5)src=textureLod(small,u/uvs,0.).rgb; // a broken pixel takes the colour of its surroundings
 
  if(sharp>0.&&crb.y<=.004){vec3 a=texture2D(map,min(u+vec2(tx.x,0.),lim)).rgb,b=texture2D(map,max(u-vec2(tx.x,0.),tx*.5)).rgb,e=texture2D(map,min(u+vec2(0.,tx.y),lim)).rgb,f=texture2D(map,max(u-vec2(0.,tx.y),tx*.5)).rgb;

@@ -20,13 +20,16 @@ const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new
  const rf=new Float32Array(4),rw=new Float32Array(4),W={rain:0,ax:0,az:0,sun:0,mist:0,topF:0,topW:0,dry:1};
  const add=(A,B,q,v)=>{A[q]=Math.min(1,A[q]+v*(1-.5*A[q]));if(B[q]<A[q])B[q]=A[q]};
  // water thrown against the side: k 0 port, 1 starboard; from height y0 up to y1; v amount
- const side=(X,k,y0,y1,v)=>{const c=cl((X-X0)/2,0,N-1),i0=Math.max(0,Math.ceil(c-1.6)),i1=Math.min(N-1,Math.floor(c+1.6)),j0=Math.max(0,Math.floor((y0-Y0)/2)),j1=Math.min(NY-1,Math.floor((y1-Y0)/2));for(let j=j0;j<=j1;j++){const y=Y0+2*j+1,g=cl(1.15-(y-y0)/Math.max(y1-y0,1));for(let i=i0;i<=i1;i++){const q=(k*N*NY)+j*N+i,w=v*g*(1-Math.abs(i-c)/2);add(fs,ws,q,w);hits[q]+=w}}};
+ // climb: the water is thrown up only now, with the speed that carries it to y1. It wets a place when it gets there, not before
+ const LATE=24,TICK=.07,late=new Float32Array(LATE*2*N*NY);let slot=0,wait=0;
+ const side=(X,k,y0,y1,v,climb)=>{const c=cl((X-X0)/2,0,N-1),i0=Math.max(0,Math.ceil(c-1.6)),i1=Math.min(N-1,Math.floor(c+1.6)),j0=Math.max(0,Math.floor((y0-Y0)/2)),j1=Math.min(NY-1,Math.floor((y1-Y0)/2));for(let j=j0;j<=j1;j++){const y=Y0+2*j+1,g=cl(1.15-(y-y0)/Math.max(y1-y0,1));for(let i=i0;i<=i1;i++){const q=(k*N*NY)+j*N+i,w=v*g*(1-Math.abs(i-c)/2);if(!climb){add(fs,ws,q,w);hits[q]+=w}else{const s=Math.sqrt(19.6*(y1-y0)),t=(s-Math.sqrt(Math.max(0,s*s-19.6*Math.max(0,y-y0))))/9.8;late[((slot+1+Math.min(LATE-2,Math.floor((t+wait)/TICK)))%LATE)*2*N*NY+q]+=w}}}};
+ const arrive=dt=>{wait+=dt;for(let n=0;wait>=TICK&&n<LATE;n++){wait-=TICK;slot=(slot+1)%LATE;const o=slot*2*N*NY;for(let q=0;q<2*N*NY;q++){const w=late[o+q];if(w>0){late[o+q]=0;add(fs,ws,q,w);hits[q]+=w}}}if(wait>=TICK)wait=0};
  // water that comes down on the ship from above
  const land=(X,Z,v)=>{const c=(X-X0)/2,r=(Z-TZ)/1.75-.5,i=Math.floor(c),j=Math.floor(r),a=c-i,b=r-j;for(let q=0;q<4;q++){const I=i+(q&1),J=j+(q>>1);if(I>=0&&J>=0&&I<N&&J<NZ)add(ft,wt,J*N+I,v*(q&1?a:1-a)*(q>>1?b:1-b))}};
  // fine spray that the wind carries aft over the ship from a splash at X on side k. ah, across: wind over the deck in m/s, from ahead and towards starboard
  const drift=(X,k,y1,v,ah,across)=>{const reach=cl(ah/14,0,1.6)*22,to=(k?1:-1)*across,own=.55+.45*cl(.5-to/12),far=.12+.5*cl(-to/12);for(let i=0;i<N;i++){const s=X-(X0+2*i);if(s<-1||s>reach*2.2)continue;const g=v*Math.exp(-Math.max(0,s)/Math.max(reach,3));if(g<1e-5)continue;const hi=y1+.05*s;for(let j=2;j<NY;j++){const y=Y0+2*j+1;if(y>hi+3)break;const e=y<hi?1:.35;add(fs,ws,k*N*NY+j*N+i,g*own*e);add(fs,ws,(1-k)*N*NY+j*N+i,g*far*e)}for(let j=0;j<NZ;j++)add(ft,wt,j*N+i,g*((j>=NZ/2)==(k==1)?own:far)*.16)}};
  // slow part, once a picture: running off, drying, rain
- const age=dt=>{if(!(dt>0))return;const air=Math.hypot(W.ax,W.az),dry=W.dry=(.35+.055*Math.min(air,20)+.8*W.sun)*(1-.75*W.mist)*(1-W.rain),kf=1-Math.exp(-dt/6.5),kfd=1-Math.exp(-dt/26),kw=dt*dry/95,kwd=dt*dry/170;
+ const age=dt=>{if(!(dt>0))return;arrive(dt);const air=Math.hypot(W.ax,W.az),dry=W.dry=(.35+.055*Math.min(air,20)+.8*W.sun)*(1-.75*W.mist)*(1-W.rain),kf=1-Math.exp(-dt/6.5),kfd=1-Math.exp(-dt/26),kw=dt*dry/95,kwd=dt*dry/170;
   for(let k=0;k<2;k++){const o=k*N*NY;for(let j=0;j<NY;j++)for(let i=0;i<N;i++){const q=o+j*N+i,l=fs[q]*kf;if(l>1e-6){fs[q]-=l;if(j>0){const p=q-N;fs[p]=Math.min(1,fs[p]+l*.45);if(ws[p]<fs[p])ws[p]=fs[p]}}if(ws[q]>0)ws[q]=Math.max(fs[q],ws[q]-kw*(.45+.55*ws[q]),0)}}
   for(let q=0;q<N*NZ;q++){if(ft[q]>1e-6)ft[q]-=ft[q]*kfd;if(wt[q]>0)wt[q]=Math.max(Math.min(1,ft[q]*1.6),wt[q]-kwd*(.4+.6*wt[q]),0)}
   // rain: decks fill in a minute or so and empty slowly; upright plating gets what the wind over the deck drives against it and drains at once

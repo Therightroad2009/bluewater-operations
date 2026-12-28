@@ -5,7 +5,7 @@
 window.COMPASS=function(){const D=Math.PI/180,H=44,cv=document.createElement('canvas'),c=cv.getContext('2d');cv.id='compass';cv.setAttribute('role','img');cv.setAttribute('aria-label','Compass');document.body.appendChild(cv);
  const SEA=[[168,232,214],[112,214,204],[72,190,204],[56,156,204],[56,120,190],[62,92,168],[92,196,178]],NAME={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
  const wrap=a=>((a%360)+540)%360-180,mod=a=>(a%360+360)%360,p3=v=>String(Math.round(mod(v))%360).padStart(3,'0');
- let W=0,dpr=0,was='',on=true,at=null,hull=null,course=null,speed=0,down=false,wide=0;
+ let W=0,dpr=0,was='',on=true,at=null,hull=null,course=null,speed=0;
  const size=()=>{const inset=UI.inset()[0],w=Math.round(Math.max(150,Math.min(600,innerWidth-2*(inset+76)))),d=devicePixelRatio||1;if(w===W&&d===dpr)return;W=w;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(H*d);cv.style.width=w+'px';cv.style.marginLeft=-w/2+'px';was=''};
  // colour of the sea line for a direction, flowing from one to the next
  const hue=b=>{const v=mod(b)/360*7,i=Math.floor(v)%7,f=v-Math.floor(v),k=f*f*(3-2*f),p=SEA[i],q=SEA[(i+1)%7];return p.map((a,j)=>Math.round(a+(q[j]-a)*k)).join()};
@@ -30,8 +30,8 @@ window.COMPASS=function(){const D=Math.PI/180,H=44,cv=document.createElement('ca
   c.fillStyle='#f1f8fb';c.font='600 15px "SSC Mono",Consolas,monospace';write(p3(at),W/2,14);c.fillStyle=LOOKS.accent;c.beginPath();c.moveTo(W/2-4,17);c.lineTo(W/2+4,17);c.lineTo(W/2,y-.5);c.closePath();c.fill()};
  document.fonts.load('600 15px "SSC Mono"').then(()=>was='');
  return{el:cv,get view(){return at},
-  // view: direction of the camera, heading: of the ship, order: ordered course or null, all in degrees from true north; low: another bar stands at the top
-  update(dt,view,heading,order,show,low){if(show!==on){on=show;cv.classList.toggle('off',!on)}if(low!==down||innerWidth!==wide){down=low;wide=innerWidth;const bar=low&&document.getElementById('fc');cv.style.transform=bar?`translateY(${bar.offsetHeight+6}px)`:''}if(!on){at=null;return}size();
+  // view: direction of the camera, heading: of the ship, order: ordered course or null, all in degrees from true north
+  update(dt,view,heading,order,show){if(show!==on){on=show;cv.classList.toggle('off',!on)}if(!on){at=null;return}size();
    // a spring without overshoot: starts and stops softly and is never more than a moment behind; a jump of the camera is followed at once in the shorter way round
    if(at===null){at=view;speed=0}else{const w=22,e=wrap(at-view),q=(speed+w*e)*dt,x=Math.exp(-w*dt);speed=(speed-w*q)*x;at=mod(view+(e+q)*x)}
    hull=heading;if(order===null)course=null;else course=course===null?order:mod(course+wrap(order-course)*(1-Math.exp(-dt*8)));

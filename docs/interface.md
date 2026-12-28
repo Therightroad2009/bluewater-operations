@@ -88,13 +88,12 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - What stands still: ship, waves, spray, foam, wake, rain, lightning, clouds, fog, flag, propellers, clock, weather, route. What goes on: camera, free camera, chart, hover boxes, the ordered engine step, rudder and course, music and interface sounds. Changes of weather with a duration and a new sea state begin when the game goes on; "Instant", cloud cover and time of day show at once.
 - The main loop has three times: `dt` real, `sdt` simulated, `wdt` real for small things in the world and 0 in a pause.
 - The sounds of the world fade out in a pause and come back after it.
-- The bar of the free camera begins 64 pixels farther right. On screens where Windows enlarges texts the picture was drawn too large; that is corrected (order of two lines in `layout`, ui/ui.js).
+- On screens where Windows enlarges texts the picture was drawn too large; that is corrected (order of two lines in `layout`, ui/ui.js).
 
 ## Chart tools, fewer hover boxes, end of the route (0.14.0, 2026-12-28)
 
 - Bar `#pen` with five buttons: Ruler, Marker, Circle, Erase, Ownship. In the 3D view it stands below the small chart and is as wide; with the large chart open it stands in the middle above the panel of the ship (`under` in `ui/ui.js`). Backspace hides it.
-- One tool at a time. The same button, Escape or a right click puts it away; while a tool is out, a right click makes no route and a drag does not move the chart. Wheel and middle click work as always.
-- Ruler and circle: press and pull, or click at both ends. Ruler: true bearing and distance from the first end. Circle: radius. Marker: click; numbers M1, M2 and so on, the lowest free number is used. Erase: click, or hold and wipe; what would go is red. It never touches waypoints.
+- Changed in 0.22.0: every tool is good for one drawing, see below.
 - Drawings belong to a place on the sea (latitude, longitude), stand on both charts and are not saved: a new start of the game begins without them.
 - Ownship is lit while the chart is locked on the ship. Dragging the chart lets go; a click locks again. Going back to the 3D view locks as before.
 - The chart is still drawn only when something on it changes (`ink` counts changes of the drawings).
@@ -108,3 +107,14 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - No hover box over the ship in the 3D picture; the islands keep theirs.
 - Since 0.19.0: none on the read-outs at the top left, which now show HDG, SPD, KEEL, POS and WIND only. The short cyan line on the hover box is gone, its border has one colour.
 - Changing between chart and 3D view keeps place and scale of the chart. Only the button Ownship, a middle click or a double click on the large chart bring it back to the ship. This replaces the older rule that closing the large chart locks it.
+
+## Drawing tools for one use, points, field of view (0.22.0, 2026-12-28)
+
+- A click on Ruler, Marker, Circle or Erase lights the button and changes the cursor: a cross with the sign of the tool. After ONE drawing (or one thing erased) the tool goes out. The same button, Escape or a right click puts it away unused; Escape first drops an unfinished drawing.
+- Ruler and circle: click at both ends; press, pull and let go works too. Marker: one click. Erase: one click on a drawing; a click beside everything keeps the tool.
+- Lock on ships: nearer than 17 points to a ship the end jumps to her middle and follows her from then on, on both charts. `NAV.units()` in `ui/map.js` gives all ships on the chart; today only ownship. Contacts only have to be added there.
+- Points: ruler ends, middle and rim of a circle, and markers can be pulled with the mouse, also onto a ship or away from her. A click chooses a point, Delete removes its drawing. A circle keeps its radius when its middle moves.
+- Field of view: Shift and wheel in the ship camera and the free camera, 15 to 80 degrees of picture height, 55 as before at the start. Both cameras share it; the walk on the bridge keeps its own. The cone on the chart is calculated from the same number.
+- The bar of the free camera (speed, position, buttons to ship and islands, keys) is gone at Alcon's wish. The keys work as before.
+- Bridge: the line "F Lower sunscreen" goes away after 2 s of looking at the same window; the small mark stays, F still works, and the line comes back at the next look (`READ` in `ui/interact.js`).
+- Edges of the picture: a soft blur towards edges and corners in all cameras (`rimsoft` in `render/look.js`), 0.5 % of the picture height in the corners. The interface stays sharp. EST: strength by eye.

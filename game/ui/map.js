@@ -42,7 +42,7 @@ const arrivals=()=>{const L=[];let m=0,a=own.g;for(let j=0;j<wps.length;j++){con
 NAV.pick=()=>{mine=true;sel=-1};
 NAV.mark=(g,add)=>{if(!add){wps=[];sel=-1;leg=0;loop=false}wps.push(g);if(wps.length===1)fresh();rev++;go=true};
 NAV.order=v=>{NAV.cmd=v;go=false};NAV.manual=()=>NAV.order(null);
-addEventListener('keydown',e=>{const on=s=>e.target.matches&&e.target.matches(s);if(on('input:not([type=range]):not([type=checkbox]),select,textarea'))return;if(e.key==='Delete'&&sel>=0)drop(sel);else if(e.key==='Enter'&&wps.length&&!go&&!on('button,summary,input'))go=true});
+addEventListener('keydown',e=>{const on=s=>e.target.matches&&e.target.matches(s);if(on('input:not([type=range]):not([type=checkbox]),select,textarea'))return;if(e.key==='Delete'&&sel>=0)drop(sel);else if(e.key==='Delete'&&grab){erase(grab.d)}else if(e.key==='Enter'&&wps.length&&!go&&!on('button,summary,input'))go=true});
 function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H=h.nrows,d=h.cellsize;
  const x0=h.xllcorner!==undefined?h.xllcorner+d/2:h.xllcenter,y0=h.yllcorner!==undefined?h.yllcorner+d/2:h.yllcenter;
  const val=(i,j)=>g.elevation(y0+Math.min(j,H-1.001)*d,x0+Math.min(i,W-1.001)*d);
@@ -60,20 +60,22 @@ function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H
  k.putImageData(im,0,0);shade={o,half}}
 cv.onwheel=e=>{e.preventDefault();const y=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoom(Math.exp(-Math.max(-.5,Math.min(.5,y*.0018))),[e.offsetX,e.offsetY])};
 // left: move the chart, choose a sign; right: route; middle, or two clicks: back to the ship. The small chart can be moved too
-cv.onpointerdown=e=>{if(shut)return;if(e.button===1){e.preventDefault();home();return}if(e.button||!own)return;if(tool){mouse=[e.offsetX,e.offsetY];cv.setPointerCapture(e.pointerId);drawing.down();return}down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{if(shut)return;if(e.button===1){e.preventDefault();home();return}if(e.button||!own)return;if(tool){mouse=[e.offsetX,e.offsetY];cv.setPointerCapture(e.pointerId);drawing.down();return}down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};down.h=down.i<0?grip(e.offsetX,e.offsetY):null;vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
 cv.onmousedown=e=>{if(e.button===1)e.preventDefault()};
 cv.oncontextmenu=e=>{e.preventDefault();if(tool){take(tool);return}if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),e.shiftKey)};
-cv.ondblclick=e=>{if(NAV.open&&!tool&&!own_(e.offsetX,e.offsetY))home()};
+cv.ondblclick=e=>{if(NAV.open&&!tool&&!own_(e.offsetX,e.offsetY)&&!grip(e.offsetX,e.offsetY))home()};
 cv.onpointermove=e=>{mouse=[e.offsetX,e.offsetY];if(tool&&own){drawing.move();return}if(!down)return;
- if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=true;if(down.i<0){down.at=unloc(...mouse);free()}else{sel=down.i;if(NAV.open)mine=false}el.classList.add('moving')}};
+ if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=true;if(down.h){grab=down.h;sel=-1;ink++}else if(down.i<0){down.at=unloc(...mouse);free()}else{sel=down.i;if(NAV.open)mine=false}el.classList.add('moving')}
+ if(down.h&&down.moved)drawing.pull(down.h)};
 cv.onpointerleave=()=>{if(!NAV.open)mouse=null};
-cv.onpointercancel=()=>{down=pen=null;wipe=false;ink++;el.classList.remove('moving')};
+cv.onpointercancel=()=>{down=pen=held=null;ink++;el.classList.remove('moving')};
 // the ship or a waypoint under the mouse: the cursor shows that it can be chosen
-const over=()=>{const v=tool?aim?'wpt':'':!down&&mouse&&own&&own_(...mouse)?'wpt':'';if(v!==over.was)el.dataset.over=over.was=v};
+const over=()=>{const v=tool?aim||held?'wpt':'':!down&&mouse&&own&&(own_(...mouse)||grip(...mouse))?'wpt':'';if(v!==over.was)el.dataset.over=over.was=v};
 const hit=(x,y)=>wps.findIndex(w=>{const q=P(w);return Math.hypot(q[0]-x,q[1]-y)<12}),own_=(x,y)=>onShip(x,y)||hit(x,y)>=0;
 const onShip=(x,y)=>{const q=loc(own.m.e,own.m.n);return Math.hypot(q[0]-x,q[1]-y)<15};
 // a click chooses a waypoint or the ship, or lets go. It never changes between the chart and the 3D picture: only Tab and its button do
-cv.onpointerup=e=>{if(e.button)return;if(tool&&own){mouse=[e.offsetX,e.offsetY];drawing.up();return}const d=down;down=null;el.classList.remove('moving');if(!d||d.moved)return;const i=hit(e.offsetX,e.offsetY),s=i<0&&onShip(e.offsetX,e.offsetY);
+cv.onpointerup=e=>{if(e.button)return;if(tool&&own){mouse=[e.offsetX,e.offsetY];drawing.up();return}const d=down;down=null;el.classList.remove('moving');if(held){held=null;ink++}if(!d||d.moved)return;const i=hit(e.offsetX,e.offsetY),s=i<0&&onShip(e.offsetX,e.offsetY);
+ if(d.h&&!s){const g=grab;grab=g&&g.d===d.h.d&&g.k===d.h.k?null:d.h;sel=-1;if(NAV.open)mine=false;ink++;return}if(grab){grab=null;ink++}
  if(i>=0){sel=i===sel?-1:i;if(NAV.open)mine=false}else{sel=-1;mine=s&&!mine}};
 // THE LIST of a waypoint, by right click. One line for each thing that can be done: [name, title, is it on, can it be used, what it does]
 const LIST=[['loop','Loop',()=>loop,()=>wps.length>1,()=>circle(!loop)]],MENU=document.createElement('div');MENU.id='wpmenu';MENU.className='box';MENU.setAttribute('role','menu');
@@ -84,42 +86,55 @@ const menu=(i,x,y)=>{sel=i;if(NAV.open)mine=false;MENU.replaceChildren(...LIST.m
 addEventListener('pointerdown',e=>{shut=MENU.isConnected&&!MENU.contains(e.target);if(shut)close()},true);addEventListener('keydown',e=>{if(MENU.isConnected&&['Escape','Tab','Backspace','Delete'].includes(e.key))close()},true);addEventListener('blur',close);addEventListener('resize',close);addEventListener('wheel',close,{capture:true,passive:true});
 MENU.oncontextmenu=e=>e.preventDefault();
 const P=g=>{const p=G.toLocal(g.lat,g.lon);return loc(p.e,p.n)};
-// DRAWING ON THE CHART. One tool at a time, chosen in the bar below the chart; without a tool the left button moves the chart as always. Everything drawn has its
-// place on the sea and stays there. Ruler and circle: press, pull, let go, or click at both ends. Marker: click. Erase: click, or hold and wipe over several.
-// The same button, Escape or a right click puts the tool away; Escape first drops a drawing that is not finished.
-// items: {kind, a, b, n}, a and b as latitude and longitude. pen: what is being drawn now. aim: the drawing under the eraser.
-let tool=null,items=[],pen=null,aim=null,wipe=false,ink=0;
+// DRAWING ON THE CHART. A tool is chosen in the bar below the chart, lights up, and is good for ONE drawing: then it goes out by itself. Ruler and circle: click at both
+// ends (or press, pull, let go). Marker: one click. Erase: one click on what shall go. Escape or a right click puts the tool away; Escape first drops an unfinished drawing.
+// UNITS. Close to a ship an end jumps to her middle and stays with her from then on. NAV.units gives all ships on the chart as {id, g}: today only ownship, contacts can be added there.
+// The ends of rulers, the middle and rim of circles and the markers can be moved later with the mouse, or chosen by a click and removed with Delete.
+// items: {kind, a, b, n}. An end is a place {lat, lon}, a ship {unit}, or, for the rim of a circle, a distance from its middle {de, dn} in metres: so a circle keeps its size when its middle moves.
+// pen: what is being drawn now. aim: the drawing under the eraser. held: the ship an end would lock on. grab: the chosen point {d, k}, k is 'a' or 'b'.
+let tool=null,items=[],pen=null,aim=null,held=null,grab=null,ink=0;
 const BAR=document.createElement('div'),ICON={ruler:'<path d="M2.5 11 11 2.5l2.5 2.5L5 13.5z"/><path d="M5 8.5l1.3 1.3M7 6.5l1.3 1.3M9 4.5l1.3 1.3"/>',marker:'<path d="M8 14C5 10.3 3.7 8.4 3.7 6.3a4.3 4.3 0 0 1 8.6 0C12.3 8.4 11 10.3 8 14z"/><circle cx="8" cy="6.3" r="1.4"/>',
  circle:'<circle cx="8" cy="8" r="5.7"/><path d="M8 8h5.7"/><circle cx="8" cy="8" r=".6"/>',erase:'<path d="M6 13 2.8 9.8 9.5 3.1l3.7 3.7L7 13z"/><path d="M6 6.6l3.7 3.7M6 13h7.5"/>',lock:'<circle cx="8" cy="8" r="4"/><path d="M8 1.8V6M8 10v4.2M1.8 8H6M10 8h4.2"/>'};
 BAR.id='pen';BAR.className='box';BAR.setAttribute('role','toolbar');BAR.setAttribute('aria-label','Chart tools');
 BAR.innerHTML=[['ruler','Ruler'],['marker','Marker'],['circle','Circle'],['erase','Erase'],['lock','Ownship']].map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true">${ICON[k]}</svg><span>${t}</span></button>`).join('');document.body.appendChild(BAR);
 const press=(k,v)=>{const b=BAR.querySelector(`[data-t=${k}]`);if(b.classList.contains('on')!==v){b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}},
- take=k=>{tool=tool===k?null:k;pen=aim=null;wipe=false;ink++;for(const t of['ruler','marker','circle','erase'])press(t,t===tool);if(tool)el.dataset.tool=tool;else delete el.dataset.tool},
- here=()=>geo(unloc(...mouse)),long=p=>G.inverse(p.a,p.b).m*ppm>4,
- finish=()=>{if(long(pen)){items.push(pen);NAV.drawn++}pen=null;ink++},
+ take=k=>{tool=tool===k?null:k;pen=aim=held=grab=null;ink++;for(const t of['ruler','marker','circle','erase'])press(t,t===tool);if(tool)el.dataset.tool=tool;else delete el.dataset.tool},
+ G_=(p,d)=>{if(p.unit){const u=NAV.units().find(u=>u.id===p.unit);if(u){p.lat=u.g.lat;p.lon=u.g.lon}return p}if(p.de===undefined)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon);return geo({e:q.e+p.de,n:q.n+p.dn})}, // where an end is now; a ship that has gone leaves it where she was last
+ near_=(x,y)=>{for(const u of NAV.units()){const q=P(u.g);if(Math.hypot(q[0]-x,q[1]-y)<17)return u.id}return null},
+ lock=()=>{const u=near_(...mouse);if(u!==held){held=u;ink++}return u},
+ here=()=>{const u=lock();return u?{unit:u}:geo(unloc(...mouse))},
+ rim=d=>{const p=here();if(d.kind!=='circle'||p.unit)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon),r=unloc(...mouse);return{de:r.e-q.e,dn:r.n-q.n}},
+ long=d=>G.inverse(G_(d.a,d),G_(d.b,d)).m*ppm>4,done=()=>{pen=null;ink++;take(tool)},erase=d=>{items.splice(items.indexOf(d),1);aim=grab=null;ink++;NAV.drawn--},
+ finish=()=>{if(!long(pen))return false;items.push(pen);NAV.drawn++;done();return true},
  // distance in points from the mouse to a drawing
- off=(d,x,y)=>{const a=P(d.a),q=Math.hypot(x-a[0],y-a[1]);if(d.kind==='marker')return q-4;const b=P(d.b),u=b[0]-a[0],v=b[1]-a[1];if(d.kind==='circle')return Math.min(q,Math.abs(q-Math.hypot(u,v)));const t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)},
- find=()=>{let best=null,m=9;for(const d of items){const q=off(d,...mouse);if(q<m){m=q;best=d}}return best},rub=()=>{const d=find();if(d){items.splice(items.indexOf(d),1);aim=null;ink++;NAV.drawn--}};
+ off=(d,x,y)=>{const a=P(G_(d.a,d)),q=Math.hypot(x-a[0],y-a[1]);if(d.kind==='marker')return Math.min(q,Math.hypot(x-a[0],y-a[1]+11))-6;const b=P(G_(d.b,d)),u=b[0]-a[0],v=b[1]-a[1];if(d.kind==='circle')return Math.min(q,Math.abs(q-Math.hypot(u,v)));const t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)},
+ find=()=>{let best=null,m=9;for(const d of items){const q=off(d,...mouse);if(q<m){m=q;best=d}}return best},
+ // the point of a drawing under the mouse; free ends come before one that lies on a ship
+ grip=(x,y)=>{let best=null,m=10;for(const d of items)for(const k of['b','a']){if(!d[k])continue;const p=P(G_(d[k],d)),q=d.kind==='marker'?off(d,x,y):Math.hypot(p[0]-x,p[1]-y)+(d[k].unit?4:0);if(q<m){m=q;best={d,k}}}return best};
+NAV.units=()=>own?[{id:'own',g:own.g}]:[];
 NAV.drawn=0;
 for(const b of BAR.children)b.onclick=()=>{if(b.dataset.t==='lock')follow?free():home();else take(b.dataset.t);b.blur()};
 BAR.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{if(e.key!=='Escape'||!tool||shut||e.target.matches&&e.target.matches('input,select'))return;if(pen){pen=null;ink++}else take(tool)});
-const drawing={down(){if(tool==='erase'){wipe=true;rub()}else if(tool==='marker'){let n=1;while(items.some(d=>d.n===n))n++;items.push({kind:tool,a:here(),n});NAV.drawn++;ink++}else if(pen){pen.b=here();pen.last=true}else{const g=here();pen={kind:tool,a:g,b:g,x:mouse[0],y:mouse[1]}}},
- move(){if(wipe)rub();if(pen){pen.b=here();ink++}const d=tool==='erase'?find():null;if(d!==aim){aim=d;ink++}},
- up(){wipe=false;if(pen){pen.b=here();if(pen.last||Math.hypot(mouse[0]-pen.x,mouse[1]-pen.y)>5)finish()}}};
+const drawing={down(){if(tool==='erase'){const d=find();if(d){erase(d);done()}}else if(tool==='marker'){let n=1;while(items.some(d=>d.n===n))n++;items.push({kind:tool,a:here(),n});NAV.drawn++;done()}else if(pen){pen.b=rim(pen);pen.last=true}else{pen={kind:tool,a:here(),x:mouse[0],y:mouse[1]};pen.b=rim(pen);ink++}},
+ move(){if(tool==='erase'){const d=find();if(d!==aim){aim=d;ink++}return}lock();if(pen){pen.b=rim(pen);ink++}},
+ up(){if(!pen)return;pen.b=rim(pen);if(pen.last||Math.hypot(mouse[0]-pen.x,mouse[1]-pen.y)>5){if(!finish())pen.last=false}},
+ // a point of a finished drawing in the hand. Both ends on the same place would be no drawing: then it stays as it was
+ pull({d,k}){const old=d[k];d[k]=k==='b'?rim(d):here();if(d.b&&!long(d))d[k]=old;ink++}};
+const knob=(p,d,k)=>{const on=grab&&grab.d===d&&grab.k===k,lk=d[k].unit;c.fillStyle=on?LOOKS.chosen:'#071521';c.strokeStyle=on?LOOKS.chosen:lk?'#b4e6f5':'#dfeaf0';c.lineWidth=1.4;c.beginPath();c.arc(...p,on?4.2:3.1,0,7);c.fill();c.stroke()};
 const label=(t,x,y,col)=>{c.lineWidth=3;c.strokeStyle='rgba(4,14,24,.8)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
-const drawings=()=>{for(const d of pen?[...items,pen]:items){const a=P(d.a),b=d.b&&P(d.b),col=d===aim?'#f08a7c':'#dfeaf0',R=b?Math.hypot(b[0]-a[0],b[1]-a[1]):0;
+const drawings=()=>{for(const d of pen?[...items,pen]:items){const A=G_(d.a,d),Z=d.b&&G_(d.b,d),a=P(A),b=Z&&P(Z),col=d===aim?'#f08a7c':'#dfeaf0',R=b?Math.hypot(b[0]-a[0],b[1]-a[1]):0;
   if(d.kind==='ruler'?Math.max(a[0],b[0])<-160||Math.min(a[0],b[0])>W+160||Math.max(a[1],b[1])<-20||Math.min(a[1],b[1])>H+20:a[0]+R<-60||a[0]-R>W+60||a[1]+R<-20||a[1]-R>H+30)continue;
-  c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
-  if(d.kind==='marker'){const x=a[0],y=a[1];c.moveTo(x,y);c.bezierCurveTo(x-1,y-4,x-6,y-7,x-6,y-11.5);c.arc(x,y-11.5,6,Math.PI,0);c.bezierCurveTo(x+6,y-7,x+1,y-4,x,y);c.fillStyle='rgba(6,19,31,.75)';c.fill();c.stroke();c.fillStyle=col;c.beginPath();c.arc(x,y-11.5,1.7,0,7);c.fill();label('M'+d.n,x+10,y-8,col);continue}
-  if(d.kind==='circle'){c.arc(...a,R,0,7);c.moveTo(a[0]-3.5,a[1]);c.lineTo(a[0]+3.5,a[1]);c.moveTo(a[0],a[1]-3.5);c.lineTo(a[0],a[1]+3.5);c.stroke();c.textAlign='center';const top=a[1]-R-6;label('R '+G.inverse(d.a,d.b).nm.toFixed(2)+' nmi',a[0],top>12?top:a[1]+R+14,col);c.textAlign='left';continue}
+  const at=grab&&grab.d===d;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
+  if(d.kind==='marker'){const x=a[0],y=a[1];c.moveTo(x,y);c.bezierCurveTo(x-1,y-4,x-6,y-7,x-6,y-11.5);c.arc(x,y-11.5,6,Math.PI,0);c.bezierCurveTo(x+6,y-7,x+1,y-4,x,y);c.fillStyle='rgba(6,19,31,.75)';c.fill();if(at)c.strokeStyle=LOOKS.chosen;c.stroke();c.fillStyle=col;c.beginPath();c.arc(x,y-11.5,1.7,0,7);c.fill();label('M'+d.n,x+10,y-8,col);continue}
+  if(d.kind==='circle'){c.arc(...a,R,0,7);c.moveTo(a[0]-3.5,a[1]);c.lineTo(a[0]+3.5,a[1]);c.moveTo(a[0],a[1]-3.5);c.lineTo(a[0],a[1]+3.5);c.stroke();c.textAlign='center';const top=a[1]-R-6;label('R '+G.inverse(A,Z).nm.toFixed(2)+' nmi',a[0],top>12?top:a[1]+R+14,col);c.textAlign='left';if(R>7){knob(a,d,'a');knob(b,d,'b')}continue}
   if(R<1)continue;const u=(b[0]-a[0])/R*5,v=(b[1]-a[1])/R*5;c.moveTo(...a);c.lineTo(...b);for(const p of[a,b]){c.moveTo(p[0]-v,p[1]+u);c.lineTo(p[0]+v,p[1]-u)}c.stroke();
-  const t=brgd(d.a,d.b),w=c.measureText(t).width,x=b[0]+(u<0?-w-9:9);label(t,Math.max(4,Math.min(W-w-4,x)),b[1]+(v<0?-6:14),col)}c.lineWidth=1};
+  if(R>7){knob(a,d,'a');knob(b,d,'b')}const t=brgd(A,Z),w=c.measureText(t).width,x=b[0]+(u<0?-w-9:9);label(t,Math.max(4,Math.min(W-w-4,x)),b[1]+(d.b.unit?30:v<0?-6:14),col)}c.lineWidth=1}; // at a ship: below her name
 Object.defineProperties(NAV,{marks:{get:()=>wps.length},chosen:{get:()=>sel>=0?sel:mine?-2:-1},list:{get:()=>MENU.isConnected}});
 const seg=(a,b,col,dash)=>{c.strokeStyle=col;c.setLineDash(dash||[]);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([])};
 NAV.load=(g,t)=>{NAV.grid=g;NAV.tid=t;build()};
 // SMOOTH MOVEMENT. The scale glides to its goal, the chart follows the hand and rolls out after it, and a middle click brings it back in one soft move.
-const glide=dt=>{const pull=down&&down.moved&&down.i<0;if(ppm!==goal){const a=!follow&&(pull?mouse:anchor),m=a&&unloc(...a),f=Math.log(goal/ppm);ppm=Math.abs(f)<4e-4?goal:ppm*Math.exp(f*(1-Math.exp(-dt*13)));if(m){pan.e=m.e-(a[0]-W/2)/ppm;pan.n=m.n+(a[1]-H/2)/ppm}}
+const glide=dt=>{const pull=down&&down.moved&&down.i<0&&!down.h;if(ppm!==goal){const a=!follow&&(pull?mouse:anchor),m=a&&unloc(...a),f=Math.log(goal/ppm);ppm=Math.abs(f)<4e-4?goal:ppm*Math.exp(f*(1-Math.exp(-dt*13)));if(m){pan.e=m.e-(a[0]-W/2)/ppm;pan.n=m.n+(a[1]-H/2)/ppm}}
  if(follow){const q=Math.hypot(gap.e,gap.n)*ppm<.04?0:Math.exp(-dt*9);gap.e*=q;gap.n*=q;pan.e=own.m.e+gap.e;pan.n=own.m.n+gap.n;return}
  if(pull){const e=down.at.e-(mouse[0]-W/2)/ppm,n=down.at.n+(mouse[1]-H/2)/ppm,q=1-Math.exp(-dt*28);if(dt>0){vel.e+=((e-pan.e)/dt-vel.e)*q;vel.n+=((n-pan.n)/dt-vel.n)*q}pan.e=e;pan.n=n;return}
  if(vel.e||vel.n){pan.e+=vel.e*dt;pan.n+=vel.n*dt;const q=Math.exp(-dt*5.5);vel.e*=q;vel.n*=q;if(Math.hypot(vel.e,vel.n)*ppm<3)vel.e=vel.n=0}};
@@ -150,7 +165,7 @@ const sight=(v,o,aboard)=>{const p=aboard?o:loc(v.e,v.n),far=Math.hypot(p[0]-o[0
  c.fillStyle=g;c.beginPath();c.moveTo(...p);c.arc(...p,R,a-half,a+half);c.closePath();c.fill();c.strokeStyle=e;c.beginPath();for(const q of[a-half,a+half]){c.moveTo(...p);c.lineTo(p[0]+Math.cos(q)*R,p[1]+Math.sin(q)*R)}c.stroke();
  const seen=aboard?0:soft(12,22,far);if(seen){c.globalAlpha=seen;c.fillStyle='#071521';c.strokeStyle='#b4e6f5';c.lineWidth=1.4;c.beginPath();c.arc(...p,3.6,0,7);c.fill();c.stroke();c.lineWidth=1;c.globalAlpha=1}};
 // own ship: the surface sign of the naval tactical display system, a circle, with a cross through it. Upright; the short line shows the heading
-const symbol=(o,hdg)=>{const r=NAV.open?8.5:7,a=hdg*D,q=r+4.5,l=5.5;c.strokeStyle=LOOKS.own;c.lineWidth=1.9;c.beginPath();c.arc(...o,r,0,7);c.moveTo(...o);c.lineTo(o[0]+Math.sin(a)*(r+8),o[1]-Math.cos(a)*(r+8));c.stroke();
+const symbol=(o,hdg)=>{if(held==='own'){c.fillStyle='rgba(180,230,245,.22)';c.beginPath();c.arc(...o,15,0,7);c.fill()}const r=NAV.open?8.5:7,a=hdg*D,q=r+4.5,l=5.5;c.strokeStyle=LOOKS.own;c.lineWidth=1.9;c.beginPath();c.arc(...o,r,0,7);c.moveTo(...o);c.lineTo(o[0]+Math.sin(a)*(r+8),o[1]-Math.cos(a)*(r+8));c.stroke();
  c.lineWidth=1.2;c.beginPath();c.moveTo(o[0]-r,o[1]);c.lineTo(o[0]+r,o[1]);c.moveTo(o[0],o[1]-r);c.lineTo(o[0],o[1]+r);c.stroke();
  if(lit>0){c.globalAlpha=lit;c.lineWidth=1.5;c.strokeStyle='#eef8fc';c.beginPath();for(const[x,y]of[[1,1],[-1,1],[-1,-1],[1,-1]]){c.moveTo(o[0]+x*q,o[1]+y*(q-l));c.lineTo(o[0]+x*q,o[1]+y*q);c.lineTo(o[0]+x*(q-l),o[1]+y*q)}c.stroke();c.globalAlpha=1}
  c.lineWidth=1;c.font=LOOKS.sign;c.fillStyle=LOOKS.own;c.fillText('PES (FFG)',o[0]+q+4,o[1]-2);c.font=LOOKS.small};
@@ -186,12 +201,12 @@ const inform=s=>{const q=keel(NAV.grid,NAV.tid,own.g,root.VESSEL.navDraft),cur=m
 // s: x, north (m from the start), hdg, cog, sog, kn, cam {x, north, brg, pitch, fov, aspect}. Called for every picture; draws only when something in it has moved
 const CTL=document.getElementById('ctl');
 NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=G.toLocal(own.g.lat,own.g.lon);if(s.cam){s.cam.e=own.m.e+s.cam.x-s.x;s.cam.n=own.m.n+s.cam.north-s.north}
- if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=null;wipe=false;ink++;close();el.classList.remove('moving')} 
+ if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=held=null;ink++;close();el.classList.remove('moving')} 
  // a waypoint under the hand
  if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(down.i===leg)fresh()}
  pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&!wps.length)close();
  const now=performance.now();if(wps.length&&(rev!==seen||UI.zulu!==told.z||now-told.t>400)){seen=rev;told={t:now,z:UI.zulu};eta=arrivals()}
- press('lock',follow);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);over();lit=mine?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
+ press('lock',follow);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);over();lit=mine||held==='own'?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
  // foot: lowest free line at the left, above the panel of the ship on the large chart
  if(!NAV.open||UI.hidden)foot=H;else if(foot===H||now-wrote>95)foot=CTL.offsetTop;
  if(NAV.open&&!UI.hidden&&now-wrote>95){wrote=now;inform(s)}

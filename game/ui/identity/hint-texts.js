@@ -19,8 +19,6 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   ['#clock',()=>({beside:$('pace'),get:()=>({title:UI.zulu?'Click for local time':'Click for Zulu time'})})],
   ['#tele button',engine],['[data-k]',rudder],
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
-  ['#fc [data-go=ship]',still('To the ship','Moves the free camera beside your ship.')],['#fc [data-go=sa]',still('To San Andrés','Moves the free camera to the island. The ship stays where she is.')],['#fc [data-go=pr]',still('To Providencia','Moves the free camera to the island. The ship stays where she is.')],
-  ['#fcinfo',still('Free camera','Speed of the camera, its height and its place.',{hint:'Wheel or + and − change the speed'})],
   // developer menu
   ['#dev label:has(#date)',still('Date','Moves the Sun, the Moon and the stars, and the season.')],['#dev label:has(#time)',()=>({get:()=>({title:'Local time',text:'Sets the time of day.',info:[['Now',UI.hhmm()]],hint:'Drag to change'})})],
   ['#dev label:has(#area)',list('Sea area','Weather, light and mist of this area. The map stays the same.')],

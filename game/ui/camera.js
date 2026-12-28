@@ -5,7 +5,14 @@ window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the
  const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),T=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3();
  const close=x=>{const t=clamp((130-x)/80,0,1);return t*t*(3-2*t)},low=()=>-.35-.95*close(range);
 
- const api={get ty(){return ty},target:T,view:'external',get range(){return r},
+ // THE LENS of the ship camera and the free camera: Shift and wheel. Height of the picture in degrees, from a long lens to a wide one; it stays when the camera changes.
+ // The walk on the bridge has its own eyes (walkcam.js). The cone on the chart follows by itself, because it reads the camera.
+ const FOV=55,TIGHT=15,WIDE=80,push=v=>{const y=(v.deltaY||v.deltaX)*(v.deltaMode===1?33:v.deltaMode===2?400:1);return clamp(y,-170,170)}; // with Shift, Windows reports the wheel sideways
+ let want=FOV;const lens={get want(){return want},turn:1,
+  wheel(v){want=clamp(want*Math.exp(push(v)*.0008),TIGHT,WIDE);if(Math.abs(want/FOV-1)<.03)want=FOV}, // catches gently at the usual view
+  step(cam,dt){lens.turn=Math.tan(cam.fov*Math.PI/360)/Math.tan(FOV*Math.PI/360);if(cam.fov===want)return;const f=cam.fov+(want-cam.fov)*(1-Math.exp(-dt*11));cam.fov=Math.abs(f-want)<.01?want:f;cam.updateProjectionMatrix()}};
+
+ const api={lens,get ty(){return ty},target:T,view:'external',get range(){return r},
   ship(o){root=o},
   orbit(dx,dy){const s=1-.45*close(range);az-=dx*.005*s;el=clamp(el+dy*.004*s,low(),1.4)},
   zoom(k){range=clamp(range*k,NEAR,FAR);el=Math.max(el,low())},
@@ -27,5 +34,5 @@ window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the
     const o=v.pointerType==='touch'&&[...pts.values()].find(q=>q!==p),n=[v.clientX,v.clientY];
     if(o){const d=q=>Math.hypot(q[0]-o[0],q[1]-o[1]);api.zoom(d(p)/(d(n)||1))}else api.orbit(n[0]-p[0],n[1]-p[1]);p[0]=n[0];p[1]=n[1]};
    // a notch of the wheel is about 15%; a touchpad sends many small steps
-   cv.addEventListener('wheel',v=>{const y=v.deltaY*(v.deltaMode===1?33:v.deltaMode===2?400:1);api.zoom(Math.exp(clamp(y*.0015,-.25,.25)))},{passive:true})}};
+   cv.addEventListener('wheel',v=>{if(v.shiftKey){lens.wheel(v);return}const y=v.deltaY*(v.deltaMode===1?33:v.deltaMode===2?400:1);api.zoom(Math.exp(clamp(y*.0015,-.25,.25)))},{passive:true})}};
  return api})();

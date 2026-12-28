@@ -22,6 +22,9 @@
   drag:[C,C,'grab',c=>{chevrons(c,12,3,INK,ALL);dot(c,C,C,1.5,ACC)}],
   hold:[C,C,'grabbing',c=>{chevrons(c,9.5,3,HIGH,ALL);dot(c,C,C,2.2,ACC)}],
   exact:[C,C,'crosshair',c=>{for(const a of ALL)line(c,INK,1.2,c=>c.arc(C,C,7.5,a+.32,a+Q-.32));dot(c,C,C,1.2,ACC)}],
+  // one drawing on the chart: the measuring cross, and beside it the sign of the tool that is ready
+  ...Object.fromEntries(Object.entries({ruler:c=>{line(c,HIGH,1.3,path(22,29,29,22));line(c,HIGH,1.3,path(20.6,27.6,23.4,30.4));line(c,HIGH,1.3,path(27.6,20.6,30.4,23.4))},marker:c=>{line(c,HIGH,1.3,c=>{c.moveTo(25.5,30.5);c.lineTo(22.7,26);c.arc(25.5,24.2,3.3,Math.PI*.82,Math.PI*.18);c.closePath()})},circle:c=>{line(c,HIGH,1.3,c=>c.arc(25.7,25.7,4.3,0,7));dot(c,25.7,25.7,.9,HIGH)},
+   erase:c=>{line(c,'#f08a7c',1.4,path(22.5,22.5,29,29));line(c,'#f08a7c',1.4,path(29,22.5,22.5,29))}}).map(([k,f])=>[k,[C,C,'crosshair',c=>{for(const a of ALL)line(c,INK,1.2,path(C+Math.cos(a)*3.4,C+Math.sin(a)*3.4,C+Math.cos(a)*8.6,C+Math.sin(a)*8.6));dot(c,C,C,1.1,ACC);f(c)}]])),
   text:[C,C,'text',c=>{line(c,INK,1.3,path(C,8,C,24));line(c,INK,1.3,path(C-3.2,6.6,C,8,C+3.2,6.6));line(c,INK,1.3,path(C-3.2,25.4,C,24,C+3.2,25.4));line(c,ACC,1.3,path(C-2.2,C,C+2.2,C))}],
   ew:[C,C,'ew-resize',resize(0)],ns:[C,C,'ns-resize',resize(Q)],nwse:[C,C,'nwse-resize',resize(Q/2)],nesw:[C,C,'nesw-resize',resize(-Q/2)],
   off:[3,3,'not-allowed',c=>{line(c,'#7d8f9b',1.3,path(15.2,19.6,21.2,19.6));dart(c,'#17222b','#8798a4')}]};

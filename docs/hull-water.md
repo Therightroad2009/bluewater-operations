@@ -25,3 +25,8 @@ In sea state 4 to 6 the plating below is still bared in wave troughs and when th
 ## Paint below the waterline (0.21.0)
 
 Alcon's wish: red anti-fouling paint below the waterline, parted from the grey hull by a thin black stripe. The stripe reaches from 0.10 m above to 0.28 m below the design waterline (`WL_`, `BT_` in shipmat.js), everything below is red. Signs of use, all calculated at any distance: lanes of the roller, long streaks along the flow, older and darker coats, chalky places, slime under the waterline, scratches down to the primer, prints of the docking blocks on the flat bottom. EST: shade, width of the stripe and all wear; no photograph of this ship in dock is known.
+
+## Water climbing the hull (0.22.0)
+
+Alcon found the wetness too strong and too early. Reasons: a throw of the bow wetted the plating at once up to its greatest height, about a second before the water was there; the edge of the wetness lay up to 0.5 m above the sea; and wet paint mirrored the sky too much.
+Now each height is wetted when the thrown water reaches it (time from its own start speed, `climb` in `wetship.js`), the edge lies at or below the sea level at the hull, wetness grows over about a quarter to half a second, and wet hull paint darkens and shines less. EST: strengths by eye.

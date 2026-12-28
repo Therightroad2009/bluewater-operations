@@ -17,15 +17,15 @@ html,body{background:#061019;color:var(--ink)}
 
 /* text levels */
 /* the boxes themselves keep the technical font, because the empty space between two parts is a letter too */
-.keep,#music,#fckeys,.grp>span,#data b,#msg{font-family:var(--interface)}
+.keep,#music,.grp>span,#data b,#msg{font-family:var(--interface)}
 button{font-weight:500}
 .grp>span{font-weight:600;letter-spacing:.07em;color:var(--ink-2)}
 .grp.id b{font-weight:600}
-#dev>b,#fc b,legend{font-weight:600;color:var(--accent)}:is(#dev>b,#fc b,legend) .keep{font-size:10.5px;letter-spacing:.03em}
+#dev>b,legend{font-weight:600;color:var(--accent)}:is(#dev>b,legend) .keep{font-size:10.5px;letter-spacing:.03em}
 label,summary{color:var(--ink)}
 #data b{font-weight:500;color:var(--ink-2);letter-spacing:.02em}
 #data,#mi{color:var(--ink)}
-#clock b{font-weight:600}#clock small,#fckeys{color:var(--ink-2)}#fckeys{opacity:1}
+#clock b{font-weight:600}#clock small{color:var(--ink-2)}
 #dbg,#report,output{color:var(--ink-2)}
 select,input,output,pre{font-family:var(--technical)}
 
@@ -67,7 +67,7 @@ input[type=range]{cursor:var(--cursor-ew,ew-resize)}
 #rose{cursor:var(--cursor-exact,crosshair)}
 body>canvas:active{cursor:var(--cursor-hold,grabbing)}
 #map canvas{cursor:var(--cursor-drag,grab)}
-#map[data-tool] canvas{cursor:var(--cursor-exact,crosshair)}
+#map[data-tool=ruler] canvas{cursor:var(--cursor-ruler,crosshair)}#map[data-tool=marker] canvas{cursor:var(--cursor-marker,crosshair)}#map[data-tool=circle] canvas{cursor:var(--cursor-circle,crosshair)}#map[data-tool=erase] canvas{cursor:var(--cursor-erase,crosshair)}
 #map[data-over=wpt] canvas{cursor:var(--cursor-select,pointer)}
 #map.moving canvas{cursor:var(--cursor-hold,grabbing)}
 button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:var(--cursor-off,not-allowed)}

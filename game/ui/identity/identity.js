@@ -8,6 +8,6 @@ LOOKS.keep=root=>{const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT
 // a list that the page draws itself is only as wide as its chosen line; it gets the width of the longest one, as before
 const own=CSS.supports('appearance','base-select'),wide=s=>{const n=Math.max(...[...s.options].map(q=>q.text.length));s.style.width=Math.ceil(n*.5498*13)+34+'px'};
 LOOKS.fit=()=>{if(own)for(const s of document.querySelectorAll('select')){wide(s);new MutationObserver(()=>wide(s)).observe(s,{childList:true,subtree:true,characterData:true})}
- for(const e of document.querySelectorAll('#ctl button,.grp.id b,#dev>b,#dev>button,#dev label:not(.level),#dev legend,#dev summary,#mixer button,#fc b,#fc button'))LOOKS.keep(e)};
+ for(const e of document.querySelectorAll('#ctl button,.grp.id b,#dev>b,#dev>button,#dev label:not(.level),#dev legend,#dev summary,#mixer button'))LOOKS.keep(e)};
 // everything that reacts to the mouse; the cursor, the hover boxes and the sounds use the same list
 LOOKS.usable='button,select,option,summary,#clock,input,label:has(input[type=checkbox])';

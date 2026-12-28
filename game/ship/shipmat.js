@@ -165,7 +165,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
     vec4 P=texture2D(s_paint,d*1.25),P2=texture2D(s_paint,d.yx*.137+.31);float big=texture2D(ntex,d*.021+hp.z*.013).r;
     // height above the real sea surface beside the ship (a plane laid through the waves there), not above average sea level
     float hy=hw.y-s_wl.x-dot(hw.xz-s_wp,s_wl.yz);bool sunk=s_ud>0.&&w_wet()>0.; /* what is seen from below through the water lies in the water, also where the bow wave stands higher than the plane; what is seen above the waterline of the picture does not, also in the trough behind the stern */
-    float wave=.22*sin(hp.x*.35+ut*1.1)+.1*sin(hp.x*.9-ut*1.7),wl=hy-wave+(P2.a-.5)*.35;wetl=1.-smoothstep(.05,.55,wl);
+    float wave=.22*sin(hp.x*.35+ut*1.1)+.1*sin(hp.x*.9-ut*1.7),wl=hy-wave+(P2.a-.5)*.35;wetl=1.-smoothstep(${hull||black||decal?'-.05,.16,hy-wave*.25':'.05,.55,wl'});
     slopeN=vec3((P.rg*2.-1.)*.075,1.);float rough=vPk.x,met=vPk.y;vec3 c=diffuseColor.rgb*vPk.z*2.;
     rough+=(P.b-.5)*.16+(P2.b-.5)*.2;
 ${hull||black||decal?`    // water on the side, from hullfilm.js: x runs, y damp, z white. Only for faces that look outward
@@ -239,7 +239,7 @@ ${hull||black||decal?`    // WATER RUNNING DOWN THE SIDE. The calculation has ce
       n1=wn_(vec2(x_*6.5,(hp.y+s_dt*1.05)*1.25)),n2=wn_(vec2(x_*17.,(hp.y+s_dt*1.5)*3.1)),fi=mix(.5,n1*.62+n2*.38,smoothstep(.25,.05,px_)),h_=HF.r*hfk;
       hf_=smoothstep(.10,.62,h_*(.35+1.3*fi));
       if(px_<.12){vec2 e=vec2(1./1024.,1./192.);vec2 sl_=vec2(textureLod(s_hf,hu_+vec2(e.x,0.),0.).r-HF.r,textureLod(s_hf,hu_+vec2(0.,e.y),0.).r-HF.r);slopeN.xy-=clamp(sl_*vec2(.55,.3)+vec2(0.,(n2-.5)*.10)*h_,-.22,.22)*hf_*smoothstep(.12,.04,px_);}
-      float f_=HF.b*hfk;wFoam=smoothstep(.34,.92,f_*(.45+1.1*fi)+f_*.15)*.74;}
+      float f_=HF.b*hfk;wFoam=smoothstep(.34,.92,f_*(.45+1.1*fi)+f_*.15)*.56;}
 `:''}${pane?'':`    // WET SURFACES. Dampness darkens and closes the coat; water that still stands or runs lies on it as a thin, uneven film: pools on decks, threads on upright plating
     float Wd=sunk?0.:1.,Wf=0.;if(!sunk){vec2 wd=wetAt(hp,normalize(hn),ao);float up_=smoothstep(.45,.8,hn.y),fw_=length(fwidth(hp));Wd=wd.y;
      if(Wd>.004){float hx=abs(hn.z)>abs(hn.x)?hp.x:hp.z,ru_=wn_(vec2(hx*.9+wn_(vec2(hx*.6,hp.y*.5))*1.2,hp.y*.28))*.55+wn_(vec2(hx*3.1,hp.y*.8+3.))*.37+(P2.a-.5)*.12,po_=lineN(d*.09+.7)*.55+P2.a*.35+(1.-ao)*.25;
@@ -257,7 +257,7 @@ ${lid?`    Wf*=1.-.85*smoothstep(.45,.8,hn.y); // hatches, lids and gun housings
     float aF_=0.;if(!sunk&&abs(hp.x-44.14)<1.15&&abs(hp.y-4.09)<.7&&abs(hp.z)<2.79-.309*(hp.x-44.13)+.702*(hp.y-4.12)-.07){float q=hp.z>0.?s_an.y:s_an.x,f=hp.z>0.?s_an.w:s_an.z;if(f>.01){vec2 a=vec2(hp.x+hp.z*.7,hp.y+s_dt*1.3);float n=wn_(a*vec2(5.,3.4))*.6+wn_(a*vec2(15.,8.))*.4;Wd=max(Wd,smoothstep(0.,.25,f));Wf=max(Wf,q*smoothstep(.2,.6,n+.3*q));aF_=smoothstep(1.02-.85*f,1.3-.7*f,n+.22)*.9;}}
 ${deck||mark?`    c*=1.-(sunk?.3:.34*Wd+.10*Wf);rough=mix(rough,min(rough,.42),Wd*.85);rough=mix(rough,.085,Wf*.92);filmK=Wf*smoothstep(.45,.8,hn.y);slopeN.xy*=1.-.88*Wf;met*=1.-Wf;
 `:glass?`    rough=mix(rough,.16,Wd*.5);
-`:`    c*=1.-(sunk?.15:.10*Wd+.05*Wf);rough=mix(rough,min(rough,.26),Wd*.75);rough=mix(rough,.08,Wf*.8);slopeN.xy*=1.-.45*Wf;
+`:`    c*=1.-(sunk?.15:${hull||black||decal?'.065*Wd+.03*Wf':'.10*Wd+.05*Wf'});${hull||black||decal?'rough=mix(rough,min(rough,.34),Wd*.6);rough=mix(rough,.13,Wf*.68);':'rough=mix(rough,min(rough,.26),Wd*.75);rough=mix(rough,.08,Wf*.8);'}slopeN.xy*=1.-.45*Wf;
 `}`}
 ${hull||black||decal?`    c*=1.-.2*wetl*(sunk?0.:1.);if(!sunk)rough=mix(rough,.1,wetl*.55);wFoam=max(wFoam,aF_);c=mix(c,vec3(.86,.9,.91),wFoam*.94);rough=mix(rough,.55,wFoam);
 `:!glass&&!pane?`    c=mix(c,vec3(.86,.9,.91),aF_*.94);rough=mix(rough,.55,aF_);
