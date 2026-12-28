@@ -2,7 +2,7 @@
 // Rows of the list: [which element, function(element, x, y) that gives {id, get, at, row, delay}]. get() is asked again while the box is open, so values stay true.
 // The texts only repeat what the game itself does. A number that is an estimate or comes from a coarse map says so.
 window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kts',nm=v=>v.toFixed(v<10?2:1)+' nmi';
- const two=v=>String(v).padStart(2,'0'),state=()=>ENV.stateOf(o.waves()),still=(title,text,more)=>()=>({get:()=>({title,text,...more})});
+ const state=()=>ENV.stateOf(o.waves()),still=(title,text,more)=>()=>({get:()=>({title,text,...more})});
  const wind=()=>[['Wind','from '+d3(E.wind.now)+'T, '+E.wind.kn.toFixed(0)+' kts']],sea=()=>[['Sea state',state()+' '+ENV.SEA[state()][0].toLowerCase()],['Wave height',o.waves().toFixed(1)+' m']],air=()=>[['Cloud',Math.round(E.out.cover*8)+'/8'],['Visibility',(E.visNow||E.cur.vis).toFixed(0)+' km']];
  // read-outs on the left, by their label
  const DATA={
@@ -19,35 +19,25 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   WIND:['True wind','Direction the wind comes from, and its speed.',()=>({info:[['Mean wind',E.wind.mean.toFixed(0)+' kts'],['Set by',E.windAuto?'the conditions':'hand']]})],
   SEA:['Sea state','State from 0 to 9, height of the larger waves and where they come from.',()=>({info:sea()})],
   WX:['Weather','Conditions now and the share of the sky under cloud, in eighths.',()=>({info:air()})]};
- const CHART={POS:DATA.POS,HDG:DATA.HDG,COG:['Course over the ground','Direction the ship really moves, with wind and current.'],ORD:DATA['CRS ORD'],STW:DATA.SPD,SOG:['Speed over the ground','Includes wind, current and drift.'],KEEL:DATA.KEEL,CUR:['Mouse on the chart','Position under the mouse, with bearing and distance from the ship.']};
  const row=(id,D)=>[D&&{id,get:()=>({title:D[0],text:D[1],...(D[2]?D[2]():{})})}][0];
  // the read-out is written anew ten times a second, so the line is found by its height and not by its element
  const dataRow=(e,x,y)=>{let b=null;for(const q of e.querySelectorAll('b')){if(q.getBoundingClientRect().top>y)break;b=q}const n=b&&row('data '+b.textContent,DATA[b.textContent]);return n&&{...n,row:b.getBoundingClientRect()}};
- const chartRow=(e,x,y)=>{const r=e.getBoundingClientRect(),h=parseFloat(getComputedStyle(e).lineHeight),i=Math.floor((y-r.top-11)/h),L=e.textContent.split('\n');let k=i;while(k>0&&L[k]&&L[k][0]===' ')k--;const w=(L[k]||'').split(' ')[0],n=row('chart '+w,CHART[w]);return n&&{...n,row:{top:r.top+11+i*h,height:h}}};
  const ORDER={'Back Full':'Both propellers full astern.','All Stop':'No thrust. The ship loses way by herself.','Ahead 1/3':'Slow ahead, for close waters.','Ahead 2/3':'Moderate speed ahead.','Ahead Standard':'Usual speed at sea.','Ahead Full':'High speed ahead.','Ahead Flank':'All the speed the ship has.'};
  const engine=e=>{const i=[...e.parentNode.children].indexOf(e),q=orders[i];return{id:'order '+i,get:()=>({title:q[0],text:ORDER[q[0]],info:[['Ordered speed',q[1]+' kts'],['Speed now',kn(o.speed())],q[1]>o.limit()+.5&&['Limit in this sea',o.limit().toFixed(0)+' kts',1]],hint:e.classList.contains('on')?'This order is given':'Click to order'})}};
  const rudder=e=>{const k=e.dataset.k,T={a:['Rudder to port','A','Turns the ship to the left. One click orders 5 degrees.','Hold to keep turning the rudder'],x:['Rudder midships','X','Puts the rudder straight.','Click to order'],d:['Rudder to starboard','D','Turns the ship to the right. One click orders 5 degrees.','Hold to keep turning the rudder']}[k];return{id:'rudder '+k,get:()=>({title:T[0],key:T[1],text:T[2],hint:T[3],info:NAV.cmd!==null&&[['Ordered course','given up by this']]||[]})}};
- const time=e=>{const t=e.textContent;return{id:'time '+t,get:()=>({title:'Time '+t,text:t.startsWith('1×')?'The simulation runs at its real speed.':'Everything runs '+parseInt(t)+' times as fast: ship, sea and weather.',hint:UI.paused?e.classList.contains('on')?'Click to go on at this speed':'Click to go on at '+t:e.classList.contains('on')?'Running now':'Click to choose'})}},
-  pause=()=>({get:()=>UI.paused?{title:'Continue',key:'P',text:'The game goes on at '+$('tc').value+'×.'}:{title:'Pause',key:'P',text:'Ship, sea, weather and clock stand still. Camera and chart still work, and orders can be given.'}});
  const level=e=>{const n=e.querySelector('[data-v]'),k=n.dataset.v,T={master:'All sounds of the game together.',engine:'Main engines and exhaust.',ocean:'Waves, wake and water along the hull.',wind:'Wind in the rigging and over the deck.',weather:'Rain on the sea, and thunder.',hull:'Pumps, fans and the ship working in the sea.',other:'Surf on the shore and on reefs.',ui:'Clicks and signals of the interface. The sea and the ship stay as they are.'};
   return{id:'level '+k,get:()=>({title:e.firstChild.textContent,text:T[k],info:[['Level',Math.round(n.value*100)+' %']],hint:'Drag the slider or type a number'})}};
  const list=(title,text,more)=>()=>({get:()=>({title,text,info:more?more():[]})});
  const PLACES={sa:'San Andrés',pr:'Providencia and Santa Catalina',bo:'Cayo Bolívar',al:'Cayos de Alburquerque',ro:'Cayo Roncador'},land=(k,q)=>({title:PLACES[k]||'Island',text:k==='sa'||k==='pr'?'Inhabited island of the archipelago, Colombia.':'Cays of the archipelago, Colombia.',info:[['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]]});
  const ship=()=>({title:'PES frigate',text:'Your ship. Plataforma Estratégica de Superficie, Colombian Navy.',info:[['Length',VESSEL.length.toFixed(0)+' m'],['Beam',VESSEL.beam.toFixed(1)+' m'],['Full load','about '+VESSEL.displacement.toLocaleString('en-US')+' t'],['Heading',d3(o.heading())+'T'],['Speed',kn(o.speed())]]});
- const chart=(e,x,y)=>{const r=e.getBoundingClientRect(),q=NAV.at(x-r.left,y-r.top);if(!NAV.open&&(!q||q.kind!=='wpt'&&(q.kind!=='ship'||q.chosen)))return{id:'small chart',get:()=>({title:'Tactical chart',key:'Tab',text:'Depths, coasts and the ship’s surroundings.',hint:'Tab opens it large. Drag to move, right click sets a waypoint'})};
-  if(!q)return null;const F={
-   wpt:()=>({title:'Waypoint '+(q.i+1),text:q.go?q.loop?'The ship steers this route over and over.':'The ship steers this route.':'The ship does not follow this route now. Enter lets her follow it again.',info:[['Bearing',d3(q.brg)+'T'],['Distance',nm(q.nm)],['ETA',NAV.eta(q.i)]],hint:q.chosen?'Drag to move, right click for more, Delete removes it':'Drag to move, right click for more'}),
-   ship:()=>({...ship(),hint:q.chosen?'Selected':'Click to select'}),land:()=>land(q.key,q),
-   water:()=>({title:'Open water',text:'Depth from a coarse map, not surveyed.',info:[['Depth',q.depth===null?'no data':'≈'+Math.round(q.depth)+' m'],['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]],hint:'Right click: new route. Shift and right click: add to it'})};
-  return{id:'chart '+q.kind+(q.i??q.key??''),at:'mouse',delay:q.kind==='water'?900:q.kind==='wpt'?160:420,get:F[q.kind]}};
  // the picture of the sea: only when the mouse rests, for seven seconds, and only the ship and the islands have a text
- const dial=()=>({title:'Compass',text:'The number is where the camera looks. The small hull shows where the bow points.',info:[['View',d3(compass.view||0)+'T'],['Heading',d3(o.heading())+'T'],NAV.cmd!==null&&['Ordered course',d3(NAV.cmd)+'T']]});
- const picture=(e,x,y)=>{if(NAV.open)return{id:'small picture',side:'left',get:()=>({title:'The sea',key:'Tab',text:'Tab shows it in the large picture again.',hint:'Drag to turn the camera'})};const k=compass.el.getBoundingClientRect();return!NAV.open&&x>k.left&&x<k.right&&y>k.top&&y<k.bottom?{id:'compass',at:'mouse',stay:7000,get:dial}:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&(q.kind==='ship'?ship():land(q.key,q))}})};
+ const picture=(e,x,y)=>{if(NAV.open)return{id:'small picture',side:'left',get:()=>({title:'The sea',key:'Tab',text:'Tab shows it in the large picture again.',hint:'Drag to turn the camera'})};const k=compass.el.getBoundingClientRect();return x>k.left&&x<k.right&&y>k.top&&y<k.bottom?null:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&(q.kind==='ship'?ship():land(q.key,q))}})};
  const none=e=>e.getAttribute('aria-disabled')==='true';
  return[
-  ['#clock',()=>({beside:$('pace'),get:()=>{const z=new Date(UI.ms),t=two(z.getUTCHours())+two(z.getUTCMinutes())+'Z';return{title:UI.zulu?'Zulu time':'Local time',text:UI.zulu?'World time, the same for every ship.':'Time in San Andrés.',info:[UI.zulu?['Local',UI.hhmm()+'L']:['Zulu',t]],hint:UI.zulu?'Click for local time':'Click for Zulu time'}}})],
-  ['#data',dataRow],['#mi',chartRow],
-  ['#tele button',engine],['[data-k]',rudder],['[data-tc]',time],['#pause',pause],
+  // Alcon's wish (2026-12-28): the clock says only what a click does; compass, time compression and chart have no box
+  ['#clock',()=>({beside:$('pace'),get:()=>({title:UI.zulu?'Click for local time':'Click for Zulu time'})})],
+  ['#data',dataRow],
+  ['#tele button',engine],['[data-k]',rudder],
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
   ['#swap',()=>({get:()=>({title:NAV.open?'Back to the sea':'Tactical chart',key:'Tab',text:NAV.open?'Shows the ship in the large picture again.':'Opens the chart in the large picture. The sea moves to the corner.'})})],
   ['#follow',e=>({get:()=>/Stern/.test(e.textContent)?{title:'Camera follows the stern',text:'The camera turns with the ship.',hint:'Click to let it turn freely'}:{title:'Camera turns freely',text:'The camera keeps its direction while the ship turns.',hint:'Click to follow the stern'}})],
@@ -55,8 +45,6 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   ['#freeb',()=>({get:()=>({title:'Free camera',key:'2',text:FREE.on?'You fly the camera yourself.':'Leaves the ship and flies anywhere, also under water.',hint:FREE.on?'Click to go back to the ship':'Click to start'})})],
   ['#fc [data-go=ship]',still('To the ship','Moves the free camera beside your ship.')],['#fc [data-go=sa]',still('To San Andrés','Moves the free camera to the island. The ship stays where she is.')],['#fc [data-go=pr]',still('To Providencia','Moves the free camera to the island. The ship stays where she is.')],
   ['#fcinfo',still('Free camera','Speed of the camera, its height and its place.',{hint:'Wheel or + and − change the speed'})],
-  ['[data-w=loop]',e=>({side:'right',get:()=>({title:'Loop',text:'After the last waypoint the ship goes back to the first one and sails the route again, without end.',hint:none(e)?'Needs two waypoints or more':e.getAttribute('aria-checked')==='true'?'Click to end the loop':'Click to start'})})],
-  ['#map canvas',chart],
   // developer menu
   ['#dev label:has(#date)',still('Date','Moves the Sun, the Moon and the stars, and the season.')],['#dev label:has(#time)',()=>({get:()=>({title:'Local time',text:'Sets the time of day.',info:[['Now',UI.hhmm()]],hint:'Drag to change'})})],
   ['#dev label:has(#area)',list('Sea area','Weather, light and mist of this area. The map stays the same.')],

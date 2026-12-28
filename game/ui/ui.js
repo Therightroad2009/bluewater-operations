@@ -15,7 +15,9 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  const inset=()=>{const w=Math.round(Math.min(420,Math.max(innerWidth*.28,Math.min(340,innerWidth*.3))));return[w,Math.round(w*.66)]};
  function layout(R,cam){const main=NAV.open,[w,h]=main?inset():[innerWidth,innerHeight],cv=R.domElement;cam.aspect=w/h;cam.updateProjectionMatrix();
   cv.style.cssText=main?'position:fixed;top:10px;right:10px;z-index:6;border:1px solid var(--line-strong)':'';R.setSize(w,h);document.body.classList.toggle('mapmain',main); // after the line before, which also clears width and height: on screens with magnified text the picture would be too large
-  const[mw,mh]=inset();$('map').style.cssText=main?'':`inset:10px 10px auto auto;width:${mw}px;height:${mh}px;z-index:6;border:1px solid var(--line-strong)`;NAV.fit()}
+  const[mw,mh]=inset();$('map').style.cssText=main?'':`inset:10px 10px auto auto;width:${mw}px;height:${mh}px;z-index:6;border:1px solid var(--line-strong)`;NAV.fit();under()}
+ // the bar of chart tools: below the small chart, or at the lower edge of the large one, above the panel of the ship
+ const under=()=>{const[w,h]=inset();$('pen').style.cssText=NAV.open?`left:calc(50% - 180px);width:360px;bottom:${Math.round(innerHeight-$('ctl').getBoundingClientRect().top+8)}px`:`right:10px;top:${h+18}px;width:${w+2}px`};
  // TIME. #tc keeps the chosen speed, also in a pause. Choosing a speed ends the pause; the pause ends with the speed there was before.
  const steps=[1,5,10,30];let paused=false;
  const pace=()=>{const v=+$('tc').value;$('pace').classList.toggle('paused',paused);$('pause').classList.toggle('on',paused);$('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Continue':'Pause');
@@ -32,7 +34,7 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
   // Backspace hides and shows everything that lies over the picture
   const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
   addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')){if(!e.repeat)pause(!paused)}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
-  addEventListener('resize',()=>layout(R,cam));layout(R,cam);clock()}
+  addEventListener('resize',()=>layout(R,cam));new ResizeObserver(under).observe($('ctl'));layout(R,cam);clock()}
  return{init,inset,fromLocal,pause,get paused(){return paused},get rate(){return paused?0:+$('tc').value}, // simulated seconds for each real one
   get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},// the time so many ms from now, written like the clock; +1 for the next day
   stamp(d){const z=v=>v+(zulu?0:offset(v)),v=z(ms+d),n=Math.floor(v/864e5)-Math.floor(z(ms)/864e5),t=new Date(v).toISOString();return t.slice(11,13)+t.slice(14,16)+(zulu?'Z':'L')+(n?' +'+n:'')},

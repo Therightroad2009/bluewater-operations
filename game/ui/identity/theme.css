@@ -67,6 +67,7 @@ input[type=range]{cursor:var(--cursor-ew,ew-resize)}
 #rose{cursor:var(--cursor-exact,crosshair)}
 body>canvas:active{cursor:var(--cursor-hold,grabbing)}
 #map canvas{cursor:var(--cursor-drag,grab)}
+#map[data-tool] canvas{cursor:var(--cursor-exact,crosshair)}
 #map[data-over=wpt] canvas{cursor:var(--cursor-select,pointer)}
 #map.moving canvas{cursor:var(--cursor-hold,grabbing)}
 button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:var(--cursor-off,not-allowed)}
@@ -91,6 +92,12 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
 #pause.on i{width:0;height:0;margin-left:2px;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #f3fafd}
 /* in a pause the chosen speed stays marked by its frame only: it is the one the game goes on with */
 #pace.paused [data-tc].on{background:none;color:var(--ink);border-color:var(--line-strong)}#pace.paused .lit::before{background:var(--line-strong)}
+
+/* CHART TOOLS (map.js) */
+#pen button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;font:500 10.5px/1 var(--interface);color:var(--ink-2);background:none;border-color:transparent}
+#pen svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#pen button:hover{color:var(--ink);background:var(--field-high)}#pen button.on{color:#f3fafd;background:var(--chosen);border-color:var(--accent)}#pen button.on svg{stroke:#f3fafd}
+#pen [data-t=lock]{position:relative;margin-left:5px}#pen [data-t=lock]::before{content:"";position:absolute;left:-5px;top:7px;bottom:7px;width:1px;background:var(--line)}
 
 /* a level in a menu (level.js) */
 .level{display:flex;align-items:center;font-family:var(--interface)}.level>span{flex:1;margin-right:16px}.level i{font-style:normal;opacity:.7;margin:0 8px 0 4px}

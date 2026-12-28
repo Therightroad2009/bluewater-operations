@@ -68,7 +68,7 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 
 - Ship sign after Alcon's pictures: cyan circle with a full cross, no dark edge, no filling, a short line for the heading, "PES (FFG)" always beside it. Selected: four corners. The long heading and track lines are gone with it.
 - In the ship camera the ship is always the selected one on the chart. In the free camera a click on the ship in the picture selects her (`pick`), a click elsewhere switches mouse look as before.
-- Right click on the large or small chart: new route to that place. Shift and right click: one more place at its end. The helmsman steers along it by the ordered course (`steer` in `ui/map.js`) and holds the last course at the end. A place counts as reached within 180 m, when the ship has passed it within 450 m, or after four minutes of circling within 500 m.
+- Right click on the large or small chart: new route to that place. Shift and right click: one more place at its end. The helmsman steers along it by the ordered course (`steer` in `ui/map.js`) and at the end orders All Stop and holds the last course (since 0.14.0, before that the engines went on). A place counts as reached within 180 m, when the ship has passed it within 450 m, or after four minutes of circling within 500 m.
 - Rudder or course by hand stops following: broken line. Enter, or a new place, lets the helmsman go on.
 - A click on a square selects it (green), a second click lets it go, Delete removes it.
 - Since 0.10.0 all of this works on the small chart beside the 3D picture too. A left click never changes between the 3D picture and the chart (since 0.10.1): only Tab and its button do. In the ship camera the ship stays selected on the small chart, also beside a selected square.
@@ -89,3 +89,14 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - The main loop has three times: `dt` real, `sdt` simulated, `wdt` real for small things in the world and 0 in a pause.
 - The sounds of the world fade out in a pause and come back after it.
 - The bar of the free camera begins 64 pixels farther right. On screens where Windows enlarges texts the picture was drawn too large; that is corrected (order of two lines in `layout`, ui/ui.js).
+
+## Chart tools, fewer hover boxes, end of the route (0.14.0, 2026-12-28)
+
+- Bar `#pen` with five buttons: Ruler, Marker, Circle, Erase, Ownship. In the 3D view it stands below the small chart and is as wide; with the large chart open it stands in the middle above the panel of the ship (`under` in `ui/ui.js`). Backspace hides it.
+- One tool at a time. The same button, Escape or a right click puts it away; while a tool is out, a right click makes no route and a drag does not move the chart. Wheel and middle click work as always.
+- Ruler and circle: press and pull, or click at both ends. Ruler: true bearing and distance from the first end. Circle: radius. Marker: click; numbers M1, M2 and so on, the lowest free number is used. Erase: click, or hold and wipe; what would go is red. It never touches waypoints.
+- Drawings belong to a place on the sea (latitude, longitude), stand on both charts and are not saved: a new start of the game begins without them.
+- Ownship is lit while the chart is locked on the ship. Dragging the chart lets go; a click locks again. Going back to the 3D view locks as before.
+- The chart is still drawn only when something on it changes (`ink` counts changes of the drawings).
+- Hover boxes: none on compass, time compression, chart, chart tools and waypoint list. The clock only says "Click for Zulu time", or "Click for local time" while it shows Zulu.
+- At the last place of a route (no loop) the engine order goes to All Stop (`NAV.arrived`). The helmsman holds the course over the ground of that moment while she has way on. A place deleted by hand does not touch the engine; an engine order astern or stopped stays as it is.
