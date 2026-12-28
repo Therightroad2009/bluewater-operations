@@ -35,7 +35,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
  // so no two streaks are quite parallel. Drop sizes follow the usual falling-off with diameter. The rain comes in swathes that drift with the wind (gust_).
  const RN=21000,box=[26,20,26],F2=2.7,F3=7.5,rg=new THREE.InstancedBufferGeometry(),seed=new Float32Array(RN*4);for(let i=0;i<seed.length;i++)seed[i]=Math.random();
  rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3));rg.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));rg.setIndex([0,1,2,0,2,3]);rg.instanceCount=0;
- const ru={rain:U.rain,day:U.day,hor:U.hor,deck:U.deck,gloom:U.gloom,keyc:U.keyc,key:U.key,flash:U.flash,pxa:U.pxa,ntex:U.ntex,rip:U.rip,envt:U.envt,off:{value:new THREE.Vector3()},off2:{value:new THREE.Vector3()},off3:{value:new THREE.Vector3()},cyc:{value:new THREE.Vector3()},vel:{value:new THREE.Vector3(0,-9,0)},wnd:{value:new THREE.Vector3()}},fall=[0,0,0],eye=new THREE.Vector3(1e9,0,0),ev=new THREE.Vector3();
+ const ru={w_line:U.w_line,rain:U.rain,day:U.day,hor:U.hor,deck:U.deck,gloom:U.gloom,keyc:U.keyc,key:U.key,flash:U.flash,pxa:U.pxa,ntex:U.ntex,rip:U.rip,envt:U.envt,off:{value:new THREE.Vector3()},off2:{value:new THREE.Vector3()},off3:{value:new THREE.Vector3()},cyc:{value:new THREE.Vector3()},vel:{value:new THREE.Vector3(0,-9,0)},wnd:{value:new THREE.Vector3()}},fall=[0,0,0],eye=new THREE.Vector3(1e9,0,0),ev=new THREE.Vector3();
  const HASH='float hs(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}';
  const rainM=new THREE.Mesh(rg,new THREE.ShaderMaterial({uniforms:ru,transparent:true,depthWrite:false,side:THREE.DoubleSide,
   vertexShader:`attribute vec4 seed;uniform vec3 off,off2,off3,vel,key,cyc,wnd;uniform vec2 rip;uniform float pxa,rain;uniform sampler2D ntex;varying float a,v,mu,sd_;varying vec3 vd;${HASH}
@@ -49,7 +49,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
    float in_=L==0?smoothstep(1.6,4.,d):L==1?smoothstep(9.,16.,d):smoothstep(25.,42.,d);
    a=in_*(1.-smoothstep(R_*.62,R_*.99,d))*clamp(real/wd*9.,.42,.9)*(.45+.55*u)*gu*(L==2?1.35:1.)*(1.+1.9*rain);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(a<.008)gl_Position=vec4(2.,2.,2.,1.);}`,
   // water is clear: a drop shows the bright sky from above and behind it, upside down, so it is pale against the sea and hardly seen against the sky
-  fragmentShader:'uniform vec3 hor,keyc,deck;uniform float gloom,flash;uniform sampler2D envt;varying float a,v,mu,sd_;varying vec3 vd;void main(){float m=mu*mu;m*=m;vec3 s=textureLod(envt,vec2(atan(vd.z,vd.x)*.15915494+.5,.62),0.).rgb*.55+mix(hor,deck*1.1,gloom)*.5;gl_FragColor=vec4(s*(1.22+.14*v)+keyc*(.04+.8*m*m)*(1.-.8*gloom)+flash*.4,a*sin(v*3.14159)*(1.-sd_*sd_*.75));}'}));
+  fragmentShader:'uniform vec3 w_line;uniform vec3 hor,keyc,deck;uniform float gloom,flash;uniform sampler2D envt;varying float a,v,mu,sd_;varying vec3 vd;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;float m=mu*mu;m*=m;vec3 s=textureLod(envt,vec2(atan(vd.z,vd.x)*.15915494+.5,.62),0.).rgb*.55+mix(hor,deck*1.1,gloom)*.5;gl_FragColor=vec4(s*(1.22+.14*v)+keyc*(.04+.8*m*m)*(1.-.8*gloom)+flash*.4,a*sin(v*3.14159)*(1.-sd_*sd_*.75));}'}));
  rainM.frustumCulled=false;rainM.renderOrder=4;scene.add(rainM);
  // SPLASHES on the drawn waves near the point the camera looks at: a tiny crown for about a fifth of a second, then the next drop somewhere else.
  // One in sixteen catches the light for a single moment. Further out the sea shader takes over (ocean.js).
@@ -60,7 +60,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
    gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;c=vec4(0.);k=vec2(0.);if(a>1.)return;float big=hs(s*771.),z=(.035+.075*big*big)*(.35+.65*sqrt(a));vec3 w=vec3(p.x,limit(H(p),900.)+z*.45,p.y);float d=distance(w,cameraPosition),q=2.*z/(d*pxa);
    float m=max(q,1.5),fade=(1.-smoothstep(.7,1.,distance(p,cen.xy)/cen.z))*smoothstep(1.5,3.,d);gl_PointSize=m;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);k=vec2(a,m);
    float gl=step(.94,hs(s*313.))*step(a,.3);c=vec4(mix(hor,deck*1.15,gloom)*.95+keyc*.25*(1.-gloom)+gl*(vec3(.35)*mix(hor,deck,gloom)+keyc*2.2*(1.-.85*gloom)),clamp(q/m*1.25,0.,1.)*(1.-a*a)*fade*(.5+.4*gl));}`,
-  fragmentShader:`varying vec4 c;varying vec2 k;void main(){vec2 p=gl_PointCoord*2.-1.;float b=exp(-dot(p,p)*2.6);if(k.y>5.){ // close enough to see the crown
+  fragmentShader:`uniform vec3 w_line;varying vec4 c;varying vec2 k;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;/* no rain in the part of the picture that is under water */vec2 p=gl_PointCoord*2.-1.;float b=exp(-dot(p,p)*2.6);if(k.y>5.){ // close enough to see the crown
     float y=-p.y,r=length(vec2(p.x,(y+.62)*2.6)),ring=exp(-pow((r-.35-.55*k.x)*7.,2.)),col=exp(-p.x*p.x*70.)*smoothstep(-.7,-.5,y)*(1.-smoothstep(.2-.6*k.x,.55-.6*k.x,y)),jet=exp(-pow((abs(p.x)-.3-.4*k.x-.18*(y+.6))*11.,2.))*smoothstep(-.65,-.5,y)*(1.-smoothstep(-.25,.1,y));b=clamp(ring*.75+col*.8+jet*.7,0.,1.);}gl_FragColor=vec4(c.rgb,c.a*b);}`}));
  splash.frustumCulled=false;splash.renderOrder=1;splash.visible=false;scene.add(splash);
  // lightning channel, drawn for a fraction of a second about 6 km away

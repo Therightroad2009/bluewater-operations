@@ -117,6 +117,15 @@ window.UNDER=function(o){const{scene,cam,U,R,height,look}=o,cl=(v,l=0,h=1)=>Math
 
  const pc=new THREE.Vector3(1e9,0,0),vl=new THREE.Vector3(),HT={x:0,z:0,s:48,on:false};const S={wet:0,all:false,any:false,mud:.2,depth:0,manual:null,rt,caus};let side=null,mud=null,bedS=null,orb=new THREE.Vector3(),cur=new THREE.Vector3();const X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),LENS=.5;
  S.LENS=LENS;
+ // PASSING THROUGH THE SURFACE, by the speed of the passage. fast() runs from 0 (0.4 m/s and less) to 1 (25 m/s and more; the free camera starts at 20 m/s, 3 m/s in slow mode).
+ // Slow: weak and gradual, about two seconds. Fast: strong, over in about half a second.
+ // CR: x how much water runs over the glass, y seconds since the passage, z above 0 going down, below 0 coming up, its size how quickly the effect passes; w how torn the waterline is, as part of the picture height. All of it follows from how fast the eye and the water really pass each other.
+ const CR=S.cross=new THREE.Vector4(0,9,1,.02);let dep0=null,vd=0,sideOf=0;S.passed=0;
+ const fast=v=>{const q=cl(Math.log(Math.max(Math.abs(v),.01)/.4)/4.135);return q*q*(3-2*q)};
+ const cross=(dt,dep,c)=>{S.passed=0;if(!(dt>0))return;const v=dep0===null?0:(dep-dep0)/dt;dep0=dep;if(Math.abs(v*dt)>5){sideOf=Math.sign(dep);CR.x=0;vd=0;return} // a jump to another place is not a passage
+  vd+=(v-vd)*(1-Math.exp(-dt/.08));CR.y+=dt;CR.x*=Math.exp(-dt*Math.abs(CR.z)/.42);if(CR.x<.004)CR.x=0;
+  const n=dep>.04?1:dep<-.04?-1:sideOf;if(sideOf&&n!==sideOf){const q=fast(Math.max(Math.abs(vd),Math.abs(v)*.8)),k=.16+1.04*q;CR.x=Math.max(CR.x,k);CR.y=0;CR.z=n*(.42/(.9-.64*q));S.passed=-n*k}sideOf=n;
+  const w=.014+.085*fast(vd)+.025*CR.x;CR.w+=(w-CR.w)*(1-Math.exp(-dt/.12))};
  // e: dt, bed height of the seabed below the camera or null, hs and tp of the waves, rain, curX and curZ m/s, w and h picture size
  S.update=e=>{const c=cam.position;let h0=height(c.x,c.z),hm=height;
   // Close to the waterline the DRAWN sea counts, not the wave itself: away from the ship it consists of flat triangles 5 m wide (ocean.js, moved by 1.7 and 2.3 m in
@@ -124,10 +133,14 @@ window.UNDER=function(o){const{scene,cam,U,R,height,look}=o,cl=(v,l=0,h=1)=>Math
   if(Math.abs(h0-c.y)<2.5){const H_=U.w_hull.value,rx=c.x-H_.x,rz=c.z-H_.y,X_=rx*H_.z+rz*H_.w,Y_=rz*H_.z-rx*H_.w;if(!(X_>-110.5&&X_<64.5&&Math.abs(Y_)<42.5)){const g=new Map(),V=(i,j)=>{const k=i*9+j;let v=g.get(k);if(v===undefined)g.set(k,v=height(c.x+1.7+5*i,c.z+2.3+5*j));return v};
     hm=(x,z)=>{const a=(x-c.x-1.7)/5,b=(z-c.z-2.3)/5,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,p=V(i+1,j),q=V(i,j+1);if(u+v<1){const o=V(i,j);return o+u*(p-o)+v*(q-o)}const o=V(i+1,j+1);return o+(1-u)*(q-o)+(1-v)*(p-o)};h0=hm(c.x,c.z)}}
   const dep=h0-c.y;S.depth=dep;
+  // The water that the ship moves (hullwater.js, wake.js) exists only on the graphics card, so it is not part of dep. Around an eye close to the surface that part fades out:
+  // the sea drawn there and the sea counted here are then the same, and no gap can open between them. x, z of the eye and how much
+  U.eyes.value.set(c.x,c.z,ss(4.6,3.2,Math.abs(dep)));
+  cross(e.dt,dep,c);
   // where the surface cuts the picture: a flat piece of sea half a metre in front of the eye, like the glass of an underwater camera
   const L=U.w_line.value;if(Math.abs(dep)>1.2){L.set(0,0,dep>0?1:-1);S.any=S.all=dep>0}
   else{cam.updateMatrixWorld();const E=cam.matrixWorld,sx=(hm(c.x+.6,c.z)-hm(c.x-.6,c.z))/1.2,sz=(hm(c.x,c.z+.6)-hm(c.x,c.z-.6))/1.2;X.setFromMatrixColumn(E,0);Y.setFromMatrixColumn(E,1);Z.setFromMatrixColumn(E,2).negate();const G=v=>sx*v.x-v.y+sz*v.z,ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect,a=LENS*tx*G(X),b=LENS*ty*G(Y),k=dep+LENS*G(Z);
-   L.set(2*a/e.w,2*b/e.h,k-a-b);const m=Math.abs(a)+Math.abs(b);S.any=k+m>0;S.all=k-m>0;if(S.all)L.set(0,0,1);else if(!S.any)L.set(0,0,-1)}
+   L.set(2*a/e.w,2*b/e.h,k-a-b);const m=Math.abs(a)+Math.abs(b)+(1.1*CR.w+.02)*e.h*Math.hypot(2*a/e.w,2*b/e.h);/* the torn edge reaches a little past the straight line */S.any=k+m>0;S.all=k-m>0;if(S.all)L.set(0,0,1);else if(!S.any)L.set(0,0,-1)}
   const d=Math.max(0,dep),bed=e.bed===null?1000:Math.max(.3,h0*0-e.bed);bedS=bedS===null||Math.abs(bed-bedS)>60?bed:bedS+(bed-bedS)*(1-Math.exp(-e.dt/.8));
   // CLARITY. Clear ocean offshore. Near the coast, waves that still move the water at the seabed lift sediment: orbital speed from linear theory.
   const tp=Math.max(3,e.tp),k0=4*Math.PI*Math.PI/(9.81*tp*tp);let k=k0;for(let i=0;i<6;i++)k=k0/Math.tanh(Math.max(k*bedS,.02));const ub=Math.min(3,Math.PI*e.hs/(tp*Math.sinh(Math.min(20,Math.max(.05,k*bedS)))));S.ub=ub;

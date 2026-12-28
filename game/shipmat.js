@@ -90,7 +90,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
     Mp=${decal?'vec4(1.,0.,0.,0.)':'mix(vec4(vVb.xyz,0.),texture2D(s_map,vAt),step(.5,vVb.w))'};Mp=clamp(Mp,0.,1.);float ao=Mp.r,edge=Mp.g,close=Mp.b,run=Mp.a;vec2 d=vDet;${hull?'if(vVb.w>.5){/* plates lie level and straight up on every face, also on the sloped ones */vec3 n_=abs(hn);d=n_.y>.85*length(hn)?hp.xz:vec2(n_.z>.6*n_.x?hp.x:hp.z,hp.y);}':''}detK=d;
     vec4 P=texture2D(s_paint,d*1.25),P2=texture2D(s_paint,d.yx*.137+.31);float big=texture2D(ntex,d*.021+hp.z*.013).r;
     // height above the real sea surface beside the ship (a plane laid through the waves there), not above average sea level
-    float hy=hw.y-s_wl.x-dot(hw.xz-s_wp,s_wl.yz);bool sunk=s_ud>0.&&(hy<0.||w_wet()>0.); /* what is seen from below through the water lies in the water, also where the bow wave stands higher than the plane */
+    float hy=hw.y-s_wl.x-dot(hw.xz-s_wp,s_wl.yz);bool sunk=s_ud>0.&&w_wet()>0.; /* what is seen from below through the water lies in the water, also where the bow wave stands higher than the plane; what is seen above the waterline of the picture does not, also in the trough behind the stern */
     float wave=.22*sin(hp.x*.35+ut*1.1)+.1*sin(hp.x*.9-ut*1.7),wl=hy-wave+(P2.a-.5)*.35;wetl=1.-smoothstep(.05,.55,wl);
     slopeN=vec3((P.rg*2.-1.)*.075,1.);float rough=vPk.x,met=vPk.y;vec3 c=diffuseColor.rgb*vPk.z*2.;
     rough+=(P.b-.5)*.16+(P2.b-.5)*.2;

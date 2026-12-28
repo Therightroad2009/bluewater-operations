@@ -111,7 +111,7 @@ ${WATERCORE}
  U.reefB=poly([[13.295,-81.378],[13.312,-81.338],[13.348,-81.325],[13.390,-81.323],[13.422,-81.343],[13.432,-81.372],[13.390,-81.368],[13.350,-81.362],[13.318,-81.372]]);
  // Dome: the clouds come from the half-size picture made by skycache.js; Sun, Moon and Milky Way are drawn here at full sharpness.
  U.skyt={value:null};U.pxm=U.pxa;U.envt={value:null};U.csm={value:null};U.csc={value:new THREE.Vector3(0,0,1)};U.rbox={value:new THREE.Vector4(0,0,1,1)};
- U.bfoam={value:null};U.bfc={value:new THREE.Vector4()};U.bwave={value:null};U.bwc={value:new THREE.Vector2()}; // foam and moved water around the ship, filled by hullwater.js
+ U.eyes={value:new THREE.Vector3()};U.bfoam={value:null};U.bfc={value:new THREE.Vector4()};U.bwave={value:null};U.bwc={value:new THREE.Vector2()}; // foam and moved water around the ship, filled by hullwater.js
  U.reeft={value:null};
  // distances to both reef outlines, drawn once into a picture at start-up (San Andres left, Providencia right)
 
@@ -207,16 +207,16 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
  // THE SEA IS DRAWN IN THREE STEPS, so that every pixel is worked out exactly once. Its triangles are small, and a graphics card works in blocks of 2 x 2 pixels for each
  // triangle: drawn directly, the long calculation below ran about 1.7 times for every pixel. Now 1. the mesh writes only where the water is (place), 2. one flat pass works out
  // the light of each pixel (light), 3. the mesh is drawn once more into the picture with these finished colours (sea), with smoothed edges as before.
- const seaVert=`attribute float bw;uniform vec4 hullp,bfc,crel;varying vec2 vr_;uniform vec2 bwc;uniform sampler2D bwave;varying float big;varying vec2 dk_;uniform vec3 hullt;uniform float t,sea;uniform sampler2D dtex;uniform vec4 gref;uniform vec2 gpos;varying vec3 wp;${H}
+ const seaVert=`attribute float bw;uniform vec3 eyes;uniform vec4 hullp,bfc,crel;varying vec2 vr_;uniform vec2 bwc;uniform sampler2D bwave;varying float big;varying vec2 dk_;uniform vec3 hullt;uniform float t,sea;uniform sampler2D dtex;uniform vec4 gref;uniform vec2 gpos;varying vec3 wp;${H}
   uniform sampler2D ctex,reeft;uniform vec4 cbox,wcen;uniform vec2 wext;uniform sampler2D wkel;
   // depth of the water and the share of the waves that reaches a place (island.js; outside an island: the coarse depth grid, open to the sea).
   // Shelter only lowers the waves in water too shallow for the ship, so the ship and the water round it always follow the same waves.
   float edge_(vec2 u){vec2 a=min(u,1.-u);return cbox.z>0.?min(a.x,a.y):-1.;}
   vec2 deepAt(vec2 p){vec2 u=(p-cbox.xy)*cbox.zw;float e=edge_(u);if(e>0.){float d=max(-textureLod(ctex,u,0.).r,0.);return vec2(d,mix(mix(1.,textureLod(reeft,u,3.).a,smoothstep(0.,.07,e)),1.,smoothstep(6.,14.,d)));}float k=textureLod(dtex,gref.xy+(p-gpos)*gref.zw,0.).r;return vec2(k*k*1000.,1.);}
   float sink_(vec3 v){float d=length(v);return min(min(d*.0008,.7),3.*abs(v.y)/d);}
-  float lift(vec2 p){float f=1.-smoothstep(600.,1800.,distance(p,modelMatrix[3].xz)),y=0.;if(f>0.){vec2 k=deepAt(p);float s_=0.;vec2 kn=(p-wcen.xy)*wext.x;float m=max(abs(kn.x),abs(kn.y));if(m<.97)s_=textureLod(wkel,kn*.5+.5,0.).w*(1.-smoothstep(.86,.97,m));y=limit(H(p)*k.y+s_,k.x)*f;} // s_: the waves of the ship (wake.js)
+  float lift(vec2 p){float f=1.-smoothstep(600.,1800.,distance(p,modelMatrix[3].xz)),y=0.,ey_=1.-eyes.z*(1.-smoothstep(4.,15.,distance(p,eyes.xy)));/* see eyes in under.js */if(f>0.){vec2 k=deepAt(p);float s_=0.;vec2 kn=(p-wcen.xy)*wext.x;float m=max(abs(kn.x),abs(kn.y));if(m<.97)s_=textureLod(wkel,kn*.5+.5,0.).w*(1.-smoothstep(.86,.97,m))*ey_;y=limit(H(p)*k.y+s_,k.x)*f;} // s_: the waves of the ship (wake.js)
   
-   if(bfc.w>.5){vec2 k=(p-bwc)*bfc.z;if(max(abs(k.x),abs(k.y))<1.)y+=textureLod(bwave,k*.5+.5,0.).r*f;}return y;}
+   if(bfc.w>.5){vec2 k=(p-bwc)*bfc.z;if(max(abs(k.x),abs(k.y))<1.)y+=textureLod(bwave,k*.5+.5,0.).r*f*ey_;}return y;}
   // height of the big grid's flat triangles at a place: the rim of the fine water takes it, so the two surfaces meet without a step
   vec2 gp(vec2 i){vec2 a=i/180.-1.;float s=max(abs(a.x),abs(a.y));s*=s;return modelMatrix[3].xz+a*(900.+58000.*s*s);}
   float flat_(vec2 p){vec2 l=p-modelMatrix[3].xz;float S=max(abs(l.x),abs(l.y)),s=min(S/900.,pow(max(S,1e-3)/58000.,.2));for(int i=0;i<5;i++){float c=s*s*s*s;s-=(s*(900.+58000.*c)-S)/(900.+290000.*c);}
@@ -439,7 +439,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   float ew_=.205*(1.-.68*dg_),thick=smoothstep(1.195-f-ew_,1.195-f+ew_,net),film=smoothstep(1.02-f-ew_*1.07,1.02-f+ew_*1.07,net)*smoothstep(.05,.13,f);
   thick=mix(thick*(.62+.38*max(max(cap.g,foam),surf)),f*(.35+.45*f),far_);film=mix(film,f,far_);
   // the foam has a body: lumps catch the light on one side. Slope of the pattern from its change between neighbouring pixels.
-  vec3 fN=N;float body_=0.;{float dt_=gx0.x*gy0.y-gx0.y*gy0.x;vec2 dn_=vec2(dFdx(net),dFdy(net));if(whole_&&net>0.&&abs(dt_)>1e-9){vec2 gd=vec2(dn_.x*gy0.y-dn_.y*gx0.y,dn_.y*gx0.x-dn_.x*gy0.x)/dt_*.2;gd/=1.+length(gd)*1.2;body_=(1.-smoothstep(-7.4,-5.6,mp))*smoothstep(.05,.3,V.y)*(1.-smoothstep(.012,.045,length(dn_)));/* only where a bubble is many pixels wide: the change is known per 2 x 2 pixels, and farther away that showed as flickering blocks */fN=normalize(N-vec3(gd.x,0.,gd.y)*body_*min(1.,f*1.4));}}
+  vec3 fN=N;float body_=0.;{float dt_=gx0.x*gy0.y-gx0.y*gy0.x;vec2 dn_=vec2(dFdx(net),dFdy(net));if(whole_&&net>0.&&abs(dt_)>1e-9){vec2 gd=vec2(dn_.x*gy0.y-dn_.y*gx0.y,dn_.y*gx0.x-dn_.x*gy0.x)/dt_*.2;gd/=1.+length(gd)*1.2;body_=(1.-smoothstep(-7.4,-5.6,mp))*mix(.2,1.,smoothstep(.1,.5,key.y))*/* a low Sun would turn every lump into a rock with a black side; foam lets light through */smoothstep(.05,.3,V.y)*(1.-smoothstep(.012,.045,length(dn_)));/* only where a bubble is many pixels wide: the change is known per 2 x 2 pixels, and farther away that showed as flickering blocks */fN=normalize(N-vec3(gd.x,0.,gd.y)*body_*min(1.,f*1.4));}}
   float ndl=clamp(dot(fN,key),0.,1.);
   vec3 fc=(vec3(.4,.49,.55)*(.06+.94*lum)*(.35+.65*lv)*(.72+.28*fN.y)+keyc*.62*ndl*lit)*(.7+.36*clamp(net,0.,1.1)+.2*ce_)*(1.-.55*clamp(dot(N.xz,wto),-.45,.45));
   c=mix(c,mix(bub*1.25,fc,.45),film*.55);c=mix(c,fc,min(thick*1.05,1.));

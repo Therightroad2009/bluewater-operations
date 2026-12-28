@@ -48,7 +48,12 @@ vec4 volume(vec2 u){float d=min(ld(u),200.),w=0.;vec4 s=vec4(0.);for(int i=0;i<9
 // THE FAR AIR. Close to the horizon, and only for things more than about 2 km away, the picture is a little out of focus, up and down more than sideways,
 // so the sea and the sky meet softly. The ship and everything near stays sharp, and so does LAND at any distance: its trees and houses keep every pixel.
 // land_: the height above the sea of what a pixel shows, from its depth and its angle to the horizon (volk.x..: hzn, camy).
-uniform vec4 shr;uniform vec2 shz;
+uniform vec4 shr,crs;uniform vec2 shz;
+// the edge of the water on the glass, smooth like every free edge of water: a is the place along it
+float edg(float a){return sin(a*4.3+time*1.1)*.5+sin(a*7.9-time*1.7+1.7)*.34+sin(a*15.1+time*2.3+1.9*sin(a*2.7))*.17+sin(a*31.-time*3.1+2.*sin(a*6.1))*.05;}
+// the film that clings above that edge: 0 at its rim, larger inside; a.y height above the edge, B its greatest height
+float tong(vec2 a,float B){float q=a.y/B;return .30+.34*sin(a.x*3.1-time*.8+1.1)+.24*sin(a.x*8.3+time*1.2+1.5*sin(a.x*2.3))+.12*sin(a.x*19.-time*1.6)-q+.10*sin(a.x*13.+q*4.+2.*sin(a.x*5.-q*2.6+time))*(1.-q*.5);}
+
 uniform float camy;bool land_(vec2 u,float d){float e=dot(hzn,vec3(u/uvs*2.-1.,1.));return d<52000.&&camy+e*d>1.2+d*.00006;}
 vec3 farsoft(vec2 u,vec2 lim,vec3 c){float e=dot(hzn,vec3(v*2.-1.,1.)),k=exp(-e*e/.0006);if(k<.04)return c;float d=ld(u);if(d<1800.||land_(u,d))return c;
  vec4 s=vec4(c,1.);float st=max(tx.y,1./950.)*1.5;for(int i=0;i<8;i++){float a=float(i<4?i-4:i-3);vec2 q=clamp(u+vec2(a*(i-i/2*2==0?.5:-.5)*st*uvs.x/css.x*css.y,a*st),tx*.5,lim);float dq_=ld(q);if(dq_<1500.||land_(q,dq_))continue;vec3 g=textureLod(map,q,0.).rgb;if(bad(g)<.5&&min(g.r,min(g.g,g.b))>=0.)s+=vec4(g,1.)*exp(-a*a*.11);}
@@ -72,7 +77,25 @@ vec3 soften(vec2 u,vec2 lim,vec3 c){vec2 a=vec2(tx.x,0.),b=vec2(0.,tx.y),uw=min(
  vec3 r=mix(c,o,t);r=mix(r,(W+E+N+S+c)*.2,.22*smoothstep(.1,.4,q));return bad(r)>.5?c:r;}
 void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
  // the waterline on the glass: a thin film of water climbs it and bends the picture
- if(volk.w>.5){wt=dot(vec3(v*uvs/tx,1.),wln)/max(length(wln.xy),1e-7)*css.y*tx.y;wt+=(textureLod(ntex,vec2(v.x*1.3,time*.13),1.).r-.5)*5.;float k=exp(-wt*wt/50.);u.y+=sign(wt)*k*.012;}if(shim>.01){float m=max(band(bA,bR.xy),band(bB,bR.zw))*shim;if(m>.003){vec2 q=v*vec2(css.x/css.y,1.);u+=(textureLod(ntex,q*.55+vec2(time*.05,-time*.21),2.).ba+textureLod(ntex,q*1.3-vec2(time*.17,time*.09),1.).ba-1.)*m*.02;}}u=clamp(u,0.,1.)*uvs;vec3 src=texture2D(map,min(u,lim)).rgb;if(bad(src)>.5)src=textureLod(small,u/uvs,0.).rgb; // a broken pixel takes the colour of its surroundings
+ vec2 wn=vec2(0.,-1.),pH=v*css/css.y;float bz=0.;
+ if(volk.w>.5){wn=normalize(wln.xy+1e-9);wt=dot(vec3(v*uvs/tx,1.),wln)/max(length(wln.xy),1e-7)*css.y*tx.y;
+  // the edge of the water on the glass: never a ruled line. It swells and tears, more the faster it passes; the picture on both sides is drawn along with it
+  float a=dot(pH,vec2(-wn.y,wn.x)),w_=crs.w*css.y,h0_,am=.72+.38*sin(a*1.7+time*.5+.6),k;
+  {vec2 b_=vec2(css.x/css.y,1.),q1=mix(pH,b_-pH,step(0.,wn))/max(abs(wn),1e-4),q2=mix(b_-pH,pH,step(0.,wn))/max(abs(wn),1e-4);float r_=wt/css.y,m_=1.7*crs.w;
+   am*=smoothstep(0.,m_,r_+min(q1.x,q1.y))*smoothstep(0.,m_,min(q2.x,q2.y)-r_);} // at the border of the picture there is nothing behind the edge to show, so it calms down there
+  wt+=clamp(edg(a)*am,-1.1,1.1)*w_;h0_=wt/css.y; /* measured from the moved edge, so exactly there each side meets its own side */
+  // away from the edge the bend changes sideways too, so the lines in the picture do not all copy the edge
+  k=exp(-h0_*h0_/pow(.02+1.7*crs.w,2.));u+=wn*clamp(edg(a+h0_*1.6)*am,-1.1,1.1)*w_*k/css;// right at the glass the picture shows slivers of sea seen edge-on, blown up into teeth: both sides look a little past them
+   float P_=(wt>0.?.03:.012)*css.y;k=exp(-wt*wt/(P_*P_*1.3));u+=wn*sign(wt)*k*P_/css;}
+ bool uw=volk.x>.5&&(volk.w<.5||wt>0.);
+ if(crs.x>0.){ // water running over the glass. Coming up it drains away downwards, going in it closes over the whole picture at once
+  float f=crs.x*(crs.z>0.?1.:smoothstep(-.12,.16,1.22+crs.y*crs.z*1.5+(textureLod(ntex,vec2(pH.x*.8,.3),2.).g-.5)*.8-v.y));
+  if(f>.004){float dy=crs.y*(crs.z>0.?-1.6:2.2);vec2 q=pH+vec2(0.,dy*.5),b_=vec2(sin(q.x*7.+2.2*sin(q.y*3.1+pH.x*2.)+1.3),sin(q.y*4.7+1.8*sin(q.x*5.3)+.4)),c2=vec2(sin(q.x*19.+1.7*b_.y+q.y*3.),sin(q.y*11.+2.1*b_.x+q.x*6.)); // smooth folds of a film of water that slides over the glass
+   u+=(b_*vec2(.62,.5)+c2*vec2(.3,.24))*f*vec2(css.y/css.x,1.)*.026;}
+  // a few bubbles carried down with the eye, rising out of the picture
+  if(uw&&crs.z>0.&&crs.y<2.4){for(int i=0;i<2;i++){float z=i==0?5.5:11.,t_=crs.y*(1.5-.5*crs.y*.5);vec2 q=pH*z+vec2(sin(pH.y*9.+time*3.)*.05,-t_*z*(i==0?.62:.45)),c_=floor(q),h_=fract(sin(vec2(dot(c_,vec2(127.1,311.7)),dot(c_,vec2(269.5,183.3)))+float(i)*7.)*43758.5),g_;float r_=.045+.2*h_.x*h_.x*h_.y;
+   q-=c_+.5+(h_-.5)*.44;g_=q/r_;float d_=dot(g_,g_);if(fract(h_.x*7.3+h_.y*3.1)<min(1.,crs.x*1.6)*(i==0?.12:.18)*smoothstep(1.5,.7,crs.y*max(crs.z,.63))&&d_<1.){u-=g_*d_*.05*vec2(css.y/css.x,1.);bz=max(bz,.35+.65*d_*d_)*1.;bz*=g_.y>.25&&g_.x<.2&&d_<.62&&d_>.2?-1.:1.;}}}}
+ if(shim>.01){float m=max(band(bA,bR.xy),band(bB,bR.zw))*shim;if(m>.003){vec2 q=v*vec2(css.x/css.y,1.);u+=(textureLod(ntex,q*.55+vec2(time*.05,-time*.21),2.).ba+textureLod(ntex,q*1.3-vec2(time*.17,time*.09),1.).ba-1.)*m*.02;}}u=(1.-abs(1.-abs(u)))*uvs;vec3 src=texture2D(map,clamp(u,tx*.5,lim)).rgb;if(bad(src)>.5)src=textureLod(small,u/uvs,0.).rgb; // a broken pixel takes the colour of its surroundings
 
  if(sharp>0.){vec3 a=texture2D(map,min(u+vec2(tx.x,0.),lim)).rgb,b=texture2D(map,max(u-vec2(tx.x,0.),tx*.5)).rgb,e=texture2D(map,min(u+vec2(0.,tx.y),lim)).rgb,f=texture2D(map,max(u-vec2(0.,tx.y),tx*.5)).rgb;
   vec3 lo=min(src,min(min(a,b),min(e,f))),hi=max(src,max(max(a,b),max(e,f)));src=clamp(src+(src*4.-a-b-e-f)*sharp,lo,hi);}
@@ -88,8 +111,14 @@ void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
   vec3 s=src+glare(u/uvs);float l=dot(s,vec3(.12,.56,.32));s=mix(s,vec3(.93,1.,1.02)*max(l,.86*max(s.g,s.b)),.88*smoothstep(.55,1.4,l));s=max(mix(vec3(dot(s,vec3(.2,.5,.3))),s,1.04),0.);
   float m=max(1.,max(s.r,max(s.g,s.b))),wk=volk.w>.5?1.-smoothstep(-3.,3.,wt):0.;c=clamp(shoulder(mix(s,grade(s/m)*m,amt*(.25+.75*wk))),0.,1.);
  }else c=finish(src+glare(u/uvs));
- if(volk.w>.5){float a=abs(wt);c*=1.-.45*exp(-wt*wt/18.);c+=vec3(.16,.2,.2)*day*exp(-(wt-5.)*(wt-5.)/5.);}
+ if(volk.w>.5){float a=abs(wt);c*=1.-.45*exp(-wt*wt/18.);c=mix(c,finish(textureLod(small,clamp(v+wn*.03,.002,.998),0.).rgb)*.5,.85*exp(-wt*wt/1.4));c+=vec3(.16,.2,.2)*day*exp(-(wt-5.)*(wt-5.)/5.);}
  if(volk.x>.5)c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/170.; // breaks up bands in smooth water
+ if(bz!=0.)c=bz<0.?c+(.18+.3*c)*day:c*mix(1.08,.62,bz*bz);
+ // THE BODY OF THE WATER above that edge: tongues of water that cling to the glass. Each bends what is behind it and shows the light water from below
+ if(volk.w>.5&&wt<0.){float B=.02+1.05*crs.w,h=-wt/css.y;if(h<B*1.5){vec2 a=vec2(dot(pH,vec2(-wn.y,wn.x)),h);float f=tong(a,B);if(f>0.){float e=.004,m=smoothstep(0.,.07,f);vec2 g=clamp(vec2(tong(a+vec2(e,0.),B)-f,tong(a+vec2(0.,e),B)-f)/e*.045,-1.,1.);
+   vec2 o=(vec2(-wn.y,wn.x)*g.x-wn*g.y)*vec2(css.y/css.x,1.);vec3 A=finish(textureLod(map,min(abs(u-o*.07*uvs),lim),0.).rgb),W=finish(textureLod(small,1.-abs(1.-abs(v+wn*(h+.05+.06*crs.w)/vec2(css.x/css.y,1.)-o*.05)),0.).rgb);
+   float rim=1.-smoothstep(.03,.30,f),up=clamp(-dot(normalize(vec2(-wn.y,wn.x)*g.x-wn*g.y+1e-5),vec2(-.35,.94)),-1.,1.);vec3 w=mix(A,W,.5*smoothstep(1.1,.05,h/B)*(1.-.4*rim))*(1.-.34*rim*max(up,0.));w+=(.05+.5*finish(textureLod(small,vec2(v.x,.9),0.).rgb))*rim*pow(max(-up,0.),3.)*.8;c=mix(c,w,m*.92);}}}
+ if(crs.x>0.)c*=1.+(crs.z>0.?-.20:.13)*min(crs.x,1.)*(uw||crs.z<0.?1.:0.); // the eye needs a moment to get used to the other light
  vec2 p=vec2(v.x,1.-v.y)*css;
  vec2 m=smoothstep(vec2(-130.),vec2(150.),min(p,css-p));c*=1.-.267*(1.-m.x*m.y);
  gl_FragColor=vec4(c,1.);}`;
@@ -97,7 +126,7 @@ if(typeof module!=='undefined'){module.exports={FRAG};return}
 // The look is always on. 1 was the old default; the slider went to 1.4. A little below 1 keeps room before colours clip.
 const STRENGTH=.92;
 root.LOOK=function(R,U){const size=new THREE.Vector2();
- const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0}};
+ const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},crs:{value:new THREE.Vector4()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0}};
  // one smoothed buffer only: the canvas itself no longer smooths edges a second time
  let buf=null,smp=0;const make=n=>{buf&&buf.dispose();smp=n;
   // Depth only, 24 bit, WITHOUT stencil. On Windows the browser joins a smoothed picture that has a stencil part through the processor: 8 ms a picture on an RX 6600.
@@ -131,7 +160,7 @@ root.LOOK=function(R,U){const size=new THREE.Vector2();
   size(){R.getDrawingBufferSize(size);if(buf.width!==size.x||buf.height!==size.y)buf.setSize(size.x,size.y);L.w=Math.max(2,Math.round(size.x*L.scale));L.h=Math.max(2,Math.round(size.y*L.scale));
    buf.viewport.set(0,0,L.w,L.h);buf.scissor.set(0,0,L.w,L.h);buf.scissorTest=true;u.uvs.value.set(L.w/size.x,L.h/size.y);u.tx.value.set(1/size.x,1/size.y);dn.forEach((t,i)=>{const d=4<<i,a=Math.max(2,Math.ceil(L.w/d)),b=Math.max(2,Math.ceil(L.h/d));if(t.width!==a||t.height!==b){t.setSize(a,b);up[i]&&up[i].setSize(a,b)}});u.sharp.value=L.scale<.97?.16:0;R.getSize(u.css.value)},
   // water: from under.js. any: some of the picture is under water, all: all of it
-  render(sc,c,after,water){L.sea&&L.sea(c,L.w,L.h);R.setRenderTarget(buf);R.render(sc,c);after();{const s=U.sun.value.y,q=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},k=.4*(1-q(.02,.45,s))*q(-.06,-.01,s),l=U.keyc.value,g=l.x*.3+l.y*.6+l.z*.1;{const n=.45*q(.25,.6,s);gt.set(l.x+(g*1.12-l.x)*k,l.y+(g*.98-l.y)*k,l.z+(g*.8-l.z)*k);gt.x+=(g*.97-gt.x)*n;gt.y+=(g*1.01-gt.y)*n;gt.z+=(g*1.04-gt.z)*n} /* a low Sun a little warmer, a high Sun nearly white */glint.resolve(c,L.w,L.h,u.uvs.value,buf.depthTexture,gt)}const on=water&&water.any;u.volk.value.set(on?1:0,c.near,c.far,on&&!water.all?1:0);u.vol.value=on?water.volume(buf.depthTexture,L.w,L.h):null;{const t=L.fog&&!(water&&water.all)?L.fog.draw(buf.depthTexture,L.w,L.h):null;u.fogt.value=t;u.fogk.value=t?1:0}{const m=c.matrixWorld.elements,p=c.projectionMatrix.elements;u.camy.value=c.position.y;shipBox(c);{const w=Math.max(0,Math.min(1,(U.rain.value-.12)/.88)),h=U.hor.value,k=U.deck.value,g=Math.min(1,U.gloom.value/.9);u.wet.value.set(w*(2-w)*.95,1/p[0],1/p[5],Math.atan2(-m[8],m[10]));{const f=-m[9]/Math.hypot(m[8],m[10],1e-6),W_=U.wdir.value,L_=Math.hypot(m[8],m[10])||1;u.hy.value=.5-f*p[5]*.5;u.lean.value=-Math.max(-.9,Math.min(.9,(W_.x*m[0]+W_.y*m[2])*(U.wkn?U.wkn.value:15)*.022))}u.veil.value.set(h.x*(1-g)+k.x*1.03*g,h.y*(1-g)+k.y*1.03*g,h.z*(1-g)+k.z*1.03*g)}u.hzn.value.set(m[1]/p[0],m[5]/p[5],-m[9])}bloomPass();R.setRenderTarget(null);R.render(scene,cam);if(!on)lens.draw(cam,dn[0].texture,size.y)}};
+  render(sc,c,after,water){L.sea&&L.sea(c,L.w,L.h);R.setRenderTarget(buf);R.render(sc,c);after();{const s=U.sun.value.y,q=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},k=.4*(1-q(.02,.45,s))*q(-.06,-.01,s),l=U.keyc.value,g=l.x*.3+l.y*.6+l.z*.1;{const n=.45*q(.25,.6,s);gt.set(l.x+(g*1.12-l.x)*k,l.y+(g*.98-l.y)*k,l.z+(g*.8-l.z)*k);gt.x+=(g*.97-gt.x)*n;gt.y+=(g*1.01-gt.y)*n;gt.z+=(g*1.04-gt.z)*n} /* a low Sun a little warmer, a high Sun nearly white */glint.resolve(c,L.w,L.h,u.uvs.value,buf.depthTexture,gt)}const on=water&&water.any;if(water&&water.cross)u.crs.value.copy(water.cross);u.volk.value.set(on?1:0,c.near,c.far,on&&!water.all?1:0);u.vol.value=on?water.volume(buf.depthTexture,L.w,L.h):null;{const t=L.fog&&!(water&&water.all)?L.fog.draw(buf.depthTexture,L.w,L.h):null;u.fogt.value=t;u.fogk.value=t?1:0}{const m=c.matrixWorld.elements,p=c.projectionMatrix.elements;u.camy.value=c.position.y;shipBox(c);{const w=Math.max(0,Math.min(1,(U.rain.value-.12)/.88)),h=U.hor.value,k=U.deck.value,g=Math.min(1,U.gloom.value/.9);u.wet.value.set(w*(2-w)*.95,1/p[0],1/p[5],Math.atan2(-m[8],m[10]));{const f=-m[9]/Math.hypot(m[8],m[10],1e-6),W_=U.wdir.value,L_=Math.hypot(m[8],m[10])||1;u.hy.value=.5-f*p[5]*.5;u.lean.value=-Math.max(-.9,Math.min(.9,(W_.x*m[0]+W_.y*m[2])*(U.wkn?U.wkn.value:15)*.022))}u.veil.value.set(h.x*(1-g)+k.x*1.03*g,h.y*(1-g)+k.y*1.03*g,h.z*(1-g)+k.z*1.03*g)}u.hzn.value.set(m[1]/p[0],m[5]/p[5],-m[9])}bloomPass();R.setRenderTarget(null);R.render(scene,cam);if(!on)lens.draw(cam,dn[0].texture,size.y)}};
  // where the ship is in the picture (corners of a box round it) and how far away its nearest and farthest points are
  const bp=new THREE.Vector3();function shipBox(c){const h=U.hullp.value,r=u.shr.value.set(9,9,-9,-9);let a=1e9,b=-1e9;for(let i=0;i<8;i++){const X=i&1?57:-57,Z=i&2?9:-9;bp.set(h.x+h.z*X-h.w*Z,i&4?34:-2,h.y+h.w*X+h.z*Z).applyMatrix4(c.matrixWorldInverse);const d=-bp.z;a=Math.min(a,d);b=Math.max(b,d);if(d>c.near){bp.applyMatrix4(c.projectionMatrix);const x=bp.x*.5+.5,y=bp.y*.5+.5;r.x=Math.min(r.x,x);r.y=Math.min(r.y,y);r.z=Math.max(r.z,x);r.w=Math.max(r.w,y)}}if(a<=c.near)r.set(-1,-1,2,2);u.shz.value.set(a,b<900?b:0)}
  return L};

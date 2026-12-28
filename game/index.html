@@ -243,7 +243,7 @@ R.setAnimationLoop(now=>{
  // under: nothing of the picture is above water; water.any: at least a part is below. In between, the waterline crosses the picture.
  water.update({dt,bedAt,spd:phys.s.u,bed:bedAt(cam.position.x,cam.position.z),hs,tp:E.sea.seaHs>E.sea.oldHs?E.sea.seaTp:E.sea.swellTp,rain:E.out.rain,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu,w:look.w,h:look.h});const under=water.all;
  if(water.any&&!water.all&&cam.near!==water.LENS*.7){cam.near=water.LENS*.7;cam.updateProjectionMatrix()}
- {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under})}
+ {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
  sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
  cam.updateMatrixWorld();ship.updateMatrixWorld();bow.show(!under);drive.update(dt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
  pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
