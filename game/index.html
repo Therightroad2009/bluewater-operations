@@ -3,28 +3,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sea of Seven Colors: Prototype 1</title>
 <meta name="claude:search" content="A browser naval sailing prototype. Steer a PES frigate across a 3D ocean with waves and a wake, choosing Caribbean or Pacific, weather, cloud cover, sea state 1 to 10 and time of day.">
+<!-- colours, fonts, borders and states: ui/identity/theme.css. Here only where things stand. -->
+<link rel="stylesheet" href="ui/identity/fonts.css">
 <style>
-:root{box-sizing:border-box;color-scheme:dark;--p:rgba(8,20,30,.72);--t:#dcebf2;--a:#6fd3c7}
-html,body{margin:0;height:100%;overflow:hidden;background:#061019;color:var(--t);font:13px/1.4 ui-monospace,monospace}
+:root{box-sizing:border-box;color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;font:13px/1.4 var(--technical)}
 canvas{display:block;touch-action:none}
-.box{position:fixed;background:var(--p);border:1px solid #6fd3c755;border-radius:8px;padding:10px 12px}
+.box{position:fixed;border:1px solid;padding:10px 12px}
 #data{left:10px;top:calc(10px + env(safe-area-inset-top,0px))}
-#data b{color:var(--a)}
 #ctl{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
-button{font:inherit;color:var(--t);background:#14303f;border:1px solid #6fd3c766;border-radius:5px;padding:8px 10px}
-select{font:inherit;color:var(--t);background:#14303f;border:1px solid #6fd3c766;border-radius:5px;padding:6px}
-input{vertical-align:middle;accent-color:var(--a);width:140px}
-#data{left:10px;top:172px!important;line-height:1.7}#data b{color:#5fd18a!important;display:inline-block;width:64px}
-.box{background:#07100dd9!important;border-color:#5fd18a40!important;border-radius:4px!important}
-#clock{left:10px;top:10px;width:100px;text-align:center;cursor:pointer;z-index:8;padding:8px}#clock b,#clock small{display:block}
-#ctl{z-index:10;gap:14px!important;align-items:flex-end!important}.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px;color:#5fd18a}.grp>div{display:flex;flex-wrap:wrap;gap:3px}
+button{font:inherit;border:1px solid;padding:8px 10px}
+select{font:inherit;border:1px solid;padding:6px}
+input{vertical-align:middle;width:140px}
+#data{left:10px;top:172px!important;line-height:1.7}#data b{display:inline-block;width:64px}
+#clock{left:10px;top:10px;width:100px;text-align:center;z-index:8;padding:8px}#clock b,#clock small{display:block}
+#ctl{z-index:10;gap:14px!important;align-items:flex-end!important}.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px}.grp>div{display:flex;flex-wrap:wrap;gap:3px}
 .grp.id{flex-direction:row;align-items:center;gap:7px;font-size:18px}.flag{width:30px;height:20px;background:linear-gradient(#fcd116 50%,#003893 50% 75%,#ce1126 75%)}
-button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:pointer}button.on{background:#1f5c3c!important;border-color:#5fd18a!important}
-#oc{width:64px;font:inherit;background:#0f1f19;color:#e4f2e9;border:1px solid #5fd18a44;border-radius:4px;padding:7px}
-#dev{left:50%;transform:translateX(-50%);top:40px;z-index:12;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}#dev[hidden]{display:none}#wxbox{display:flex;flex-direction:column;gap:6px;border:1px solid #5fd18a55;border-radius:4px;padding:6px 10px 10px;margin:0}#wxbox legend{color:#5fd18a;padding:0 5px}#cc{width:150px}
+#oc{width:64px;font:inherit;border:1px solid;padding:7px}
+#dev{left:50%;transform:translateX(-50%);top:40px;z-index:12;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}#dev[hidden]{display:none}#wxbox{display:flex;flex-direction:column;gap:6px;border:1px solid;padding:6px 10px 10px;margin:0}#wxbox legend{padding:0 5px}#cc{width:150px}
 .mapmain #data{display:none}.mapmain #mi{top:172px!important}.mapmain #mt{top:250px!important;max-height:45vh;overflow:auto}
 @media(max-width:700px){#ctl{max-height:38vh;overflow:auto}button{padding:5px 6px!important}}
-</style></head><body>
+</style>
+<link rel="stylesheet" href="ui/identity/theme.css"></head><body>
 <div id="clock" class="box"><canvas id="dial" width="100" height="100"></canvas><b id="dtime"></b><small id="ddate"></small></div>
 <div class="box" id="data"></div>
 <div class="box" id="ctl">
@@ -38,14 +38,14 @@ button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:poin
 <div class="box" id="dev" hidden><b>DEVELOPER (0)</b>
  <label>Date <input id="date" type="date"></label><label>Local time <input id="time" type="range" min="0" max="23.99" step="any"></label>
  <fieldset id="wxbox"><legend>WEATHER</legend>
- <label>Sea area <select id="area" title="Weather, light and mist of the area. The map stays the same."></select></label>
+ <label>Sea area <select id="area"></select></label>
  <label>Conditions <select id="wx"></select></label>
  <label>Change takes <select id="wt"><option value="600">10 min</option><option value="40" selected>40 s</option><option value="0">Instant</option></select></label>
  <label>Cloud cover <input id="cc" type="range" min="0" max="100" step="1"> <output id="cco"></output></label>
  <label><input id="ca" type="checkbox" checked> Cover follows the conditions</label>
  <label>Cloud formation <select id="cf"></select></label>
  <label>Sea State <select id="sea"></select></label>
- <canvas id="rose" width="150" height="150" style="align-self:center;cursor:crosshair;touch-action:none"></canvas>
+ <canvas id="rose" width="150" height="150" style="align-self:center;touch-action:none"></canvas>
  <label><input id="wa" type="checkbox" checked> Wind follows the conditions</label>
  <label>Wind FROM °T <input id="wf" type="number" value="65" style="width:56px">° at <input id="ws" type="number" value="15" min="0" style="width:48px"> kn</label>
  <label>Swell from <input id="wd" type="number" value="70" style="width:56px">°</label>
@@ -54,6 +54,7 @@ button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:poin
  <label>Water clarity <select id="wc"><option value="">From place and waves</option><option value="0">Very clear</option><option value="0.6">Clear</option><option value="1.2">Hazy</option><option value="2">Stirred up</option></select></label>
  <button id="bench">Run benchmark</button><pre id="report"></pre>
  <pre id="dbg"></pre></div>
+<script src="ui/identity/identity.js"></script><script src="ui/identity/cursor.js"></script><script src="ui/identity/hints.js"></script><script src="ui/identity/hint-texts.js"></script><script src="ui/identity/seen.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script>
@@ -80,7 +81,7 @@ button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:poin
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
 <script src="audio/sounds.js"></script>
-<script src="audio/audio.js"></script>
+<script src="audio/audio.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
@@ -169,11 +170,11 @@ const status=()=>{const put=(i,t)=>{const o=$(i).options[0];if(o.text!==t)o.text
 // SCENARIO. Loading one sets sea state 4, few to scattered cloud and 12 kn of wind, unless it brings its own weather (see E.begin in env.js).
 const SCENARIO=window.SCENARIO||{name:'Off San Andres'};
 const loadScenario=s=>{E.begin(s.weather,UI.ms);$('wx').value=E.auto?'auto':E.kind;$('ca').checked=true;$('cf').value='';$('sea').value=E.seaAuto?'auto':E.seaState;$('wa').checked=E.windAuto;$('wf').value=Math.round(E.wind.from)%360;$('ws').value=Math.round(E.wind.mean);$('wd').value=Math.round(E.sea.swellFrom)%360;status()};
-UI.init(R,cam);loadScenario(SCENARIO);const rose=$('rose'),rc=rose.getContext('2d'),draw=()=>{const a=(+$('wf').value||0)*Math.PI/180;rc.clearRect(0,0,150,150);rc.strokeStyle='#5fd18a';rc.fillStyle='#e4f2e9';rc.lineWidth=1;rc.font='11px monospace';rc.textAlign='center';rc.textBaseline='middle';
+UI.init(R,cam);loadScenario(SCENARIO);const rose=$('rose'),rc=rose.getContext('2d'),draw=()=>{const a=(+$('wf').value||0)*Math.PI/180;rc.clearRect(0,0,150,150);rc.strokeStyle=LOOKS.accent;rc.fillStyle=LOOKS.ink;rc.lineWidth=1;rc.font=LOOKS.small;rc.textAlign='center';rc.textBaseline='middle';
  rc.beginPath();rc.arc(75,75,54,0,7);rc.stroke();['N','NE','E','SE','S','SW','W','NW'].forEach((n,i)=>rc.fillText(n,75+65*Math.sin(i*Math.PI/4),75-65*Math.cos(i*Math.PI/4)));
  rc.lineWidth=3;const x=75+50*Math.sin(a),y=75-50*Math.cos(a);rc.beginPath();rc.moveTo(x,y);rc.lineTo(75,75);rc.stroke();rc.beginPath();rc.arc(x,y,5,0,7);rc.fill();rc.fillText(String(+$('wf').value).padStart(3,'0')+'°',75,95)};
 const pick=e=>{if(!e.buttons&&e.type!=='pointerdown')return;$('wf').value=Math.round(Math.atan2(e.offsetX-75,75-e.offsetY)*180/Math.PI+360)%360;windSet();draw()};
-rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()};draw();
+rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()};draw();document.fonts.load(LOOKS.small).then(draw);
 // free camera: handlers are attached before the normal camera's, so they can take over
 const FREE=FREECAM({cam,canvas:R.domElement,onchange:on=>{release();$('freeb').classList.toggle('on',on)},goto(to,F){if(to==='ship'){const a=phys.s.psi;F.goto(x-Math.sin(a)*120+Math.cos(a)*70,45,z+Math.cos(a)*120+Math.sin(a)*70,a-.5,-.25);return}
  const[la,lo,h,yw,pt]=to==='sa'?[12.553,-81.655,220,-1.57,-.12]:[13.352,-81.43,320,1.57,-.1],q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);F.goto(q.e-s.e,h,s.n-q.n,yw,pt)}});
@@ -271,4 +272,9 @@ R.setAnimationLoop(now=>{
  if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
  audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');perf.end();
 });
+LOOKS.fit();
+const uiSound=UI_AUDIO({audio,NAV,FREE});
+// hover boxes: hints.js shows them, hint-texts.js says what stands in them, seen.js finds what lies under the mouse. They only read
+const hints=HINTS(HINT_TEXTS({E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
+ seen:SEEN({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null,visible:()=>E.visNow||E.cur.vis,at:()=>({x,z}),inverse:(a,b)=>Geo.inverse(Geo.toGeo(a.x,-a.z),Geo.toGeo(b.x,-b.z))})}));
 </script></body></html>

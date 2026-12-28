@@ -14,7 +14,8 @@ const look = async () => {
   localStorage.setItem('start-test', '1');
   return {ready, card: info ? g.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?', error: g.getError(), lost: g.isContextLost(), drawn: R.info.render.frame - n0, bad: R.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length,
     programs: R.info.programs.length, page: [innerWidth, innerHeight, devicePixelRatio], canvas: [R.domElement.width, R.domElement.height], node: typeof require, saved: localStorage.getItem('start-test'),
-    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/core/geo.js'), sound: typeof audio};
+    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/core/geo.js'), sound: typeof audio,
+    look: {cursor: /^image-set/.test(getComputedStyle(document.body).cursor), fonts: [...document.fonts].filter(f => f.status === 'loaded').length, lists: CSS.supports('appearance', 'base-select'), sounds: uiSound.ready, panel: getComputedStyle(document.querySelector('.box')).backgroundColor}};
 };
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'sea-')), p = spawn(path.resolve(exe), ['--remote-debugging-port=' + PORT, '--user-data-dir=' + data, ...more], {cwd: path.dirname(path.resolve(exe)), stdio: 'ignore'});
@@ -31,6 +32,7 @@ const look = async () => {
       say(r.ready, 'the game finished loading'); say(!r.error && !r.lost && !r.bad && r.drawn > 0, `drawing works: ${r.card}, ${r.programs} shaders, ${r.bad} bad, error ${r.error}`);
       say(Math.abs(r.canvas[0] - r.page[0] * r.page[2]) <= 1 && Math.abs(r.canvas[1] - r.page[1] * r.page[2]) <= 1, `full resolution: window ${r.page[0]} x ${r.page[1]}, screen scale ${r.page[2]}, picture ${r.canvas.join(' x ')}`);
       say(r.internet === 'blocked' && r.own === 200, 'game files load, internet is ' + r.internet); say(r.outside === 404 && r.node === 'undefined', 'files outside the game are not reachable'); say(r.saved === '1' && r.sound === 'object', 'settings can be saved, sound is there');
+      say(r.look.cursor && r.look.fonts === 2 && r.look.sounds && r.look.panel !== 'rgba(0, 0, 0, 0)', 'interface: ' + JSON.stringify(r.look));
     }
     const s = await ask('Page.captureScreenshot', {format: 'png'}); if (s.result) fs.writeFileSync('start-test.png', Buffer.from(s.result.data, 'base64')); else say(false, 'no picture');
     ask('Browser.close'); for (let i = 0; i < 240 && ended === null; i++) await wait(250); say(ended === 0, 'closes by itself, code ' + ended);

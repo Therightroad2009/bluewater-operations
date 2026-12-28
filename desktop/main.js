@@ -25,7 +25,7 @@ const openLog = () => {
   log = text => { if (lines++ < 500) fs.appendFile(file, new Date().toISOString() + ' ' + text + '\n', () => {}); };
 };
 
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.txt': 'text/plain'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain'};
 const serve = async request => {
   const url = new URL(request.url), name = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
   const file = path.resolve(GAME, name), inside = path.relative(GAME, file);

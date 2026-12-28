@@ -1,7 +1,7 @@
 // Opens the game in a test browser with a clock and random numbers that are the same every time. Used by run.js.
 const http=require('http'),fs=require('fs'),path=require('path');
 let chromium;try{({chromium}=require('playwright'))}catch(e){console.error('The tests need Playwright: npm install playwright, then npx playwright install chromium');process.exit(2)}
-const MIME={'.js':'text/javascript','.html':'text/html','.txt':'text/plain'};
+const MIME={'.js':'text/javascript','.html':'text/html','.txt':'text/plain','.css':'text/css'};
 const launch=()=>chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
 const serve=dir=>new Promise(ok=>{const s=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0]==='/'?'index.html':path.normalize(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0,'127.0.0.1',()=>ok({url:'http://127.0.0.1:'+s.address().port+'/',close:()=>s.close()}))});
 // runs in the page before the game: seeded random numbers, and time that only moves when a test says so

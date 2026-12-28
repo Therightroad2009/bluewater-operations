@@ -1,0 +1,108 @@
+/* THE LOOK OF THE INTERFACE. One place for colours, lines, fonts, text levels, states and timing. It never says where something stands or how large
+   it is: that is in index.html and in the files of each panel. Used by the page, the hover boxes (hints.js) and the cursor (cursor.js). */
+:root{
+ /* fonts: names and explanations / values, coordinates, times */
+ --interface:"SSC Sans","Segoe UI",system-ui,sans-serif;
+ --technical:"SSC Mono",Consolas,ui-monospace,monospace;
+ /* text: main, second, small labels */
+ --ink:#e3ecf2;--ink-2:#a3b6c3;--ink-3:#8499a8;
+ /* cool cyan only for what can be used or is chosen; amber only where the game already reports a problem */
+ --accent:#6cc5e2;--accent-high:#b4e6f5;--warn:#e6b566;
+ --panel:rgba(8,18,28,.86);--panel-solid:rgba(9,20,31,.955);--field:#0e1e2c;--field-high:#15303f;--chosen:#18506a;
+ --line:rgba(118,176,204,.26);--line-strong:rgba(118,186,216,.56);--sheen:rgba(190,228,245,.07);
+ --round:4px;--quick:.12s;--shade:0 6px 20px rgba(0,5,12,.45)}
+
+html,body{background:#061019;color:var(--ink)}
+.box{background:var(--panel);border-color:var(--line);border-radius:var(--round);box-shadow:inset 0 1px 0 var(--sheen)}
+
+/* text levels */
+/* the boxes themselves keep the technical font, because the empty space between two parts is a letter too */
+.keep,.grp>span,#data b,#msg{font-family:var(--interface)}
+button{font-weight:500}
+[data-tc] .keep,#zi .keep,#zo .keep{font-family:var(--technical)}
+.grp>span{font-weight:600;letter-spacing:.07em;color:var(--ink-2)}
+.grp.id b{font-weight:600}
+#dev>b,#fc b,legend{font-weight:600;color:var(--accent)}:is(#dev>b,#fc b,legend) .keep{font-size:10.5px;letter-spacing:.03em}
+label,summary{color:var(--ink)}
+#data b{font-weight:500;color:var(--ink-2);letter-spacing:.02em}
+#data,#mi{color:var(--ink)}
+#clock b{font-weight:600}#clock small,#fckeys{color:var(--ink-2)}#fckeys{opacity:1}
+#dbg,#report,output{color:var(--ink-2)}
+select,input,output,pre{font-family:var(--technical)}
+
+/* controls */
+button,select,#oc,input:not([type=range]):not([type=checkbox]){color:var(--ink);background:var(--field);border-color:var(--line);border-radius:var(--round)}
+button,select,input,summary,#clock{transition:background-color var(--quick),border-color var(--quick),color var(--quick)}
+#wxbox{border-color:var(--line);border-radius:var(--round)}
+button:hover,select:hover,#oc:hover{background:var(--field-high);border-color:var(--line-strong)}
+button:active{background:#1c4256;border-color:var(--accent)}
+button.on{background:var(--chosen);border-color:var(--accent);color:#f3fafd}
+button.on:hover{background:#1c5d7b}
+#clock:hover{border-color:var(--line-strong)}
+summary:hover{color:var(--accent-high)}
+:is(button,select,input,summary):focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+button[aria-disabled=true],button:disabled{color:#667a88;background:#0b1722;border-color:rgba(118,176,204,.14)}
+#snd{color:var(--accent-high);background:var(--panel)}#snd:hover{border-color:var(--accent)}
+#snd.off{color:var(--warn);border-color:rgba(230,181,102,.5)}#snd.wait{color:var(--ink-3)}
+input::placeholder{color:var(--ink-3)}
+/* sliders and ticks take exactly the room of the browser's own */
+input[type=range]{appearance:none;height:16px;background:none;margin:2px;--at:50%}
+input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:var(--line-strong)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:14px;margin-top:-6px;border-radius:2px;background:#0d2231;border:1px solid var(--accent);transition:background-color var(--quick)}
+input[type=range]:hover::-webkit-slider-thumb{background:#1c4b62}input[type=range]:active::-webkit-slider-thumb{background:var(--accent)}
+input[type=checkbox]{appearance:none;height:13px;margin:3px 3px 3px 4px}
+input[type=checkbox]::before{content:"";display:block;box-sizing:border-box;width:13px;height:13px;margin:auto;border:1px solid var(--line-strong);border-radius:2px;background:var(--field);transition:border-color var(--quick)}
+input[type=checkbox]:hover::before{border-color:var(--accent)}
+input[type=checkbox]:checked::before{background:linear-gradient(var(--accent),var(--accent)) center/7px 7px no-repeat var(--field);border-color:var(--accent)}
+#dev,#mt{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+
+/* a text keeps the room it had in the old font, so that nothing beside it moves (see identity.js) */
+.keep{display:inline-block;pointer-events:none;white-space:pre}
+.grp.id .keep{font-size:15.5px;line-height:1}
+
+/* CURSOR (cursor.js). The word after the comma is used when a picture is missing. */
+html,body{cursor:var(--cursor-base,default)}
+button,select,option,summary,#clock,label:has(input[type=checkbox]),input[type=checkbox]{cursor:var(--cursor-use,pointer)}
+:is(button,select,option,summary,#clock,label:has(input[type=checkbox]),input[type=checkbox]):active{cursor:var(--cursor-press,pointer)}
+label,output,pre,#data,.grp>span{cursor:inherit}
+input:not([type=range]):not([type=checkbox]){cursor:var(--cursor-text,text)}
+input[type=range]{cursor:var(--cursor-ew,ew-resize)}
+#rose{cursor:var(--cursor-exact,crosshair)}
+body>canvas:active{cursor:var(--cursor-hold,grabbing)}
+#map canvas{cursor:var(--cursor-use,pointer)}
+#map.open canvas{cursor:var(--cursor-drag,grab)}
+#map.open[data-tool=wpt] canvas,#map.open[data-tool=meas] canvas{cursor:var(--cursor-exact,crosshair)}
+#map.open[data-over=wpt] canvas{cursor:var(--cursor-select,pointer)}
+#map.open.moving canvas{cursor:var(--cursor-hold,grabbing)}
+button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:var(--cursor-off,not-allowed)}
+.pulse{position:fixed;z-index:60;width:30px;height:30px;margin:-15px 0 0 -15px;box-sizing:border-box;border:1px solid var(--accent-high);border-radius:50%;pointer-events:none;opacity:0}
+
+/* HOVER BOXES (hints.js) */
+.hint{position:fixed;left:0;top:0;z-index:50;box-sizing:border-box;width:max-content;max-width:290px;padding:9px 12px 10px;pointer-events:none;
+ color:var(--ink);background:var(--panel-solid);border:1px solid var(--line);border-radius:var(--round);box-shadow:var(--shade),inset 0 1px 0 var(--sheen);
+ font:12px/1.42 var(--interface);opacity:0;translate:0 3px;transition:opacity .07s linear,translate 0s .07s;visibility:hidden}
+.hint::before{content:"";position:absolute;left:12px;top:-1px;width:22px;height:1px;background:var(--accent)}
+.hint.on{visibility:visible;opacity:1;translate:0 0;transition:opacity .13s ease-out,translate .13s ease-out}
+.hint.up{translate:0 -3px}.hint.up.on{translate:0 0}
+.hint header{display:flex;align-items:baseline;gap:14px;justify-content:space-between}
+.hint header b{font-size:13px;font-weight:600;line-height:1.3;color:#f1f8fb}
+.hint kbd{flex:none;font:500 10.5px/1.45 var(--technical);color:var(--accent-high);padding:0 5px;border:1px solid var(--line);border-radius:3px;background:var(--field)}
+.hint p{margin:3px 0 0;color:var(--ink-2)}
+.hint dl{display:grid;grid-template-columns:auto 1fr;gap:1px 14px;margin:7px 0 0;padding-top:6px;border-top:1px solid rgba(118,176,204,.14)}
+.hint dt{color:var(--ink-3);white-space:nowrap}.hint dd{margin:0;font:12px/1.42 var(--technical);text-align:right;color:var(--ink);white-space:nowrap}.hint dd.warn{color:var(--warn)}
+.hint footer{margin-top:7px;font-size:11.5px;color:var(--accent)}
+.hint :empty{display:none}
+
+/* lists that open: drawn by the page itself where the browser can do it, so that they share the look and the cursor */
+@supports(appearance:base-select){
+ select,::picker(select){appearance:base-select}
+ select{box-sizing:border-box;height:31px;min-height:0;min-width:0;align-items:center;font-size:13px;line-height:1.17;vertical-align:baseline}
+ select::picker-icon{content:"";width:5px;height:5px;margin:-3px 4px 0 auto;border:solid var(--accent);border-width:0 1.3px 1.3px 0;rotate:45deg;align-self:center;transition:rotate var(--quick)}
+ select selectedcontent{white-space:nowrap}
+ ::picker(select){margin:3px 0;padding:4px;color:var(--ink);background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:var(--round);box-shadow:var(--shade);font:13px/1.4 var(--technical);scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;cursor:var(--cursor-base,default)}
+ option{min-height:0;padding:4px 10px;border-radius:3px;color:var(--ink);background:none;gap:6px}
+ option::checkmark{display:none}
+ option:hover,option:focus-visible{background:var(--field-high);color:#f3fafd;outline:none}
+ option:checked{background:var(--chosen);color:#f3fafd}
+}
+option{color:var(--ink);background:var(--panel-solid)}

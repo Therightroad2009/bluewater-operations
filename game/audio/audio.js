@@ -1,7 +1,8 @@
 // The sound of the ship and the sea. Reads the simulation twenty times a second and never writes to it.
+// The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute button are shared.
 // Everything runs on a fixed set of players and filters made once; settings glide, nothing is rebuilt. See sounds.js for the sounds themselves.
 window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random,D=Math.PI/180;
- const CATS={engine:['Engine',1],ocean:['Sea and hull water',1],wind:['Wind',1],weather:['Rain and thunder',1],hull:['Ship machinery',1],other:['Reef and shore',1]},vol={master:1};for(const k in CATS)vol[k]=CATS[k][1];
+ const CATS={engine:['Engine',1],ocean:['Sea and hull water',1],wind:['Wind',1],weather:['Rain and thunder',1],hull:['Ship machinery',1],other:['Reef and shore',1]},vol={master:1,ui:1};for(const k in CATS)vol[k]=CATS[k][1];
  let wetK=0,airOn=true,airZ=-1;let ctx=null,clock=null,mode='wait',bank=null,G=null,snap=false,last=-1,t=0,dt=.05;const maker=SOUNDS.maker();
  const save=()=>{try{localStorage.setItem('cw-sound',JSON.stringify({vol,off:mode==='off'}))}catch(_){}};
  try{const s=JSON.parse(localStorage.getItem('cw-sound')||'null');if(s){for(const k in vol)if(s.vol&&s.vol[k]>=0)vol[k]=Math.min(1.5,s.vol[k]);if(s.off)mode='off'}}catch(_){}
@@ -183,8 +184,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';paint();return}clock=()=>ctx.currentTime}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
  const hush=()=>{if(!ctx)return;t=clock();if(G)fade(0,.07);quiet=true;clearTimeout(sleep);sleep=setTimeout(()=>{if(!live()&&ctx.suspend)ctx.suspend().catch(()=>{})},700)};
  const btn=document.createElement('button');btn.id='snd';btn.type='button';document.body.appendChild(btn);
- document.head.insertAdjacentHTML('beforeend','<style>#snd{position:fixed;top:10px;right:calc(18px + min(340px,30vw));z-index:10;width:38px;height:38px;padding:0!important;display:grid;place-items:center;background:#07100dd9!important;border-radius:4px;color:#8ff0b4}#snd:hover{border-color:#5fd18a!important}#snd svg{width:22px;height:22px;display:block}#snd.off{color:#f0a08a;border-color:#f0a08a88!important}#snd.wait{color:#9fb5aa}#snd:focus-visible{outline:2px solid #5fd18a}#mixer label{display:flex;justify-content:space-between;align-items:center;gap:8px}</style>');
- const paint=()=>{const on=mode==='on',tip=mode==='none'?'Sound is not available in this browser':on?'Mute all sound (M)':mode==='off'?'Sound is muted. Click to turn it on (M)':'Sound starts with your first click or key';btn.className=on?'':mode==='wait'?'wait':'off';btn.title=tip;btn.setAttribute('aria-label',tip);btn.setAttribute('aria-pressed',String(mode==='off'));
+ document.head.insertAdjacentHTML('beforeend','<style>#snd{position:fixed;top:10px;right:calc(18px + min(340px,30vw));z-index:10;width:38px;height:38px;padding:0!important;display:grid;place-items:center;}#snd svg{width:22px;height:22px;display:block}#mixer label{display:flex;justify-content:space-between;align-items:center;gap:8px}</style>');
+ const paint=()=>{const on=mode==='on',tip=mode==='none'?'Sound is not available in this browser':on?'Mute all sound (M)':mode==='off'?'Sound is muted. Click to turn it on (M)':'Sound starts with your first click or key';btn.className=on?'':mode==='wait'?'wait':'off';btn.setAttribute('aria-label',tip);btn.setAttribute('aria-pressed',String(mode==='off'));
   btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/>'+(on?'<path d="M15.8 9a4.2 4.2 0 0 1 0 6M18.4 6.4a8 8 0 0 1 0 11.2"/>':mode==='wait'?'<path d="M16.2 10.2a2.6 2.6 0 0 1 0 3.6"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>')+'</svg>'};
  const toggle=()=>{if(mode==='none')return;if(mode==='on'){mode='off';hush()}else{mode='on';wake()}paint();save()};
  btn.onclick=e=>{toggle();btn.blur()};
@@ -194,8 +195,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')))toggle()});
  document.addEventListener('visibilitychange',()=>{if(mode!=='on')return;if(document.hidden)hush();else wake()});
  // levels in the developer menu
- {const d=document.createElement('details');d.id='mixer';d.innerHTML='<summary>Sound levels</summary>'+[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<label>${n} <input type="range" min="0" max="1.5" step=".01" value="${vol[k]}" data-v="${k}"></label>`).join('')+'<button type="button">Default levels</button>';
-  d.oninput=e=>{const k=e.target.dataset.v;if(k){vol[k]=+e.target.value;save()}};d.querySelector('button').onclick=()=>{vol.master=1;for(const k in CATS)vol[k]=CATS[k][1];d.querySelectorAll('input').forEach(i=>i.value=vol[i.dataset.v]);save()};$('dev').insertBefore(d,$('bench'))}
+ {const d=document.createElement('details');d.id='mixer';d.innerHTML='<summary>Sound levels</summary>'+[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>`<label>${n} <input type="range" min="0" max="1.5" step=".01" value="${vol[k]}" data-v="${k}"></label>`).join('')+'<button type="button">Default levels</button>';
+  d.oninput=e=>{const k=e.target.dataset.v;if(k){vol[k]=+e.target.value;save()}};d.querySelector('button').onclick=()=>{vol.master=vol.ui=1;for(const k in CATS)vol[k]=CATS[k][1];d.querySelectorAll('input').forEach(i=>i.value=vol[i.dataset.v]);save()};$('dev').insertBefore(d,$('bench'))}
  paint();
 
  return{state:st,vol,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,

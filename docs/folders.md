@@ -13,8 +13,8 @@ Files were only moved. The program code is unchanged except for the paths in `in
 | `weather/` | the one source of wind, waves, cloud and rain |
 | `land/` | terrain, islands, reefs, shore spray, trees, towns |
 | `ship/` | physics, helmsman, propulsion, mesh, surfaces, wetness, deck water, bow spray, flag |
-| `audio/` | calculated sounds and their mixing |
-| `ui/` | clock and menus, tactical map, cameras |
+| `audio/` | calculated sounds and their mixing; `audio/ui/`: sounds of the interface |
+| `ui/` | clock and menus, tactical map, cameras; `ui/identity/`: look, fonts, cursor, hover boxes, see `docs/interface.md` |
 | `content/vessels/pes/` | data of the PES frigate: values, mesh, surface map |
 | `content/maps/san-andres/` | data of the area: depths, shorelines, climate, islands, towns |
 
