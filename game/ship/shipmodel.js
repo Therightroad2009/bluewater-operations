@@ -32,7 +32,7 @@ window.SHIPMODEL=function(o){const{surf,hullRoot}=o,FAR=340,fine=[],flags=[];let
      g.setIndex(Array.from(I.subarray(r.a,r.a+r.n),v=>to.get(v)));g.boundingSphere=ball;const m=new THREE.Mesh(g,mat);m.name='window';m.matrixAutoUpdate=false;m.raycast=()=>{};m.receiveShadow=true;m.renderOrder=1;m.layers.enable(1);hullRoot.add(m);continue}
    const m=add(r.a,r.n,mat);m.name=r.mt;m.receiveShadow=true;if(r.layer==2)fine.push(m);else m.layers.enable(1)}
   {const m=PANES.wipers(surf.mats.metal_dark);m.name='wipers';m.matrixAutoUpdate=false;m.raycast=()=>{};m.receiveShadow=true;hullRoot.add(m);fine.push(m)}
-  stats={points:n,triangles:M.triangles,meshes:hullRoot.children.length};window.MODEL=null;built=true;return flags};
+  if(window.SHIPSOLID)SHIPSOLID.mesh(P,I);stats={points:n,triangles:M.triangles,meshes:hullRoot.children.length};window.MODEL=null;built=true;return flags};
  const loaded=load();loaded.catch(e=>console.error('Ship model failed',e));
  return{loaded,get built(){return built},get stats(){return stats},
   // dist: from the eye to the ship, zoom: 1 at the usual field of view

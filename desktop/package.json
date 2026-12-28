@@ -1,7 +1,7 @@
 {
   "name": "sea-of-seven-colors",
   "productName": "Sea of Seven Colors",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Naval simulator around San Andrés and Providencia. Trial program, not a release.",
   "private": true,
   "main": "main.js",

@@ -103,10 +103,13 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
  // ---- what may meet the ship. A fixed store, nothing is created while running ----
  const WN=4096,wi=new Int32Array(WN),wt=new Float64Array(WN),wc=new Float32Array(WN),wX=new Float32Array(WN),wZ=new Float32Array(WN),wo=new Uint8Array(WN);let wn=0,vlo=N,vhi=-1;const sh={on:false,x:0,z:0,fx:1,fz:0,vx:0,vz:0,h:0,p:0,r:0},g6=new Float64Array(6);
  const path=(kd,vx,vy,vz,a)=>{const c=airOf(kd),k=kd%SLOW<.5?c[0]:c[1],E=Math.exp(-k*a),q=(1-E)/k,vt=c[2]/k,w=u.wnd.value;g6[0]=w.x*a+(vx-w.x)*q;g6[1]=(vy+vt)*q-vt*a;g6[2]=w.y*a+(vz-w.y)*q;g6[3]=w.x+(vx-w.x)*E;g6[4]=(vy+vt)*E-vt;g6[5]=w.y+(vz-w.y)*E};
- const follow=(i,x,y,z,vx,vy,vz,life,kd,at)=>{if(wn>=WN)return;for(let n=1;n<=5;n++){const a=life*n/5,s=a+at-T;path(kd,vx,vy,vz,a);const dx=x+g6[0]-sh.x-sh.vx*s,dz=z+g6[2]-sh.z-sh.vz*s,X=dx*sh.fx+dz*sh.fz,Z=dz*sh.fx-dx*sh.fz;if(X>15.5&&X<54.5&&Math.abs(Z)<B(X,6)+.9){wi[wn]=i;wt[wn]=at;wc[wn]=99;wo[wn]=0;wX[wn]=X;wZ[wn]=Z;wn++;return}}};
+ const follow=(i,x,y,z,vx,vy,vz,life,kd,at)=>{if(wn>=WN)return;for(let n=1;n<=5;n++){const a=life*n/5,s=a+at-T;path(kd,vx,vy,vz,a);const dx=x+g6[0]-sh.x-sh.vx*s,dz=z+g6[2]-sh.z-sh.vz*s,X=dx*sh.fx+dz*sh.fz,Z=dz*sh.fx-dx*sh.fz;if(X>15.5&&X<54.5&&Math.abs(Z)<B(X,6)+.9||X>10.5&&X<=20&&Math.abs(Z)<6&&wn<3000){wi[wn]=i;wt[wn]=at;wc[wn]=99;wo[wn]=0;wX[wn]=X;wZ[wn]=Z;wn++;return}}};
  const touch=dt=>{const P=bufs[0],V=bufs[1],C_=bufs[2];for(let n=0;n<wn;){const j=wi[n]*4,at=P[j+3],a=T-wt[n],life=V[j+3];let gone=Math.abs(at-wt[n])>1e-3||a>=life;
    if(!gone&&a>0){const kd=C_[j+3];path(kd,V[j],V[j+1],V[j+2],a);const dx=P[j]+g6[0]-sh.x,dz=P[j+2]+g6[2]-sh.z,X=dx*sh.fx+dz*sh.fz,Z=dz*sh.fx-dx*sh.fz,y=P[j+1]+g6[1]-sh.h-X*sh.p-Z*sh.r,b=deck.under(X,Z),c=y-b;
-    if(b<-50){wo[n]=y>6.2?1:0;wc[n]=99}else if(c>0){if(y>6.3)wo[n]=1;wc[n]=c}
+    if(X>9&&X<20.5&&y>11&&root.PANES){const rx=g6[3]-sh.vx,rz=g6[5]-sh.vz;PANES.splash(X,y,Z,rx*sh.fx+rz*sh.fz,g6[4]-sh.vy,rz*sh.fx-rx*sh.fz,C_[j],C_[j+1],dt)} // the windows of the bridge
+    // under the brow of the bridge roof the map from above only knows the roof: there the wall counts
+    const az=Math.abs(Z),brow=X>10&&X<20.3&&az<5.6&&y>11.2&&y<12.97&&(X>18.98||az>4.45||X>16.8&&az>4.45-(X-16.8)*.917);
+    if(brow){wo[n]=1;wc[n]=99}else if(b<-50){wo[n]=y>6.2?1:0;wc[n]=99}else if(c>0){if(y>6.3)wo[n]=1;wc[n]=c}
     else{gone=true;if(wo[n]){const pc=wc[n],f=pc<50?pc/(pc-c):.5,wall=c<-.6,X_=wall?wX[n]:X,Z_=wall?wZ[n]:Z,rx=g6[3]-sh.vx,rz=g6[5]-sh.vz;V[j+3]=Math.max(.02,a-dt*(1-f));vlo=Math.min(vlo,wi[n]);vhi=Math.max(vhi,wi[n]);
       const q=X_*sh.fx,r_=deck.under(X_,Z_);deck.hit(X_,Z_,wall&&r_>-50?Math.max(r_,y):b,kd%SLOW,C_[j],C_[j+1],rx*sh.fx+rz*sh.fz,g6[4]-sh.vy,rz*sh.fx-rx*sh.fz)}}
     wX[n]=X;wZ[n]=Z}
@@ -145,6 +148,12 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
     // how far the thrown water tops the bulwark decides how much of it comes over; wind from ahead or from that side brings more
     const top_=c.yl+H-5.;c.ob+=(1-ko)*(c.x>=32&&c.yl<6.6?cl(top_/2.2)*cl((E-1.8)/2)*cl(.19+.008*Math.max(0,wA)+.02*Math.max(0,-c.side*wL),0,.4):0);const ob=c.ob; // evened out over a fifth of a second, so one short peak decides nothing
     if(root.WETSHIP){const Z=root.WETSHIP,k_=c.side>0?1:0,q_=Math.min(1,ov*.5)*lobe*dt;Z.side(c.x,k_,c.yl,c.yl+H*1.05,q_*5);Z.drift(c.x,k_,c.yl+H,q_*.028*DX,wA,wL)} // the plating it is thrown against gets wet, and the wind carries the finest of it aft
+    // WATER FOR THE BRIDGE: the top of a high throw is torn off by the wind over the deck and carried aft across the foredeck. It leaves the upper part of the sheet when that has climbed there,
+    // flies as every drop here does and arrives 12 to 14 m above the waterline, or meets something before. Only throws that reach 7.5 m, more of them the higher, and the stronger the wind from ahead. EST: the amount.
+    if(c.x>=24&&c.yl+H>7.5&&wA>5&&lod>0){let m=130*cl((c.yl+H-7.5)/5)*cl(wA/13)*dt*lod;m=(m|0)+(rnd()<m%1?1:0);while(m-->0){const a=Math.sqrt(2*H/AIR[2])*(.7+.3*rnd()),X=c.x-(us*.75)*a,sd=c.side,Z=sd*(B(c.x,6)+.6+2*rnd()),y1=p.h+c.yl+H*(.72+.28*rnd()),ya=p.h+18.6*p.pitch+11.9+1.7*rnd(),t=Math.max(cl((X-19)/(wA*(.7+.3*rnd())),.35,2.6),Math.sqrt(Math.max(0,ya-y1)/4));if(X<20.5)continue; // long enough to climb to the glass
+
+      const x1=x+fx*(X+us*a)-fz*Z,z1=z+fz*(X+us*a)+fx*Z,zt=(rnd()-.5)*10,s_=us*(t+a),k=AIR[1],q=(1-Math.exp(-k*t))/k,vt=AIR[2]/k,vx=wd[0]+(x+fx*(s_+18.6)-fz*zt-x1-wd[0]*t)/q,vz=wd[1]+(z+fz*(s_+18.6)+fx*zt-z1-wd[1]*t)/q,vy=(ya-y1+vt*t)/q-vt;
+      if(vy<12)emit(x1,y1,z1,vx,vy,vz,t*1.25,(.45+.9*rnd())*(.7+.05*E),.5+.4*rnd(),SLOW+1,c.eta,c.eta,T+a)}}
     while(n--){let X=c.x+(rnd()-.5)*DX;const yl=c.yl;if(c.i===NS-1){const X_=c.x-1+4.4*rnd();if(keel(X_)<yl-.1)X=X_} // up to the stem itself
      const hb=B(X,cl(yl,-3.2,7)),size=(.8+rnd()*rnd()*1.9)*(.12+.13*Math.min(E,7.5)+.05*cl(E-7.5,0,6)),L=hb+.15+size*.28,sd=c.side,
       r=1-Math.pow(rnd(),1.6)*.72,up=(Math.sqrt(G2*H)+.3*AIR[0]*H)*r*(.94+rnd()*.14),nl=Math.hypot(c.nx,1);

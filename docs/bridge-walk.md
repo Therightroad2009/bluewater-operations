@@ -23,7 +23,15 @@ Three kinds of light were calculated with the shape and are kept apart: daylight
 
 ## Walking
 
-1.3 m/s ahead, 0.95 sideways, 0.8 backwards, about 0.2 s to start and to stop, uphill slower. Eyes 1.68 m above the floor, field of view 60 degrees. The body leans against the roll of the ship, a moment late and not completely. The person is a circle of 0.28 m that slides along walls and furniture (`walk` in the model). No running, crouching or jumping. The blur comes only from turning the head, as long as 1/80 s.
+1.56 m/s ahead, 1.14 sideways, 0.96 backwards (20 % faster since 0.17.0, Alcon's wish), about 0.2 s to start and to stop, uphill slower. Eyes 1.68 m above the floor, field of view 60 degrees. The body leans against the roll of the ship, a moment late and not completely. The person is a circle of 0.28 m that slides along walls and furniture (`walk` in the model). No running, crouching or jumping. The blur comes only from turning the head, as long as 1/80 s.
+
+## Binoculars (0.17.0)
+
+Key B lifts them and puts them down (`GLASS` in `walkcam.js`): 7 times nearer, one round field, held on the horizon by hand with a small tremble, slow walk, slower mouse. The dark round it is an element `#bino` below all panels. Drops on the pane stay sharp, although a real eye would not see them so near. To be polished with Alcon.
+
+## No gaps
+
+The windows have linings from the frame to the rubber, and dark plates lie behind the wall, ceiling and floor joints. Checked with 6 million rays from inside: none leaves the room except through a pane.
 
 ## Known, and not known
 

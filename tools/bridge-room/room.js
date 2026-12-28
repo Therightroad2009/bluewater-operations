@@ -22,18 +22,20 @@ module.exports=K=>{const screens=[],prints=[],nodes=[],blocks=[],lamps=[];
  const fl=11.0,ce=12.99,xb=11.34,ty=.1,inA=[[xb,4.37],[16.74,4.37],[18.82,2.39]],ringZ=(y,L)=>L.concat(L.slice().reverse().map(p=>[p[0],-p[1]])).map(p=>[p[0],y,p[1]]);
  // ================= shell
  // floor covering, under it nothing. Dark studded mats where people stand, held by light strips as in the photograph
- I('floor');K.face(ringZ(fl,inA));
+ I('floor');K.face(ringZ(fl,inA));I('dark',1);K.face(ringZ(fl-.006,[[xb-.05,4.42],[16.76,4.42],[18.87,2.41]]),[],[0,1,0]);
  const mat=L=>{I('mat');K.at(T.frame([0,fl,0],[0,0,1],[1,0,0],[0,1,0]),()=>K.plate(L.map(p=>[p[1],p[0]]),0,.009,.004,{seg:2}))};
  for(const s of[-1,1])mat([[15.62,s*1.03],[18.0,s*1.03],[18.0,s*2.28],[17.0,s*3.42],[15.62,s*3.42]].slice()[s>0?'slice':'reverse']());mat([[15.62,-.87],[17.1,-.87],[17.1,.87],[15.62,.87]].reverse());
  I('steel');for(const z of[-.95,.95])K.box(15.56,18.05,fl,fl+.011,z-.022,z+.022,.004,2);K.box(15.54,15.585,fl,fl+.011,-3.46,3.46,.004,2);for(const z of[-.95,.95])for(let x=15.8;x<18;x+=.44){I('steel',1);K.lathe([[.006,0],[.005,.0015],[0,.002]],10,[x,fl+.011,z],[0,1,0])}
  // walls: panels with 6 mm joints on a dark ground, skirting, cover strips
- const wallRun=(a,b,y0,y1,n,o={})=>{const X=V.nrm(V.sub(b,a)),L=V.len(V.sub(b,a));fr([a[0],0,a[2]],X,[0,1,0],()=>{I('dark');K.face([[0,y0,-.006],[L,y0,-.006],[L,y1,-.006],[0,y1,-.006]],[],[0,0,1]);const w=L/n;for(let i=0;i<n;i++){if(o.skip&&o.skip(i))continue;I('wall');K.plate(rrect(w-.006,y1-y0-.006,.004,1,(i+.5)*w,(y0+y1)/2),-.006,.006,.003);for(const sx of[-1,1])for(const sy of[.12,.5,.88])screw((i+.5)*w+sx*(w/2-.035),y0+(y1-y0)*sy,.006)}
+ const wallRun=(a,b,y0,y1,n,o={})=>{const X=V.nrm(V.sub(b,a)),L=V.len(V.sub(b,a));fr([a[0],0,a[2]],X,[0,1,0],()=>{I('dark');K.face([[-.03,y0-.1,-.006],[L+.03,y0-.1,-.006],[L+.03,y1+.03,-.006],[-.03,y1+.03,-.006]],[],[0,0,1]);const w=L/n;for(let i=0;i<n;i++){if(o.skip&&o.skip(i))continue;I('wall');K.plate(rrect(w-.006,y1-y0-.006,.004,1,(i+.5)*w,(y0+y1)/2),-.006,.006,.003);for(const sx of[-1,1])for(const sy of[.12,.5,.88])screw((i+.5)*w+sx*(w/2-.035),y0+(y1-y0)*sy,.006)}
    I('frame');K.plate(rrect(L,.1,.004,1,L/2,y0-.05),-.004,.014,.005,{seg:2});I('rubber',1);K.box(0,L,y0-.1,y0-.092,.012,.02,.003)})};
  const q=ringZ(0,inA),runs=[[q[1],q[0],4],[q[2],q[1],2],[q[3],q[2],4],[q[4],q[3],2],[q[5],q[4],4]];// 0 stbd side, seen from inside from bow to stern
  for(const[a,b,n]of runs)wallRun(a,b,fl+.1,12.14,n);
  // back wall, with the opening of the door left free at port of the middle
  const zb0=-4.37,zb1=4.37,panelB=(z0,z1,n)=>wallRun([xb,0,z1],[xb,0,z0],fl+.1,ce,n);panelB(-.46,zb1,4);panelB(zb0,-1.34,3);
- fr([xb,0,-.46],[0,0,-1],[0,1,0],()=>{I('wall');K.plate(rrect(.876,ce-13.0+.99-.0,.004,1,.44,ce-(ce-13.0+.99)/2-.0).map(p=>[p[0],Math.max(p[1],fl+1.96)]),-.006,.006,.003)});
+ fr([xb,0,-.46],[0,0,-1],[0,1,0],()=>{I('wall');K.plate(rrect(.876,ce-fl-1.963,.004,1,.44,(ce+fl+1.957)/2),-.006,.006,.003);
+  // plating behind the door frame, whose corners are round, and dark ground behind the whole wall, so that no joint lets the daylight through
+  K.face([[-.01,fl,-.004],[.89,fl,-.004],[.89,fl+1.97,-.004],[-.01,fl+1.97,-.004]],[rrect(.80,1.84,.1,5,.44,fl+1).map(p=>[...p,-.004])],[0,0,1]);I('dark',1);K.face([[-4.9,fl-.02,-.014],[4.1,fl-.02,-.014],[4.1,ce+.03,-.014],[-4.9,ce+.03,-.014]],[],[0,0,1])});
  // door: steel frame, leaf with a round window, six hinges and dogs, a lever, a step
  fr([xb,fl,-.9],[0,0,-1],[0,1,0],()=>{const D=(w,h,r,n=5)=>rrect(w,h,r,n,0,1.0);I('frame');K.plate(D(.88,1.92,.13),-.004,.03,.008,{seg:2,holes:[D(.74,1.78,.09)]});I('rubber');K.plate(D(.75,1.79,.095),0,.012,.003,{holes:[D(.70,1.74,.075)]});
   I('wall');K.plate(D(.73,1.77,.085),.0,.026,.007,{seg:2,holes:[circle(.13,28,0,1.42)]});I('steel');K.lathe([[.128,.0],[.128,.034],[.137,.038],[.158,.034],[.16,.026]],36,[0,1.42,0],[0,0,1]);for(let i=0;i<8;i++){const a=i/8*6.2832;screw(.147*Math.cos(a),1.42+.147*Math.sin(a),.036)}I('black');K.face(circle(.129,28,0,1.42).map(p=>[p[0],p[1],.012]),[],[0,0,1]);
@@ -41,7 +43,7 @@ module.exports=K=>{const screens=[],prints=[],nodes=[],blocks=[],lamps=[];
   I('chrome',1);K.lathe([[.034,.026],[.034,.032],[.014,.036],[.014,.07],[0,.071]],18,[.24,.98,0],[0,0,1]);K.tube([[.24,.98,.066],[.20,.98,.07],[.09,.98,.066]],.011,10,{bend:.03});K.ball([.09,.98,.066],.0112,10);
   I('steel');K.box(-.37,.37,.0,.05,.0,.05,.006,2);print('door',.2,.05,0,1.70,.0265,3)});
  // ceiling: metal strips 0.3 m wide laid athwartships with open joints, two narrow strips lengthwise, dark ground above
- const half=x=>x<16.8?4.36:4.36-(x-16.8)*.9;I('dark');K.at(T.frame([0,ce+.013,0],[1,0,0],[0,0,1],[0,-1,0]),()=>{K.face([[xb,-4.38,0],[16.8,-4.38,0],[18.98,-2.42,0],[18.98,2.42,0],[16.8,4.38,0],[xb,4.38,0]],[],[0,0,1]);
+ const half=x=>x<16.8?4.36:4.36-(x-16.8)*.9;I('dark');K.at(T.frame([0,ce+.013,0],[1,0,0],[0,0,1],[0,-1,0]),()=>{K.face([[xb-.03,-4.46,0],[16.87,-4.46,0],[19.07,-2.48,0],[19.07,2.48,0],[16.87,4.46,0],[xb-.03,4.46,0]],[],[0,0,1]);
   for(let x=xb;x<18.95;x+=.3){const a=x+.004,b=Math.min(x+.296,18.96),e=[[-9,-1.624],[-1.616,-1.544],[-1.536,1.536],[1.544,1.616],[1.624,9]];for(const[u,v]of e){const lo=t=>Math.max(u,-half(t)),hi=t=>Math.min(v,half(t));if(hi(b)-lo(b)<.02)continue;const L=[[a,lo(a)],[b,lo(b)],[b,hi(b)],[a,hi(a)]];I('ceil');K.plate(L,0,.013,.003,{seg:1})}}});
  // recessed lamps, loudspeakers, air outlet
  const down=(x,z,f)=>K.at(T.frame([x,ce,z],[1,0,0],[0,0,1],[0,-1,0]),f);
@@ -55,7 +57,9 @@ module.exports=K=>{const screens=[],prints=[],nodes=[],blocks=[],lamps=[];
  {const lo=[[10.12,4.41],[16.74,4.41],[18.83,2.41]],hi=[[10.12,4.50],[16.89,4.50],[19.13,2.49]],L0=ringZ(12.16,lo),L1=ringZ(13.10,hi),len=(i,j)=>V.len(V.sub(L0[j],L0[i])),row=(l,n,m)=>Array.from({length:n},(_,i)=>{const w=(l-2*m-(n-1)*.1)/n;return[m+i*(w+.1),m+i*(w+.1)+w]}),side=[[1.84,2.9],[3,4.07],[4.17,5.23],[5.33,6.4]],f=len(2,3),fw=(f-.26-.28-1.08)/2,s=len(4,5);
   [side,row(len(1,2),2,.13),[[.13,.13+fw],[.27+fw,1.35+fw],[f-.13-fw,f-.13]],row(len(3,4),2,.13),side.map(p=>[s-p[1],s-p[0]]).reverse()].forEach((win,i)=>{const a=L0[i],b=L0[i+1],c=L1[i+1],d=L1[i],X=V.nrm(V.sub(b,a)),n=V.nrm(V.cross(X,V.sub(d,a))),Y=V.cross(n,X),w=p=>{const e=V.sub(p,a);return[-V.dot(e,X),V.dot(e,Y)]};
    K.at(T.frame(a,V.mul(X,-1),Y,V.mul(n,-1)),()=>{const P=[b,a,d,c].map(w),H=win.map(([u,v])=>[-(u+v)/2,.48,v-u,.66]);I('wall');K.face(P.map(p=>[p[0],p[1],ty]),H.map(h=>rrect(h[2],h[3],.07,6,h[0],h[1]).map(p=>[p[0],p[1],ty])),[0,0,1]);
-    for(const h of H){I('frame');K.plate(rrect(h[2]+.056,h[3]+.056,.098,8,h[0],h[1]),ty,ty+.013,.005,{seg:2,holes:[rrect(h[2]-.004,h[3]-.004,.068,8,h[0],h[1])]});for(let k=0;k<4;k++)for(const s_ of[-1,1])screw(h[0]+(k-1.5)*h[2]*.27,h[1]+s_*(h[3]/2+.013),ty+.012)}
+    for(const h of H){// lining of the opening: from the frame through the wall to the rubber of the pane
+     I('frame',1);{const e=rrect(h[2]-.004,h[3]-.004,.068,8,h[0],h[1]);for(let k=0;k<e.length;k++){const p=e[k],q=e[(k+1)%e.length];if(Math.hypot(p[0]-q[0],p[1]-q[1])>1e-5)K.face([[p[0],p[1],0],[p[0],p[1],ty+.009],[q[0],q[1],ty+.009],[q[0],q[1],0]])}}
+     I('frame');K.plate(rrect(h[2]+.056,h[3]+.056,.098,8,h[0],h[1]),ty,ty+.013,.005,{seg:2,holes:[rrect(h[2]-.004,h[3]-.004,.068,8,h[0],h[1])]});for(let k=0;k<4;k++)for(const s_ of[-1,1])screw(h[0]+(k-1.5)*h[2]*.27,h[1]+s_*(h[3]/2+.013),ty+.012)}
     // strip that covers the joint between the window band and the panels below
     I('frame');K.plate([[P[0][0],-.05],[P[1][0],-.05],[P[1][0],.05],[P[0][0],.05]],ty-.03,ty+.012,.005,{seg:2})})});
   I('wall');for(let i=1;i<5;i++){const m=[0,1].map(k=>{const p=(k?L1:L0)[i];return[p[0]-(Math.abs(p[2])<3?.125:.06),p[1],p[2]-Math.sign(p[2])*(Math.abs(p[2])<3?.05:.125)]});K.rod(m[0],m[1],.03,16,{open:1})}}

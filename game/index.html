@@ -60,7 +60,7 @@ input{vertical-align:middle;width:140px}
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
-<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/room.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
@@ -180,8 +180,8 @@ const pick=e=>{if(!e.buttons&&e.type!=='pointerdown')return;$('wf').value=Math.r
 rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()};draw();document.fonts.load(LOOKS.small).then(draw);
 // free camera: handlers are attached before the normal camera's, so they can take over
 // the walk on the bridge comes first of all: it lets the keys 1 and 2 through to the free camera
-let steps=()=>{};const WALK=WALKCAM({cam,canvas:R.domElement,hullRoot,walk:BRIDGE_DATA.walk,look:{blur:(w,c)=>look.blur(w,c)},free:{exit:()=>FREE.exit()},step:(v,l)=>steps(v,l)});WALK.changed=()=>release();
-const FREE=FREECAM({cam,canvas:R.domElement,
+let steps=()=>{};const WALK=WALKCAM({outside:()=>{CAM.place(cam,{x,z,hdg:hd},ship.position.y,1);cam.lookAt(CAM.target);cam.updateMatrixWorld()},cam,canvas:R.domElement,hullRoot,walk:BRIDGE_DATA.walk,look:{blur:(w,c)=>look.blur(w,c)},free:{exit:()=>FREE.exit()},step:(v,l)=>steps(v,l)});WALK.changed=()=>release();
+const FREE=FREECAM({cam,hull:hullRoot,canvas:R.domElement,
  // a click on the ship chooses her on the chart too
  pick(e){const r=R.domElement.getBoundingClientRect(),q=document.pointerLockElement?null:under_((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);if(!q||q.kind!=='ship')return false;NAV.pick();return true},
  onchange:on=>{release()},goto(to,F){if(to==='ship'){const a=phys.s.psi;F.goto(x-Math.sin(a)*120+Math.cos(a)*70,45,z+Math.cos(a)*120+Math.sin(a)*70,a-.5,-.25);return}

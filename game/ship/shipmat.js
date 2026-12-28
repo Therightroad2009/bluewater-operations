@@ -60,27 +60,39 @@ window.SHIPMAT=function(o){const{R,U}=o;
  // ---- water on the bridge windows. q: place on the pane in metres from its middle, id: number of the pane (panes.js) ----
  // Three sizes of standing drops, drops that run down and clear a path, sheets of water, fog inside. age_: how long ago the wiper passed here, in seconds of full rain;
  // only water that came later is there. From far away the drops melt into a thin veil in which the wiped arcs stay visible.
- const PANEWATER='\n'+PANES.glsl+`centroid varying vec3 vPn;uniform vec4 s_pa[PN_],s_pb[PN_],s_pc[PN_];uniform float s_pt;float paneV=0.,paneD=0.,paneIn=0.,paneR=0.;vec3 paneC=vec3(0.),paneF=vec3(0.);
+ const PANEWATER='\n'+PANES.glsl+`centroid varying vec3 vPn;uniform vec4 s_pa[PN_],s_pb[PN_],s_pc[PN_],s_ph[PN_*PSP];uniform float s_pt;float paneV=0.,paneD=0.,paneIn=0.,paneR=0.;vec3 paneC=vec3(0.),paneF=vec3(0.);
  void paneWet_(vec2 q,int id,float tone){vec4 A=s_pa[id],B=s_pb[id],C=s_pc[id];paneIn=step(31.5,vPn.z);float px=length(fwidth(q))*.7071,age_=1e4;
   if(B.w>.5&&abs(q.x)<PARM*sin(PSW)){float y=C.w+.02-sqrt(PARM*PARM-q.x*q.x),w=acos(clamp(-asin(q.x/PARM)/PSW,-1.,1.))*.31830989,p=B.x;if(abs(q.y-y)<PBL+.004*sin(q.x*90.))age_=p<w?(p+w)*B.y+B.z:p<2.-w?(p-w)*B.y:(p-2.+w)*B.y;}
   float fresh=min(1.,age_/9.),clr=1.,sec=age_*C.y;vec2 sl=vec2(0.);float D=0.;
   // running drops: columns 34 mm wide, each with its own pace. They stick and slip, and leave a wet path with a few small beads
   float vr=1.-smoothstep(.0015,.005,px);
   if(A.y>.01&&vr>0.){float g=q.x*29.,ix=floor(g);for(int k=-1;k<=1;k++){float c=ix+float(k),h=wh_(vec2(c,float(id)+3.)),v=.05+.16*h*h+.1*A.y,len=2.*C.w+.34,t=s_pt*v/len+h*7.,n=floor(t);t-=n;if(wh_(vec2(c*1.7+n,float(id)))>A.y*.95)continue;
-    float yh=C.w+.02-len*(t+.035*sin(t*31.+h*20.)*(1.-t)),dy=q.y-yh,wob=(.35*sin(q.y*17.+h*30.)+.16*sin(q.y*43.+n*2.))/29.,cx=(c+.5+(wh_(vec2(c,n))-.5)*.5)/29.+wob,dx=q.x-cx,r=.0026+.0016*h;
-    vec2 e=vec2(dx/r,dy/(r*(dy>0.?1.9:1.15)));float l=length(e);if(l<1.){sl=e*.95;paneR=l;D=max(D,vr*(1.-smoothstep(.86,1.,l)));}
-    float tr=smoothstep(.26,.0,dy)*step(0.,dy)*step(dy/v,sec),tw=r*(.55+.3*sin(q.y*120.+h*9.));if(tr>0.&&abs(dx)<r*2.4){clr=min(clr,1.-tr*(1.-smoothstep(r*1.2,r*2.4,abs(dx))));if(abs(dx)<tw){sl+=vec2(dx/tw*.45,0.)*tr*vr;D=max(D,vr*tr*.35*(1.-abs(dx)/tw));}}}}
-  // standing drops
-  if(D<.5&&A.x>.004)for(int k=0;k<3;k++){float g_=k==0?62.:k==1?128.:300.,vis=1.-smoothstep(.22,.75,px*g_);if(vis<=0.)continue;vec2 g=q*g_+float(k)*vec2(5.3,9.1)+float(id)*3.7,i=floor(g);float h=wh_(i+.5),per=7.+11.*h,t=C.x/per+wh_(i+17.3)*9.,n=floor(t),a=(t-n)*per,s=wh_(i*1.31+n*2.17+float(k));
-    if(s>A.x*(k==0?.62:k==1?.8:.9)||a>age_)continue;float u=wh_(i+n*3.1+7.7),r=(.15+.25*u)*(.55+.45*min(1.,a*2.5));vec2 o=fract(g)-.5-(vec2(wh_(i+n+5.),wh_(i-n+9.))-.5)*(1.-2.*r)*.95;
-    float an=atan(o.y,o.x);r*=1.+.11*sin(an*2.+u*20.)+.07*sin(an*3.+h*30.);o.y*=.9;float l=length(o)/r;if(l<1.){float cv=vis*(1.-smoothstep(.84,1.,l))*mix(clr,1.,k==0?.35:0.);if(cv>D){D=cv;sl=o/r*(.45+.5*l);paneR=l;}}}
+    float yh=C.w+.02-len*(t+.035*sin(t*31.+h*20.)*(1.-t)),dy=q.y-yh,o_=wh_(vec2(c*2.3,n+4.)),wob=(.35*sin(q.y*(11.+9.*o_)+h*30.)+.16*sin(q.y*43.+n*2.))/29.,cx=(c+.5+(wh_(vec2(c,n))-.5)*.5)/29.+wob,dx=q.x-cx,r=.0013+.0042*o_*o_+.0008*h;
+    vec2 e=vec2(dx/(r*(1.+.18*sin(dy*700.+h*40.))),dy/(r*(dy>0.?1.5+1.6*h:1.15)));float l=length(e);if(l<1.){sl=e*.95;paneR=l;D=max(D,vr*(1.-smoothstep(.86,1.,l)));}
+    float tr=smoothstep(.26,.0,dy)*step(0.,dy)*step(dy/v,sec),tw=r*(.55+.3*sin(q.y*120.+h*9.))*smoothstep(-.35,.25,sin(q.y*(60.+50.*o_)+h*21.)+.5*sin(q.y*173.+n));if(tr>0.&&abs(dx)<r*2.4){clr=min(clr,1.-tr*(1.-smoothstep(r*1.2,r*2.4,abs(dx))));if(abs(dx)<tw){sl+=vec2(dx/tw*.45,0.)*tr*vr;D=max(D,vr*tr*.35*(1.-abs(dx)/tw));}}}}
+  // splashes of the bow spray, each with its place, age and strength: a burst with torn edges and drops round it, a thick sheet that runs down in fingers, holes that open, drops that stay
+  float loc=0.,shD=0.,wht=0.;vec2 shS=vec2(0.);
+  for(int k=0;k<PSP;k++){vec4 P=s_ph[id*PSP+k];if(P.w<=0.||P.z>=age_)continue;vec2 d=q-P.xy;float sd_=float(id)*7.3+float(k)*3.1+P.x*31.,e=1.-exp(-P.z*8.),R=(.09+.24*P.w)*(.35+.65*e);if(abs(d.x)>R*2.1||d.y>R*2.1||d.y<-R*2.1-.7)continue;
+    float cl_=wn_(vec2(q.x*31.+sd_,sd_));if(d.y<0.)d.y/=1.+cl_*cl_*min(P.z,3.)*1.5;float f1=wn_(q*vec2(21.,13.)+sd_+vec2(0.,P.z*1.1)),f2=wn_(q*vec2(63.,37.)+f1*2.+vec2(sd_,P.z*2.3)),an=atan(d.y,d.x),ray_=wn_(vec2(an*4.2+sd_,sd_*2.))*.5+wn_(vec2(an*11.,sd_))*.3,rr=length(d)/R*(1.35-.6*ray_)+(f1-.5)*.55+(f2-.5)*.3;
+    float wt=P.w*exp(-P.z/1.5),body=1.-smoothstep(.72,1.,rr),sh=body*smoothstep(.86-wt*1.5,1.12-wt*1.3,f1*.55+f2*.45);loc=max(loc,(1.-smoothstep(.75,1.9,rr))*min(1.,.35+P.w*1.3)*min(1.,.3+P.z*4.));
+    if(sh>shD){shD=sh;shS=vec2(f1-.5+.5*(cl_-.5),f2-.5)*1.7+normalize(d+1e-5)*smoothstep(.6,.95,rr)*.7;}wht=max(wht,body*exp(-P.z*3.2)*(.35+.65*f2)*min(1.,.4+P.w));}
+  // standing drops: of every size, thinly and thickly spread, many run together into odd shapes; larger ones sag
+  float cv_=max(A.x,loc);if(D<.5&&cv_>.004){float cr_=wn_(q*9.+float(id)*2.9),dn=.45+1.1*cr_*cr_*(1.+.4*A.y);
+   for(int k=0;k<4;k++){float g_=k==0?38.:k==1?79.:k==2?151.:300.,vis=1.-smoothstep(.22,.75,px*g_);if(vis<=0.)continue;float sk=float(k);vec2 g=mat2(.93,.37,-.37,.93)*q*g_;g=k==1||k==3?q.yx*g_:g;g+=sk*vec2(5.3,9.1)+float(id)*3.7;vec2 i=floor(g);float h=wh_(i+.5),per=7.+11.*h,t=C.x/per+wh_(i+17.3)*9.,n=floor(t),a=(t-n)*per,s=wh_(i*1.31+n*2.17+sk);
+    if(s>max(A.x,loc*1.15)*dn*(k==0?.42:k==1?.7:k==2?.85:.95)||a>age_)continue;float u=wh_(i+n*3.1+7.7),u2=wh_(i*1.7-n+3.3),r=(.09+.34*u*u)*(.55+.45*min(1.,a*2.5));vec2 of=(vec2(wh_(i+n+5.),wh_(i-n+9.))-.5)*(1.-2.*r)*.8,o=fract(g)-.5-of;
+    // back to upright axes, so that sagging points down whatever way the grid lies
+    o=k==1||k==3?o.yx:vec2(.93*o.x-.37*o.y,.37*o.x+.93*o.y);float big=r*(k==0?1.:k==1?.6:.2);
+    o.x*=1.+smoothstep(0.,r,o.y)*big*1.6;o.y*=mix(1.12,.72,clamp(big*2.6,0.,1.)*step(0.,o.y)+.35*u2);
+    float an=u2*6.2832;vec2 e2=vec2(cos(an),sin(an))*r*(.75+.35*u);float l=length(o)/r,l2=length(o-e2)/(r*(.35+.4*u2));if(u2>.42)l=-log2(exp2(-7.*l)+exp2(-7.*l2))/7.;l+=(wn_(o/r*1.7+i)-.5)*.42;l=max(l,0.);
+    if(l<1.){float cv=vis*(1.-smoothstep(.84,1.,l))*mix(clr,1.,k==0?.35:0.);if(cv>D){D=cv;sl=o/r*(.45+.5*l);paneR=l;}}}}
+  if(shD>0.){sl=mix(sl,shS,shD*.85);D=max(D,shD*.42);}
   // a sheet of water after a hit: it slides down in waves and is torn open again within seconds. Close behind the blade a thin film shows for a moment
   float fm=A.z*smoothstep(0.,.25,sec);if(fm>.01){float f1=wn_(vec2(q.x*15.+.8*sin(q.y*6.),q.y*2.2+s_pt*2.6)),f2=wn_(vec2(q.x*37.+f1*2.,q.y*4.+s_pt*3.7)),sh=smoothstep(.95-fm*1.1,1.6-fm*1.1,f1*.6+f2*.4);sl=mix(sl,vec2(f1-.5,f2-.5)*1.3,sh);D=max(D,sh*.34);}
   if(sec<.35&&A.x>.05){float s_=(1.-sec/.35)*vr;sl+=vec2(0.,(wn_(vec2(q.y*260.,q.x*9.))-.5)*.35)*s_;D=max(D,.10*s_);}
   slopeN.xy+=sl*.8;paneD=D;
   float far=smoothstep(.0006,.004,px);paneV=A.x*fresh*(.04+.24*far)*(.8+.4*tone);
   // fog inside: thick at the edges and corners, thinner where the warm air of the window heating rises, never an even layer
-  vec2 ed=vec2(C.z,C.w)-abs(q);float fe=1.-smoothstep(0.,.30,min(ed.x,ed.y*1.3)),fb=A.w*(.28+.95*fe+.5*smoothstep(-.3,.33,q.y))*(.75+.5*wn_(q*7.+float(id)*4.1));paneV=max(paneV,min(.82,fb));paneD*=1.-.6*paneIn*min(1.,fb);}
+  vec2 ed=vec2(C.z,C.w)-abs(q);float fe=1.-smoothstep(0.,.30,min(ed.x,ed.y*1.3)),fb=A.w*(.28+.95*fe+.5*smoothstep(-.3,.33,q.y))*(.75+.5*wn_(q*7.+float(id)*4.1));paneV=max(paneV,min(.82,fb));paneV=max(paneV,wht*.72);paneD*=1.-.6*paneIn*min(1.,fb);}
  `;
  // ---- materials ----
  // rough, metal, brightness for each part that differs from its paint. Metal is only set where the real thing is bare or thinly coated metal.

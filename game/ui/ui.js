@@ -22,17 +22,17 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  const steps=[1,5,10,30];let paused=false;
  const pace=()=>{const v=+$('tc').value;$('pace').classList.toggle('paused',paused);$('pause').classList.toggle('on',paused);$('pause').setAttribute('aria-pressed',paused);$('pause').setAttribute('aria-label',paused?'Continue':'Pause');
   for(const b of document.querySelectorAll('[data-tc]')){const s=+b.dataset.tc;b.classList.toggle('on',s===v);b.classList.toggle('lit',s<=v)}};
- const pause=v=>{paused=!!v;pace()},setTc=v=>{$('tc').value=v;pause(false)};
+ const pause=v=>{paused=!!v;pace()},setTc=v=>{$('tc').value=v;pause(false)},turn=()=>{if(paused)$('tc').value=1;pause(!paused)}; // after a pause time always goes on at 1x
  function init(R,cam){
   document.querySelectorAll('[data-tc]').forEach(b=>{b.onclick=()=>{setTc(+b.dataset.tc);b.blur()};b.oncontextmenu=e=>{e.preventDefault();setTc(steps[Math.max(0,steps.indexOf(+$('tc').value)-1)])}});
-  $('pause').onclick=e=>{pause(!paused);e.currentTarget.blur()};$('pause').oncontextmenu=e=>e.preventDefault();pace();
+  $('pause').onclick=e=>{turn();e.currentTarget.blur()};$('pause').oncontextmenu=e=>e.preventDefault();pace();
   $('clock').onclick=()=>{zulu=!zulu;minute=-1;clock()};
   $('oc').onchange=e=>{const v=e.target.value.trim();NAV.order(v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360);e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
   $('time').oninput=e=>ms=fromLocal($('date').value,+e.target.value);$('date').onchange=()=>ms=fromLocal($('date').value,+$('time').value);
   const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};
   // Backspace hides and shows everything that lies over the picture
   const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
-  addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')){if(!e.repeat)pause(!paused)}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
+  addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')){if(!e.repeat)turn()}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
   addEventListener('resize',()=>layout(R,cam));new ResizeObserver(under).observe($('ctl'));layout(R,cam);clock()}
  return{init,inset,fromLocal,pause,get paused(){return paused},get rate(){return paused?0:+$('tc').value}, // simulated seconds for each real one
   get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},// the time so many ms from now, written like the clock; +1 for the next day

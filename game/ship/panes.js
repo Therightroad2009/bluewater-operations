@@ -1,6 +1,8 @@
 // WATER ON THE BRIDGE WINDOWS: how wet every single pane is, the wipers, and the fog on the inside of the glass. shipmat.js draws the drops from these numbers,
 // on both faces of the glass, so the same water is seen from outside and from the bridge. Visual only.
 // WHAT WETS A PANE: rain by the way the pane faces against the wind over the deck, spray of the bow that really arrives there (wetship.js), mist. It dries in wind and sun.
+// A SPLASH is one piece of bow spray that really meets a pane (bowspray.js follows it): it has its place, size and age, bursts, runs down and tears open into drops,
+// and the blade that passes over it takes it away. Up to SP splashes stand on one pane; a new one replaces the oldest.
 // THE WIPERS work by themselves, like with a rain sensor: a stroke begins when enough new water stands in the wiped part. Light rain gives single strokes with long pauses,
 // heavy rain and spray make them run without a pause and faster. When no more water comes, the last stroke leaves the glass clear and the arm rests.
 // They run in real time at every time compression, like all small things. EST: rates, sizes and times are chosen by eye.
@@ -14,9 +16,9 @@ const L=[];{const lo=[[10.12,4.41],[16.74,4.41],[18.83,2.41]],hi=[[10.12,4.5],[1
  [side,row(len(1,2),2,.13),[[.13,.13+fw],[.27+fw,1.35+fw],[f-.13-fw,f-.13]],row(len(3,4),2,.13),side.map(q=>[s-q[1],s-q[0]]).reverse()].forEach((win,i)=>{const a=A[i],X=nrm(sub(A[i+1],a)),n=nrm(cross(X,sub(B[i],a))),Y=cross(n,X);
   for(const[u,v]of win)L.push({p:a.map((c,k)=>c+X[k]*(u+v)/2+Y[k]*.48),X,Y,n,w:(v-u)/2-.012,h:.318,wiper:v-u>.9})});
  for(const z of[1,-1])L.push({p:[16.2,10.79,z*5.8],X:[z,0,0],Y:[0,1,0],n:[0,0,z],w:1.5,h:.4,wiper:false})} // the windows in the screens of the bridge wings
-const N=L.length,A=new Float32Array(N*4),B=new Float32Array(N*4),C=new Float32Array(N*4);
+const SP=4,N=L.length,H=new Float32Array(N*SP*4),A=new Float32Array(N*4),B=new Float32Array(N*4),C=new Float32Array(N*4);
 // a: water that arrives now, 0..1. cover: share of the glass under drops. film: a sheet of water after a hit. fog: inside. phase: 0 at rest, 1 at the other end, 2 back. clock and gone count in seconds of full rain
-L.forEach((q,i)=>Object.assign(q,{a:0,cover:0,film:0,flow:0,fog:0,phase:0,stroke:1,clock:97*i%61,gone:1e3,was:0,wake:.085+.03*((i*7)%5)/4}));
+L.forEach((q,i)=>Object.assign(q,{a:0,cover:0,film:0,flow:0,fog:0,phase:0,stroke:1,hit:0,clock:97*i%61,gone:1e3,was:0,wake:.085+.03*((i*7)%5)/4}));
 // number of the pane a point of the glass belongs to, and its place on it
 const find=(x,y,z)=>{for(let i=0;i<N;i++){const q=L[i],d=[x-q.p[0],y-q.p[1],z-q.p[2]],u=dot(d,q.X),v=dot(d,q.Y);if(Math.abs(dot(d,q.n))<(i<15?.08:.6)&&Math.abs(u)<q.w+.02&&Math.abs(v)<q.h+.02)return[u,v,i]}return[0,0,0]};
 // ---- arms and blades: one mesh for all wipers, moved only while a wiper runs ----
@@ -31,14 +33,23 @@ const boxes=()=>{const P=[],G=new THREE.BufferGeometry(),K=[],F=[[0,1,3,2],[4,6,
    for(const k of[-.022,.022]){bar(q,o,[k,q.h+.03,.045],[x+k,y,.012],.006,.005);o+=24}bar(q,o,[x,y-BLADE,.004],[x,y+BLADE,.004],.009,.011);o+=24}G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=true};
  place();return{G,place}};
 let W=null;const eye=new THREE.Vector3();
-root.PANES={L,N,find,room:{value:0}, // room: 1 while the camera is inside the bridge
- enter(p,hull){hull.worldToLocal(eye.copy(p));PANES.room.value=eye.x>11.3&&eye.y>10.95&&eye.y<13.02&&Math.abs(eye.z)<4.4-Math.max(0,eye.x-16.75)*.95&&eye.x<18.95?1:0},uniforms:{s_pa:{value:A},s_pb:{value:B},s_pc:{value:C},s_pt:{value:0}},glsl:`#define PN_ ${N}\n#define PARM ${ARM.toFixed(3)}\n#define PSW ${SWING.toFixed(3)}\n#define PBL ${BLADE.toFixed(3)}\n`,
+let sd=9;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+// a piece of spray at (x, y, z), in the ship's axes, with its speed over the ship, that has moved for dt seconds; size in m, str 0..1
+const splash=(x,y,z,ru,rv,rw,size,str,dt)=>{if(y<11.2||y>14.4)return;for(let i=0;i<15;i++){const q=L[i],a=(x-q.p[0])*q.n[0]+(y-q.p[1])*q.n[1]+(z-q.p[2])*q.n[2];if(a>1.5||a<-3)continue;
+  const s=ru*q.n[0]+rv*q.n[1]+rw*q.n[2],b=a-s*dt,e=.3*size;let k=0,p=1;// place before: b in front of the glass, now a
+  if(s<0&&a<=.05&&b>-.05)k=Math.max(0,a/s);else if(a>0&&a<e&&s<2.5)p=dt*2.2;else continue; // straight against it, or the edge of a sheet that brushes along the side
+  if(p<1&&rnd()>p)continue;x-=ru*k;y-=rv*k;z-=rw*k;const u=(x-q.p[0])*q.X[0]+(y-q.p[1])*q.X[1]+(z-q.p[2])*q.X[2]+(rnd()-.5)*size*.7,v=(x-q.p[0])*q.Y[0]+(y-q.p[1])*q.Y[1]+(z-q.p[2])*q.Y[2]+(rnd()-.5)*size*.7;if(Math.abs(u)>q.w+.12||Math.abs(v)>q.h+.12)return;
+  const w=cl(.3+.32*size*str+.02*Math.max(0,-s))*(p<1?.6:1);let j=i*SP;for(let m=j;m<i*SP+SP;m++){if(!(H[m*4+3]>0)){j=m;break}if(H[m*4+2]>H[j*4+2])j=m}H[j*4]=u;H[j*4+1]=v;H[j*4+2]=0;H[j*4+3]=w;q.hit+=w;stat.n++;return}},stat={n:0};
+root.PANES={L,N,find,splash,stat,room:{value:0}, // room: 1 while the camera is inside the bridge
+ enter(p,hull){hull.worldToLocal(eye.copy(p));PANES.room.value=eye.x>11.3&&eye.y>10.95&&eye.y<13.02&&Math.abs(eye.z)<4.4-Math.max(0,eye.x-16.75)*.95&&eye.x<18.95?1:0},uniforms:{s_pa:{value:A},s_pb:{value:B},s_pc:{value:C},s_ph:{value:H},s_pt:{value:0}},glsl:`#define PN_ ${N}\n#define PSP ${SP}\n#define PARM ${ARM.toFixed(3)}\n#define PSW ${SWING.toFixed(3)}\n#define PBL ${BLADE.toFixed(3)}\n`,
  wipers(mat){W=boxes();return new THREE.Mesh(W.G,mat)},
  // wdt: real time, 0 in a pause; sdt: simulated time; humid: 0..1 from the weather
  step(wdt,sdt,wet,humid){if(!(wdt>0))return;const w=wet.weather,air=Math.hypot(w.ax,w.az),lean=Math.min(1,air/11),s=Math.min(sdt,20),damp=cl((humid-.8)/.18);let moved=false;PANES.uniforms.s_pt.value+=wdt;
   L.forEach((q,i)=>{// rain driven against the pane; the brow of the roof keeps off what falls straight
    const face=air>.1?Math.max(0,-(w.ax*q.n[0]+w.az*q.n[2])/air):0,rain=w.rain*(.12+.88*lean*face);
-   const c=cl((q.p[0]+56)/2,0,55)|0,r=6*56+c,k=wet.fs[r],l=wet.fs[12*56+r],f=Math.abs(q.p[2])<1?(k+l)/2:q.p[2]>0?l:k,hit=Math.max(0,f-q.was);q.was=f;
+   const c=cl((q.p[0]+56)/2,0,55)|0,r=6*56+c,k=wet.fs[r],l=wet.fs[12*56+r],f=Math.abs(q.p[2])<1?(k+l)/2:q.p[2]>0?l:k,hit=Math.max(0,f-q.was)*.5+q.hit*.42;q.was=f;q.hit=0;
+   // a splash drains and dries; it is gone when it is old or when nothing of it can be left
+   for(let m=i*SP*4;m<i*SP*4+SP*4;m+=4)if(H[m+3]>0){H[m+2]+=wdt;H[m+3]-=wdt*(.012+.03*w.dry)*(H[m+2]>4?1:0);if(H[m+3]<.05)H[m+3]=0}
    q.film=cl(q.film*Math.exp(-wdt/2.2)+hit*2.6);q.a+=(Math.max(rain,q.film*.9)-q.a)*(1-Math.exp(-wdt*(q.film>q.a?6:.9)));
    const goal=Math.max(q.a>.004?.45+.55*Math.sqrt(q.a):0,.3*w.mist);
    if(goal>q.cover)q.cover+=(goal-q.cover)*(1-Math.exp(-s*(.02+q.a*.35)-hit*4));else q.cover=Math.max(goal,q.cover-s*(.2+w.dry)/150);
