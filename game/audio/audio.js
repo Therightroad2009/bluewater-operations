@@ -1,7 +1,7 @@
 // The sound of the ship and the sea. Reads the simulation twenty times a second and never writes to it.
 // The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute button are shared.
 // Everything runs on a fixed set of players and filters made once; settings glide, nothing is rebuilt. See sounds.js for the sounds themselves.
-window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random,D=Math.PI/180;
+window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=WATEREAR({cam,hullRoot,ship}),$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random,D=Math.PI/180;
  const CATS={engine:['Engine',1],ocean:['Sea and hull water',1],wind:['Wind',1],weather:['Rain and thunder',1],hull:['Ship machinery',1],other:['Reef and shore',1]},vol={},plain=()=>{for(const k in CATS)vol[k]=CATS[k][1];vol.master=.75;vol.ui=1};plain();
  let wetK=0,airOn=true,airZ=-1;let ctx=null,clock=null,mode='wait',bank=null,G=null,snap=false,last=-1,t=0,dt=.05;const maker=SOUNDS.maker();
  const save=()=>{try{localStorage.setItem('cw-sound',JSON.stringify({n:2,vol,off:mode==='off'}))}catch(_){}};
@@ -40,12 +40,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   E.turbo=[2350,2980].map((f,i)=>{const a=gain(E.air.in,0),b=filt(a,'bandpass',f,16);src(B.pink,b,1,5+i*3);return{g:a,f:b}});
   // propellers: broad rush and the hiss of cavitation, both pulsing as the blades pass
   const P=g.prop={sp:spot('engine')};P.rush=gain(P.sp.in,0);P.rf=filt(P.rush,'lowpass',420,.6);src(B.pink,P.rf,.9,1);P.hiss=gain(P.sp.in,0);src(B.water,filt(P.hiss,'highpass',500,.5),1.15,3);P.beat=src(B.blade,P.m1=gain(P.rush.gain,0),0);P.beat.connect(P.m2=gain(P.hiss.gain,0));
-  g.stern=spot('ocean');src(B.water,g.sternf=filt(g.stern.in,'lowpass',1400,.5),.62,6);src(B.pink,filt(gain(g.stern.in,.7),'lowpass',260),.7,8);
   // sea
   g.bed=wide('ocean',B.pink,'lowpass',400,.4);g.far=wide('ocean',B.pink,'bandpass',260,.5);g.lap=wide('ocean',B.water,'lowpass',2600,.4);
-  g.side=spot('ocean');src(B.water,g.sidef=filt(g.side.in,'lowpass',3000,.4),.9,2);g.bow=spot('ocean');src(B.water,g.bowf=filt(g.bow.in,'lowpass',3000,.4),.78,7);src(B.pink,filt(gain(g.bow.in,.6),'lowpass',420),.8,3);
-  // water thrown up by the bow: the roar of the sheet while it is being thrown, and its fall back into the sea
-  g.throw=spot('ocean');src(B.water,g.throwf=filt(g.throw.in,'lowpass',2000,.4),.7,4);src(B.pink,filt(gain(g.throw.in,.9),'lowpass',700),1,6);g.fall=spot('ocean');src(B.spatter,g.fallf=filt(g.fall.in,'lowpass',5000,.4));
   // wind over the sea, and in the masts and wires
   g.wind=wide('wind',B.pink,'lowpass',300,.5);g.gust=wide('wind',B.pink,'bandpass',500,.7);g.mast=spot('wind');g.wire=[1,1.52,2.31].map((k,i)=>{const a=gain(g.mast.in,0),b=filt(a,'bandpass',300*k,22);src(B.pink,b,1,4*i+1);return{g:a,f:b,k,d:drift(.35,.15,1)}});
   g.rain=wide('weather',B.rainsea,'lowpass',7000,.4);g.deck=spot('weather');src(B.raindeck,g.deck.in);
@@ -62,10 +58,10 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   // At speed 18 blades pass in a second. Deep swelling at that rate, above all in a bright hiss, is heard as an electric buzz and not as water
   W.prop=wspot('engine');W.throb=gain(W.prop.in,0);src(B.pink,filt(W.throb,'lowpass',105,1.1),.8,2);W.rush=gain(W.prop.in,0);src(B.pink,W.rf=filt(W.rush,'bandpass',260,.45),1,7);W.crack=gain(W.prop.in,0);src(B.ucrack,W.cf=filt(W.crack,'lowpass',900,.5));
   W.beat=src(B.blade,W.b1=gain(W.throb.gain,0),0);W.beat.connect(W.b2=gain(W.rush.gain,0));W.beat.connect(W.b3=gain(W.crack.gain,0));
-  W.wash=wspot('ocean');src(B.umove,W.wf=filt(W.wash.in,'lowpass',700,.5),1.7,3);src(B.water,filt(gain(W.wash.in,.45),'lowpass',900,.5),.5,5);
-  W.flow=wspot('ocean');src(B.pink,W.ff=filt(W.flow.in,'bandpass',330,.4),.9,8);src(B.umove,gain(W.flow.in,.5),1.25,1);
   // a fixed number of places for short sounds
-  g.pool=Array.from({length:14},()=>{const f=filt(master,'lowpass',8000,.5),p=c.createStereoPanner(),a=(coarse(p.pan),gain(p,0));p.connect(f);return{f,p,g:a,end:-1,to:f}});
+  const voices=n=>Array.from({length:n},()=>{const f=filt(master,'lowpass',8000,.5),p=c.createStereoPanner(),a=(coarse(p.pan),gain(p,0));p.connect(f);return{f,p,g:a,end:-1,to:f}});g.pool=voices(12);g.waves=voices(14);
+  // the ship in the water: a system of its own (audio/water)
+  g.hull=HULLSOUND({ship,ear,kit:{gain,filt,src,spot,wspot,lv,set,drift,bank:B,wet:sub,shot:(k,cat,h,v,rate,late,cap)=>fire(g.waves,k,cat,h,v,rate,late,cap)}});
   return g};
 
  // LISTENER. Level falls with distance, air and water dull the sound, and the surface between two media lets little through.
@@ -76,14 +72,17 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   const back=Math.max(0,-(x*F_.x+y*F_.y+z*F_.z)*n)*d/(d+ref);lp*=1-.4*back;g*=1-.12*back;if(under)lp=Math.min(lp,5200);
   return{g,lp:cl(lp,60,16000),pan:cl((x*R_.x+y*R_.y+z*R_.z)/Math.hypot(d,ref*.4)*(under?.45:.85),-1,1),d}};
  const place=(s,p,ref,roll,wet,g,cap=16000)=>{const h=hear(p,ref,roll,wet);lv(s,g*h.g);set(s.f.frequency,Math.min(cap,h.lp));set(s.p.pan,h.pan);return h};
- // one short sound from the pool
- const shot=(k,cat,p,ref,roll,wet,g,rate=1,late=0,cap=16000)=>{const h=p?hear(p,ref,roll,wet):{g:1,lp:cap,pan:0,d:0},lv=g*h.g;if(lv<.004)return null;const q=G.pool.find(q=>q.end<t);if(!q)return null;const a=bank[k],b=a[a.last_=((a.last_||0)+1+(rnd()*(a.length-1)|0))%a.length],at=t+.01+late+Math.min(1.6,h.d/(under?1480:343)),len=b.duration/rate;
-  const bus=under?G.wcat:G.cat;if(under){h.lp=Math.min(h.lp,1500)}if(q.cat!==cat||q.bus!==bus){q.f.disconnect();q.f.connect(bus[cat]);q.cat=cat;q.bus=bus}
-  for(const[pr,v]of[[q.g.gain,lv],[q.f.frequency,Math.min(cap,h.lp)],[q.p.pan,h.pan]]){pr.cancelScheduledValues(t);pr.setValueAtTime(v,t)}
+ // the same for a place on the ship while the listener is under water: sound carries far there and comes from everywhere
+ const sub_={g:0,lp:0,pan:0,d:0},sub=(x,y,z,ref)=>{const p=hullAt(x,y,z),a=p.x-cam.position.x,b=p.y-cam.position.y,c=p.z-cam.position.z,d=Math.hypot(a,b,c);sub_.g=ref/(ref+.62*Math.max(0,d-ref*.4));sub_.lp=2.2e6/(d+190);sub_.pan=cl((a*R_.x+b*R_.y+c*R_.z)/Math.hypot(d,ref*.7)*.4,-1,1);sub_.d=d;return sub_};
+ // one short sound from a pool of voices. h: how it is heard (loudness, brightest note, direction, distance); never the same variation twice in a row
+ const fire=(pool,k,cat,h,lv,rate=1,late=0,cap=16000)=>{if(lv<.004)return null;const q=pool.find(q=>q.end<t);if(!q)return null;const a=bank[k],b=a[a.last_=((a.last_||0)+1+(rnd()*(a.length-1)|0))%a.length],at=t+.01+late+Math.min(1.6,h.d/(under?1480:343)),len=b.duration/rate;
+  const bus=under?G.wcat:G.cat,lp=under?Math.min(h.lp,1500):h.lp;if(q.cat!==cat||q.bus!==bus){q.f.disconnect();q.f.connect(bus[cat]);q.cat=cat;q.bus=bus}
+  for(const[pr,v]of[[q.g.gain,lv],[q.f.frequency,Math.min(cap,lp)],[q.p.pan,h.pan]]){pr.cancelScheduledValues(t);pr.setValueAtTime(v,t)}
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(q.g);s.start(at);s.onended=()=>s.disconnect();q.end=at+len+.05;return q};
+ const shot=(k,cat,p,ref,roll,wet,g,rate,late,cap=16000)=>{const h=p?hear(p,ref,roll,wet):{g:1,lp:cap,pan:0,d:0};return fire(G.pool,k,cat,h,g*h.g,rate,late,cap)};
 
  // state that follows the ship with its own inertia
- let rpm=400,load=0,cavS=0,impact=0,hitN=-1,hitAt=-9,flash=0,nextM=8,nextC=0,windS=0,shoreW=0,depth_=0,dr0=0,dp0=0;const probes=[-44,-22,0,24,46].map(x=>({x,v:0,next:0,e:null})),shoreP=new THREE.Vector3(),st={},own={};
+ let rpm=400,load=0,cavS=0,flash=0,nextM=8,nextC=0,windS=0,shoreW=0,depth_=0,dr0=0,dp0=0;const shoreP=new THREE.Vector3(),st={},own={};
  const slow=(k,v,tc)=>own[k]=own[k]===undefined||snap?v:own[k]+(v-own[k])*(1-Math.exp(-dt/tc));
  const hullAt=(x,y,z)=>hullRoot.localToWorld(W_.set(x,y,z)),vary=[drift(.23,.7,1.15),drift(.31,.6,1.2),drift(.17,.55,1.25),drift(.27,.6,1.2),drift(.9,.75,1.15),drift(1.1,.7,1.2)];
 
@@ -107,35 +106,17 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   const n=P.shaft,push=cl(Math.abs(P.T)/1e6),cav=cavS=slow('cav',(e.cav[0]+e.cav[1])/2,.25),turn=ss(.1,1.2,n),rush=turn*(.12+.5*f+.38*push);
   set(g.prop.beat.playbackRate,n,.1);set(g.prop.rush.gain,rush);set(g.prop.m1.gain,rush*.08);set(g.prop.rf.frequency,220+500*f+700*cav);set(g.prop.hiss.gain,.45*cav);set(g.prop.m2.gain,.05*cav);
   place(g.prop.sp,hullAt(-46,-3.2,cl(L.z,-3,3)),18,1,1,1);
-  const churn=turn*cl(.55*Math.pow(push,.8)+.45*sp*f);place(g.stern,hullAt(-55,0,cl(L.z,-4,4)),26,.85,.35,.95*churn*V[0]);set(g.sternf.frequency,700+1900*churn);
 
-  // SEA
-  g.bed.forEach((q,i)=>{lv(q,air*(.05+.46*sea)*mix(.45,1,lowDown)*V[1+i],.5);set(q.f.frequency,170+520*sea+160*V[2],.5)});
-  g.far.forEach((q,i)=>lv(q,air*(.03+.3*sea)*V[3-i],.6));
-  g.lap.forEach((q,i)=>{lv(q,air*lowDown*lowDown*(.045+.2*sea)*V[2+i],.5);set(q.f.frequency,3200+3200*sea,.5)});
-  const flow=Math.pow(sp,1.5),work=slow('work',cl(hs*.12)*(.4+.6*sp),1.5);
-  place(g.side,hullAt(hx,0,side*6.6),20,.95,.45,(.72*flow+.3*work+.012)*V[4]);set(g.sidef.frequency,1700+4300*Math.sqrt(sp));
-  place(g.bow,hullAt(47,.5,side*2),22,.95,.4,(.95*flow+.45*work*ss(.05,.4,sp))*V[5]);set(g.bowf.frequency,1500+4000*Math.sqrt(sp));
-
-  // WATER AGAINST THE HULL. The same waves and ship motion that are drawn: a wave rising up the plating makes the sound.
-  const seen=dist<170;for(const q of probes){const p=hullAt(q.x,0,side*6.4),X=p.x,Z=p.z,eta=e.height(X,Z),rel=eta-(P.h+q.x*P.pitch+side*6.4*P.roll),v=q.e===null||snap?0:(rel-q.e)/dt/(e.tc||1);q.e=rel;q.v+=(v-q.v)*.35;
-   if(seen&&t>q.next&&q.v>.1+.09*Math.min(hs,4)){q.next=t+1.1+2.6*rnd();const a=cl(Math.pow(q.v/2.6,.9)*(.55+.6*rnd()),.03,1);p.set(X,0,Z);shot('wash','ocean',p,12,1.1,.5,.85*a,mix(1.25,.72,cl(a))*(.9+.2*rnd()),0,1500+5500*a);
-    if(q.v>1.5&&rnd()<.6)shot('splash','ocean',p,12,1.1,.4,.5*a,.75+.3*rnd(),.25+.3*rnd());if(q.v>2.9&&rnd()<.5)shot('slam','ocean',p,16,1,.5,.35*a,1.1+.2*rnd())}}
-  // THE BOW FALLING INTO A WAVE. bowspray.js measures each fall: how fast hull and water meet, and whether the bow had left the water.
-  // 0.7 m/s is a soft slosh, 3 a solid blow, 7 and more a heavy crash. Strength changes loudness, pitch, brightness and which layers are heard.
-  const H=e.hit,fast=e.tc||1;if(hitN<0)hitN=H.n;if(H.n!==hitN){hitN=H.n;
-   // with time running fast, falls follow each other too quickly to hear one by one: keep some of them, softer
-   if(t>hitAt+(fast>1?1.3:.35)){hitAt=t;const a=cl((H.v-.6)/5.4),q=(H.out?1.12:.9)*(fast>5?.6:1),s=H.side,ref=34+36*a;
-    if(a<.3)shot('wash','ocean',hullAt(46,.5,s*3),18,1,.45,(.8+3*a)*q,mix(1.15,.85,a/.3)*(.93+.14*rnd()),0,4500+9000*a);
-    if(a>.12){const b=cl((a-.12)/.88);shot('bowburst','ocean',hullAt(44,1.5,s*4),ref,.85,.35,(.75+2.5*Math.pow(b,.55))*q,mix(1.42,.92,b)*(.94+.12*rnd()),.03+.05*b,7000+11000*b);
-     shot('bowslap','ocean',hullAt(47,2,s*3),ref,.8,.25,(.5+2.6*Math.pow(b,.6))*(H.out?1.15:.8)*q,mix(1.3,.85,b)*(.92+.16*rnd()),0,16000);
-     if(H.out||a>.3)shot('bowhit','hull',hullAt(42,-.5,s),ref,.8,.6,(.3+2.35*Math.pow(b,.88))*q,mix(1.35,.8,b)*(.95+.1*rnd()));}
-    if(a>.62)shot('bowburst','ocean',hullAt(36,2,-s*5),ref,.85,.3,.9*a*q,mix(1.05,.7,a)*(.92+.16*rnd()),.16+.12*rnd(),7000);
-    st.stress=Math.max(st.stress||0,a*(H.out?1:.7))}}impact=e.impact;
-  {const up=slow('throw',Math.pow(cl(e.impact/1.7),1.2)*(fast>5?.6:1),.09),dn=slow('fall',1-Math.exp(-e.land/140),.12);place(g.throw,hullAt(40,2,side*4),30,.9,.3,1.15*up);set(g.throwf.frequency,2600+8000*up,.1);place(g.fall,hullAt(24,0,side*10),26,.9,.35,1.15*dn);set(g.fallf.frequency,5000+7000*dn,.2)}
-  if(seen&&rnd()<dt*(.1+.5*sea+.35*sp)*(hs>.15?1:.3))shot('splash','ocean',hullAt(cl(L.x+(rnd()-.5)*50,-52,52),0,side*(7+rnd()*5)),10,1.1,.3,(.1+.3*sea)*(.4+.6*rnd()),.8+.6*rnd());
+  // SEA. Behind the walls and windows of a closed room the open sea is weaker too, like the water at the hull
+  ear.begin(e.windX,e.windZ);const shut=mix(1,ear.room?ear.room.air:1,ear.inside);
+  g.bed.forEach((q,i)=>{lv(q,shut*air*(.05+.46*sea)*mix(.45,1,lowDown)*V[1+i],.5);set(q.f.frequency,170+520*sea+160*V[2],.5)});
+  g.far.forEach((q,i)=>lv(q,shut*air*(.03+.3*sea)*V[3-i],.6));
+  g.lap.forEach((q,i)=>{lv(q,shut*air*lowDown*lowDown*(.045+.2*sea)*V[2+i],.5);set(q.f.frequency,(3200+3200*sea)*(1-.86*ear.inside),.5)});
+  const work=slow('work',cl(hs*.12)*(.4+.6*sp),1.5);
+  // THE SHIP IN THE WATER: bow, sides, stern and wake
+  g.hull.step({t,dt,fast:e.tc||1,snap,under,wetK,P,hs,stations:e.stations,hit:e.hit,impact:e.impact,land:e.land});st.stress=Math.max(st.stress||0,g.hull.stress);
   // crests breaking out on the water around the listener
-  if(!under&&high<140&&rnd()<dt*.75*ss(9,30,e.windTrue)){const a=rnd()*6.28,r=18+rnd()*110;W_.set(near.x+Math.cos(a)*r,0,near.z+Math.sin(a)*r);shot('wash','ocean',W_,16,1.1,0,(.2+.45*sea)*(.4+.6*rnd()),.55+.4*rnd(),0,2600)}
+  if(!under&&high<140&&rnd()<dt*.75*ss(9,30,e.windTrue)){const a=rnd()*6.28,r=18+rnd()*110;W_.set(near.x+Math.cos(a)*r,0,near.z+Math.sin(a)*r);shot('wash','ocean',W_,16,1.1,0,shut*(.2+.45*sea)*(.4+.6*rnd()),.55+.4*rnd(),0,2600*(1-.8*ear.inside))}
   // the same heard from below: the dull rumble of a crest that breaks somewhere overhead, weaker with depth
   if(under&&depth_<30&&rnd()<dt*.6*ss(9,30,e.windTrue)){const a=rnd()*6.28,r=5+rnd()*45;W_.set(near.x+Math.cos(a)*r,0,near.z+Math.sin(a)*r);shot('wash','ocean',W_,16,1,1,(.16+.4*sea)*(.4+.6*rnd())*Math.exp(-depth_/14),.42+.25*rnd(),0,900)}
 
@@ -172,14 +153,13 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
    set(W.lines.gain,.2+.62*load);set(W.grind.gain,(.14+.75*load)*V[4]);pl(W.eng,hullAt(cl(L.x,-26,4),-2,cl(L.z,-4,4)),42,.78*full);
    pl(W.gen,hullAt(cl(L.x,-30,20),-2,cl(L.z,-4,4)),22,.2);W.res.forEach((q,i)=>set(q.a.gain,q.d()*(.15+.85*load*(.4+.6*x)+.35*work+.8*(st.stress||0))*1.5,.4));pl(W.ring,hullAt(cl(L.x,-46,40),-2,cl(L.z,-4,4)),20,.5*full);
    const th=turn*(.16+.5*push+.4*f),ru=turn*(.05+.3*f+.4*push);set(W.beat.playbackRate,n,.1);set(W.throb.gain,th*1.5);set(W.b1.gain,th*.55);set(W.rush.gain,ru);set(W.b2.gain,ru*.2);set(W.rf.frequency,190+300*f+260*cav);set(W.crack.gain,.7*cav);set(W.b3.gain,.07*cav);set(W.cf.frequency,900+500*cav);
-   pl(W.prop,hullAt(-46,-3.2,cl(L.z,-3,3)),30,1.05*(.65+.35*full));pl(W.wash,hullAt(cl(L.x,-90,-52),-3,cl(L.z,-4,4)),18,.8*churn*V[0]);set(W.wf.frequency,380+700*churn);
-   pl(W.flow,hullAt(hx,-1.5,side*6),13,(.85*flow+.22*work+.01)*V[5]);set(W.ff.frequency,230+420*sp)}
+   pl(W.prop,hullAt(-46,-3.2,cl(L.z,-3,3)),30,1.05*(.65+.35*full))}
   else for(const q of g.Wall||(g.Wall=Object.values(g.W).flat().filter(q=>q&&q.to)))lv(q,0);
   // both sets are never at full loudness together; the last of the sound from the air is dull
   {const dry=wetK<1;if(dry)airZ=-1;else if(airZ<0)airZ=t;const on=dry||t<airZ+1;if(on!==airOn){airOn=on;if(on)g.airG.connect(g.low);else g.airG.disconnect(g.low)}}
   set(g.airG.gain,Math.cos(wetK*Math.PI/2),.05);set(g.watG.gain,Math.sin(wetK*Math.PI/2),.05);set(g.wet.frequency,18000*Math.pow(.028,wetK),.05);
   for(const k in CATS){set(g.cat[k].gain,vol[k]*vol[k],.1);set(g.wcat[k].gain,vol[k]*vol[k],.1)}set(g.wm.gain,vol.master*vol.master*.4,.1);set(g.master.gain,vol.master*vol.master*.62,.1);
-  Object.assign(st,{rpm,load,cav,kn,rain,under,dist,shots:g.pool.filter(q=>q.end>t).length,impact})};
+  Object.assign(st,{rpm,load,cav,kn,rain,under,dist,shots:g.pool.filter(q=>q.end>t).length,blows:g.waves.filter(q=>q.end>t).length,water:g.hull.state})};
 
  // SWITCHING ON, MUTING, HIDING THE TAB. The players keep their place, so nothing restarts; the picture's state is applied in silence, then faded in.
  let quiet=true,sleep=0;const fade=(v,tc)=>{const p=G.out.gain;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,tc)};
@@ -196,7 +176,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
  {const d=document.createElement('details'),b=document.createElement('button'),L=[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>LEVEL(n,{v:k},()=>vol[k],v=>{vol[k]=v;save()}));
   d.id='mixer';d.innerHTML='<summary>Sound levels</summary>';b.type='button';b.textContent='Default levels';b.onclick=()=>{plain();for(const l of L)l.show();save()};d.append(...L,b);$('dev').insertBefore(d,$('bench'))}
 
- return{state:st,vol,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
+ return{state:st,ship,vol,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock
   attach(c,k){ctx=c;clock=k;mode='on';while(!maker.tick(50));},
   update(e){if(!maker.ready){maker.tick(document.hidden?20:2.5);return}if(!ctx||!live()||ctx.state!=='running'&&!(ctx instanceof OfflineAudioContext))return;

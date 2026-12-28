@@ -58,7 +58,7 @@ input{vertical-align:middle;width:140px}
 <script src="ui/identity/identity.js"></script><script src="ui/identity/cursor.js"></script><script src="ui/identity/hints.js"></script><script src="ui/identity/hint-texts.js"></script><script src="ui/identity/seen.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
-<script src="content/vessels/pes/vessel.js"></script>
+<script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
 <script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/shipmat.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
@@ -81,7 +81,7 @@ input{vertical-align:middle;width:140px}
 <script src="ship/bowspray.js"></script><script src="land/shorespray.js"></script><script src="land/trees.js"></script><script src="land/towns.js"></script><script src="ocean/hullwater.js"></script><script src="ship/deckwater.js"></script>
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
-<script src="audio/sounds.js"></script>
+<script src="audio/sounds.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
 <script src="audio/audio.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -189,7 +189,7 @@ const fog=FOG({R,U,cam,common:COMMON});look.fog=fog;let fogShip=1;
 const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf,pes}),WASH={wm:{value:new THREE.Matrix4()},ws:{value:new Float32Array(64)},wq:{value:new THREE.Vector4()},wv:{value:new THREE.Vector3()}},water=UNDER({scene,cam,U,R,height,look,wash:()=>WASH});
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
 const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);
-const audio=AUDIO({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
+const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
 $('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
 const phys=NavalPhysics.create(VESSEL),mate=HELM.create();let rudO=0;R.shadowMap.autoUpdate=false;
 const perf=PERF({R,U,E,sea,ship,look,terrain:()=>terrain,free:FREE,view:(la,lo,h,yw,pt)=>{const q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);FREE.goto(q.e-s.e,h,s.n-q.n,yw,pt)}}),skyfx=SKYFX({scene,cam,U,common:COMMON,H,shade:()=>cache.shade,perf:()=>perf});let uiT=0,hudT=0,hudWas='',orderWas=-1;const SLICE=.03; // s of simulated time
@@ -273,7 +273,7 @@ R.setAnimationLoop(now=>{
  look.render(scene,cam,perf.info,water)}perf.sec('draw picture');if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
  if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
- audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');
+ audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');
  {const m=cam.matrixWorld.elements,view=Math.atan2(m[2],m[0])/D+conv;compass.update(dt,view,trueHdg,NAV.cmd,!NAV.open&&!UI.hidden,FREE.on);
   NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,aboard:!FREE.on,cam:{x:cam.position.x,north:-cam.position.z,brg:view,pitch:Math.asin(Math.max(-1,Math.min(1,-m[9]))),fov:cam.fov,aspect:cam.aspect}},dt,sdt)}perf.sec('compass, map');perf.end();
 });

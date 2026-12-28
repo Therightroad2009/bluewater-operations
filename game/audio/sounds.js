@@ -86,6 +86,8 @@ const shots={
  pump:[2,16000,function*(sr){const T=ri(4.5,7.5),n=T*sr|0,x=new Float32Array(n),f=ri(44,53),b=bq('bp',ri(500,800),1.1,sr);let ph=0;for(let i=0;i<n;i++){const t=i/sr,up=Math.min(1,t/.9),dn=Math.min(1,(T-t)/1.3),s=.55+.45*up*dn;ph+=TAU*f*s/sr;x[i]=(Math.sin(ph)+.5*Math.sin(ph*2+.4)+.35*Math.sin(ph*7+1)+b(rnd()*2-1)*1.4*(.7+.3*Math.sin(ph)))*up*up*dn*dn;if(i%1500===0)yield}return level(x,.6,true)}],
  valve:[2,32000,function*(sr){const T=ri(.7,1.4),n=T*sr|0,x=new Float32Array(n),h=bq('bp',ri(2300,3300),.6,sr);for(let i=0;i<n;i++){const t=i/n;x[i]=h(rnd()*2-1)*Math.min(1,t*30)*Math.pow(1-t,1.6);if(i%2000===0)yield}return level(x,.5,true)}]};
 root.SOUNDS={
+ // for further sets of sounds (audio/water/material.js): the tools, and the two tables they add to
+ kit:{bq,level,loop,TAU},list,shots,
  // calls done(bank) when everything is ready; tick(ms) does at most about ms of work
  maker(){const bank={},jobs=[];for(const[k,[sr,f]]of Object.entries(list))jobs.push([k,sr,f]);for(const[k,[n,sr,f]]of Object.entries(shots)){bank[k]=[];for(let i=0;i<n;i++)jobs.push([k,sr,f,1])}let it=null,j=0;
   const put=(k,sr,d,many)=>{const c=Array.isArray(d)?d:[d],b=new AudioBuffer({length:c[0].length,numberOfChannels:c.length,sampleRate:sr});c.forEach((x,i)=>b.copyToChannel(x,i));if(many)bank[k].push(b);else bank[k]=b};
