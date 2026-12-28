@@ -301,7 +301,7 @@ ${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(u
    if(glass)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;float glassK;');
    // glass lets the room behind it through: only what it mirrors and what stands on it is added. Haze must count by the same share
    if(pane)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;'+PANEWATER).replace('#include <output_fragment>',`float fr_=.04+.96*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),5.);fr_=min(1.,fr_*(paneIn>.5?.25:1.8));
-    float tint_=.52,al_=clamp(fr_+(1.-fr_)*tint_,0.,1.);vec3 on_=reflectedLight.directSpecular+reflectedLight.indirectSpecular+vec3(.004,.010,.012)*uday*(1.-fr_); // the tint: 52 % of the light stays in the glass, a trace of blue-green
+    float tint_=paneIn>.5?.03:.64,al_=clamp(fr_+(1.-fr_)*tint_,0.,1.);vec3 on_=reflectedLight.directSpecular+reflectedLight.indirectSpecular+vec3(.004,.010,.012)*uday*(1.-fr_)*(paneIn>.5?.15:1.); // clear glass from inside, as ships' rules ask; from outside it looks dark, 64 % of the light from the room stays behind it
     al_=mix(al_,1.,paneV);on_=mix(on_,paneF,paneV);al_=mix(al_,1.,paneD*.93);on_=mix(on_,paneC*(paneIn>.5?1.-tint_*.6:1.)+(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*(paneIn>.5?.3:1.),paneD*.93);gl_FragColor=vec4(on_,al_);`).replace('#include <fog_fragment>','gl_FragColor.rgb/=al_;\n#include <fog_fragment>\ngl_FragColor.rgb*=al_;')};
   return m};
  for(const[k,v]of Object.entries(MODEL.mats))mats[k]=/flag/.test(k)?new THREE.MeshPhongMaterial({color:new THREE.Color(...v.Kd),specular:new THREE.Color(.03,.03,.03),shininess:10,side:THREE.DoubleSide}):make(k,v.Kd.map(c=>c*(TONE[k]||1)));

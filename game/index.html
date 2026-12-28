@@ -60,12 +60,12 @@ input{vertical-align:middle;width:140px}
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
-<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/shades.js"></script><script src="ship/bridge/glow.js"></script><script src="ship/bridge/glare.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
 <script src="ui/camera.js"></script><script src="ui/compass.js"></script>
-<script src="ui/freecam.js"></script><script src="ui/walkcam.js"></script>
+<script src="ui/freecam.js"></script><script src="ui/walkcam.js"></script><script src="ui/interact.js"></script>
 <script src="land/reef.js"></script>
 <script src="ui/level.js"></script><script src="ui/ui.js"></script>
 <script src="atmosphere/astro.js"></script>
@@ -83,7 +83,7 @@ input{vertical-align:middle;width:140px}
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
 <script src="audio/sounds.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
-<script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
+<script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/shade.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
@@ -194,13 +194,15 @@ const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf,pes}),WASH={wm:{value:new 
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
 const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);
 const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
-steps=STEPS(audio);
+steps=STEPS(audio);const shadeSound=SHADESOUND(audio);
 $('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
 // what the instruments on the bridge show: taken from the simulation when one of them needs it
 const DATE=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short',year:'numeric',hour12:false});
-const bridge=BRIDGEROOM({R,U,surf,hullRoot,scene,dl,data:BRIDGE_DATA,now:()=>{const P=phys.s,D=Math.PI/180,Q=phys.pose(),g=Geo.toGeo(x,-z),m=Geo.toLocal(g.lat,g.lon),n=nav_,t=new Date(UI.ms),l=Object.fromEntries(DATE.formatToParts(t).map(p=>[p.type,p.value])),k=NAV.keel(bath&&bath.grid,bath&&bath.tid,g,VESSEL.navDraft),deg=(v,a,b,w)=>{const q=Math.abs(v),d=Math.floor(q);return String(d).padStart(w,'0')+'°'+((q-d)*60).toFixed(2).padStart(5,'0')+"'"+(v<0?b:a)};
+const bridge=BRIDGEROOM({R,U,surf,hullRoot,scene,dl,data:BRIDGE_DATA,sound:(i,down)=>{const q=PANES.L[i].p,a=Math.atan2(q[2]-WALK.pos[1],q[0]-WALK.pos[0])-WALK.yaw;shadeSound(down,Math.sin(a))},now:()=>{const P=phys.s,D=Math.PI/180,Q=phys.pose(),g=Geo.toGeo(x,-z),m=Geo.toLocal(g.lat,g.lon),n=nav_,t=new Date(UI.ms),l=Object.fromEntries(DATE.formatToParts(t).map(p=>[p.type,p.value])),k=NAV.keel(bath&&bath.grid,bath&&bath.tid,g,VESSEL.navDraft),deg=(v,a,b,w)=>{const q=Math.abs(v),d=Math.floor(q);return String(d).padStart(w,'0')+'°'+((q-d)*60).toFixed(2).padStart(5,'0')+"'"+(v<0?b:a)};
  return{e:m.e,n:m.n,hdg:n.hdg,cog:n.cog,sog:n.sog,stw:v,rel:n.rel,relKn:n.kn,twd:E.wind.now,twk:E.wind.kn,rud:rudA,rudOrd:rudO,ord:orders[order][1],ordName:orders[order][0],limit:P.limit,cmd:NAV.cmd,rpm:P.shaft*60,blade:P.pitchP/1.3*100,rot:P.r*10800/Math.PI,roll:-Q.roll/D,pitch:Q.pitch/D,hs:U.sea.value*2,sea:ENV.stateOf(U.sea.value*2),depth:k.depth??null,clear:k.clear??null,vis:E.visNow||E.cur.vis,cloud:Math.round(E.out.cover*8),humid:E.out.humid*100,lat:deg(g.lat,'N','S',2),lon:deg(g.lon,'E','W',3),
   clock:l.hour+':'+l.minute+' L',local:l.hour+':'+l.minute+':'+l.second,utc:t.toISOString().slice(11,19),date:l.day+' '+l.month+' '+l.year,sec:+l.hour*3600+ +l.minute*60+ +l.second,turn:Math.floor(U.simt.value/2.5)}}}),nav_={hdg:0,cog:0,sog:0,rel:0,kn:0};
+// key F on the bridge: things that can be used. More of them: USE.add(...), see ui/interact.js
+const USE=INTERACT({walk:WALK,eye:(o,d)=>bridge.eye(cam,o,d)}).add(bridge.shades.find),dazzle=BRIDGEGLARE({U,cam,look,bridge,sky:()=>skyfx});
 const phys=NavalPhysics.create(VESSEL),mate=HELM.create();let rudO=0;R.shadowMap.autoUpdate=false;
 const perf=PERF({R,U,E,sea,ship,look,terrain:()=>terrain,free:FREE,view:(la,lo,h,yw,pt)=>{const q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);FREE.goto(q.e-s.e,h,s.n-q.n,yw,pt)}}),skyfx=SKYFX({scene,cam,U,common:COMMON,H,shade:()=>cache.shade,perf:()=>perf});let uiT=0,hudT=0,hudWas='',orderWas=-1;const SLICE=.03; // s of simulated time
 // part of the reflection picture that holds the ship; the sea skips the lookup everywhere else
@@ -267,7 +269,7 @@ R.setAnimationLoop(now=>{
  {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:UI.paused?0:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),room:PANES.room.value,wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
  sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
  cam.updateMatrixWorld();ship.updateMatrixWorld();PANES.enter(cam.position,hullRoot);bow.show(!under);drive.update(wdt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
- bridge.update(dt,sdt,.52/Math.tan(cam.fov*Math.PI/360));pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
+ bridge.update(dt,sdt,.52/Math.tan(cam.fov*Math.PI/360));USE.update();dazzle(dt,WALK.on&&!water.any);pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
  dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);shadowFit();

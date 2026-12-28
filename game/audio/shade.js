@@ -1,0 +1,7 @@
+// THE SOUND OF A SUNSCREEN: a light whirr of the roll with the fine clicks of its brake, then the bar touching the frame or the housing. Calculated, not recorded; quiet, nobody has listened yet.
+window.SHADESOUND=function(audio){let bufs=null,seed=90017;const r=()=>(seed=seed*16807%2147483647)/2147483647; // numbers of its own, the sea needs those of Math.random
+ const make=(c,T,down)=>{const sr=c.sampleRate,L=Math.round(sr*(T+.25)),b=c.createBuffer(1,L,sr),d=b.getChannelData(0);let lo=0,b1=0,b2=0,ph=0,tick=0;for(let i=0;i<L;i++){const t=i/sr,x=t/T,v=x<1?Math.min(1,t/.16)*Math.min(1,(1-x)/.25+.05):0,w=r()*2-1;
+   lo+=(w-lo)*(.05+.10*v);b1+=.16*(w-b1);b2+=.05*(b1-b2);ph+=(14+34*v)/sr;if(ph>1){ph-=1;tick=.5+.5*r()}tick*=Math.exp(-1/(sr*.0016));let y=((b1-b2)*.55*(down?1:.8)+lo*.35)*v*v+tick*w*.16*v;
+   const u=t-T;if(u>0)y+=Math.exp(-u/.012)*w*.22+Math.sin(2*Math.PI*(down?210:290)*u)*Math.exp(-u/.03)*.34+Math.sin(2*Math.PI*(down?96:130)*u)*Math.exp(-u/.05)*.22;d[i]=y*Math.min(1,(L-i)/(sr*.03))}return b};
+ // side: -1 port to 1 starboard of the direction of view
+ return(down,side)=>{const c=audio.ctx,g=audio.graph;if(!c||!g||c.state!=='running')return;bufs=bufs||[make(c,1.02,false),make(c,1.18,true)];const s=c.createBufferSource(),a=c.createGain(),p=c.createStereoPanner();s.buffer=bufs[down?1:0];s.playbackRate.value=.97+r()*.06;a.gain.value=.16;p.pan.value=side*.5;s.connect(a);a.connect(p);p.connect(g.cat.hull);s.start();s.onended=()=>p.disconnect()}};

@@ -60,6 +60,8 @@ module.exports=K=>{const screens=[],prints=[],nodes=[],blocks=[],lamps=[];
     for(const h of H){// lining of the opening: from the frame through the wall to the rubber of the pane
      I('frame',1);{const e=rrect(h[2]-.004,h[3]-.004,.068,8,h[0],h[1]);for(let k=0;k<e.length;k++){const p=e[k],q=e[(k+1)%e.length];if(Math.hypot(p[0]-q[0],p[1]-q[1])>1e-5)K.face([[p[0],p[1],0],[p[0],p[1],ty+.009],[q[0],q[1],ty+.009],[q[0],q[1],0]])}}
      I('frame');K.plate(rrect(h[2]+.056,h[3]+.056,.098,8,h[0],h[1]),ty,ty+.013,.005,{seg:2,holes:[rrect(h[2]-.004,h[3]-.004,.068,8,h[0],h[1])]});for(let k=0;k<4;k++)for(const s_ of[-1,1])screw(h[0]+(k-1.5)*h[2]*.27,h[1]+s_*(h[3]/2+.013),ty+.012)}
+    // roller sunscreen: housing over the upper edge of each pane, end caps, a slim guide at each side. The film and its bar move: game/ship/bridge/shades.js, the same numbers there
+    for(const h of H){const W=h[2]/2+.026,x=h[0],t=h[1];I('frame',1);K.box(x-W,x+W,t+.278,t+.349,ty+.013,ty+.070,.016,4);I('black',1);for(const e of[-1,1]){K.box(x+e*W-(e>0?0:.007),x+e*W+(e>0?.007:0),t+.274,t+.351,ty+.012,ty+.074,.004,2);K.box(x+e*(W-.004)-.0045,x+e*(W-.004)+.0045,t-.352,t+.278,ty+.012,ty+.031,.002,1)}I('rubber',1);K.box(x-W+.01,x+W-.01,t+.2745,t+.2785,ty+.018,ty+.038,.001,1)}
     // strip that covers the joint between the window band and the panels below
     I('frame');K.plate([[P[0][0],-.05],[P[1][0],-.05],[P[1][0],.05],[P[0][0],.05]],ty-.03,ty+.012,.005,{seg:2})})});
   I('wall');for(let i=1;i<5;i++){const m=[0,1].map(k=>{const p=(k?L1:L0)[i];return[p[0]-(Math.abs(p[2])<3?.125:.06),p[1],p[2]-Math.sign(p[2])*(Math.abs(p[2])<3?.05:.125)]});K.rod(m[0],m[1],.03,16,{open:1})}}

@@ -2,7 +2,7 @@
 // LIGHT comes calculated with the shape (tools/bridge-room/bake.cpp), apart for daylight, ceiling lamps and displays, and is mixed here by the hour. Added while drawing:
 // the Sun through the windows with the shadows of the window frames, and what smooth surfaces mirror. The mirrored room is not drawn again: the reflected ray is followed to
 // the walls, windows, lamps, floor and ceiling of a simple room of the same size. EST: brightness of lamps and displays, colours, how the eye gets used to the dark.
-window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v});
+window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v}),TASK=[11.70,12.462,-2.53]; // TASK: the mouth of the hooded lamp over the chart table (tools/bridge-room/room.js), which shines down on the chart only
  // ---- repeating surfaces, 1024 points each. RG slope, B roughness, A shade. Size of one repeat in metres: leather .24, studs .1, brushed .3, wood .6, floor .5, grain .12
  const T={
   leather:surf.tile(`float cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=i+g;vec2 d=g+vec2(h1(c,n),h1(c+17.3,n))*.8+.1-f;float l=dot(d,d);if(l<a){b=a;a=l;}else b=min(b,l);}return smoothstep(.02,.42,sqrt(b)-sqrt(a));}
@@ -16,7 +16,7 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
    float tnt(vec2 u,float a){return clamp(.38+gr(u,150.,.35)*.3+gr(u+.37,220.,.3)*.22-gr(u+.61,170.,.35)*.34+vn(u,6.)*.12,0.,1.);}`,1.),
   grain:surf.tile(`float hgt(vec2 u){return vn(u,140.)*.34+vn(u,260.)*.22+vn(u,7.)*.25;}float rgh(vec2 u,float a){return clamp(.45+vn(u,5.)*.3+vn(u,190.)*.25,0.,1.);}float tnt(vec2 u,float a){return clamp(.35+vn(u,5.)*.05+vn(u,180.)*.25,0.,1.);}`,1.3)};
  const one=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);one.needsUpdate=true;
- const S={b_to:at(new THREE.Matrix4()),b_sm:at(new THREE.Matrix4()),smap:U.smap,s_env:surf.environment,b_eye:at(new V3()),b_sun:at(new V3()),b_sunc:at(new V3()),b_day:at(new V3(.3,.35,.4)),b_lamp:at(new V3()),b_glow:at(new V3()),b_spot:at(new V3()),b_l:at(one),b_print:at(one),b_rot:at(new THREE.Matrix3()),
+ const S={b_to:at(new THREE.Matrix4()),b_sm:at(new THREE.Matrix4()),smap:U.smap,s_env:surf.environment,b_eye:at(new V3()),b_sun:at(new V3()),b_sunc:at(new V3()),b_day:at(new V3(.3,.35,.4)),b_lamp:at(new V3()),b_glow:at(new V3()),b_spot:at(new V3()),b_task:at(new V3()),b_l:at(one),b_print:at(one),b_rot:at(new THREE.Matrix3()),
   b_lp:at(data.lamps.map(q=>new V3(...q))),t_lea:at(T.leather),t_stu:at(T.studs),t_bru:at(T.brushed),t_woo:at(T.wood),t_flo:at(T.floor),t_gra:at(T.grain),fogColor:at(new THREE.Color()),fogNear:at(1),fogFar:at(1)};
  const tones=data.tones,NT=tones.length,TA=at(tones.map(t=>new THREE.Vector4(...t[0],t[1]))),TB=at(tones.map(t=>new V3(t[2],t[3],t[4])));
  const vs=`uniform mat4 b_to;uniform vec4 b_ta[${NT}];uniform vec3 b_tb[${NT}];attribute vec2 det;attribute vec3 lit;attribute vec2 lu;attribute float tone;varying vec3 vP,vN,vL;varying vec4 vD;flat varying vec4 vC;flat varying vec4 vM;varying float vFogDepth;
@@ -38,7 +38,7 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
   vec3 brdf_(vec3 f0,float k,float nv){vec4 r=k*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a+r.zw;return f0*ab.x+ab.y;}`;
  const FOG=`uniform vec3 fogColor;uniform float fogNear,fogFar;varying float vFogDepth;vec3 air_(vec3 c){float d=vFogDepth/fogNear;d=d*d/(d+.25);return mix(c,fogColor,1.-exp(-d));}`; // the same law as for the rest of the ship
  const fs=`#include <packing>
-  uniform sampler2D b_l,b_print,smap,t_lea,t_stu,t_bru,t_woo,t_flo,t_gra;uniform mat4 b_sm;uniform vec3 b_sun,b_sunc;varying vec3 vP,vN,vL;varying vec4 vD;flat varying vec4 vC;flat varying vec4 vM;${FOG}
+  uniform sampler2D b_l,b_print,smap,t_lea,t_stu,t_bru,t_woo,t_flo,t_gra;uniform mat4 b_sm;uniform vec3 b_sun,b_sunc,b_task;varying vec3 vP,vN,vL;varying vec4 vD;flat varying vec4 vC;flat varying vec4 vM;${FOG}
   ${ROOM}
   // the Sun's shadow, soft over a few centimetres
   float sun_(vec3 p,float j){vec4 c=b_sm*vec4(p,1.);vec3 q=c.xyz/c.w;if(any(lessThan(q.xy,vec2(0.)))||any(greaterThan(q.xy,vec2(1.)))||q.z>1.)return 1.;vec2 n=vec2(textureSize(smap,0));float s=0.;q.z-=.00012;
@@ -56,7 +56,9 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
    float nv=max(dot(n,v),.02);
    // daylight arrives from the windows ahead and at the sides, lamplight from above: fine slopes show by that
    vec3 wd=normalize(vec3(1.2/max(19.4-vP.x,.6),.12,1./max(5.-vP.z,.6)-1./max(5.+vP.z,.6))+vec3(.02,0.,0.));float dd=1.+clamp(dot(n-g,wd)*1.5,-.6,.8),dl=1.+clamp((n.y-g.y)*1.2+dot(n-g,v)*.4,-.6,.7);
-   L.r=pow(L.r,.72)+.026;L.g+=.03;vec3 E=b_day*L.r*dd+b_lamp*L.g*dl+b_glow*L.b,dif=col*(1.-me)*E,f0=mix(vec3(.04),col,me);
+   L.r=pow(L.r,.72)+.026;L.g+=.03;vec3 E=b_day*L.r*dd+b_lamp*L.g*dl+b_glow*L.b;
+   if(b_task.r>.0004){vec3 t=vec3(${TASK.map(v=>v.toFixed(3)).join()})-vP;float l=dot(t,t);if(l<4.&&t.y>.02){t/=sqrt(l);E+=b_task*(smoothstep(.70,.93,dot(t,normalize(vec3(-.25,1.,.25))))*max(dot(n,t),0.)/(l+.03));}}
+   vec3 dif=col*(1.-me)*E,f0=mix(vec3(.04),col,me);
    float oc=clamp(L.r*3.2+.12,0.,1.);vec3 r=reflect(-v,n);r=normalize(mix(r,n,ro*ro*.5));vec3 spec=room_(vP,r,ro*ro)*brdf_(f0,ro,nv)*oc;
    if(b_sunc.g>.004){float nl=dot(n,b_sun);if(nl>0.&&dot(g,b_sun)>0.&&L.r>.0004){float s=sun_(vP+g*.012,fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28);if(s>0.){vec3 h=normalize(b_sun+v);float a=max(ro*ro,.03),nh=max(dot(n,h),0.),q=nh*nh*(a*a-1.)+1.,D=a*a/(q*q),vh=max(dot(v,h),0.);dif+=col*(1.-me)*b_sunc*nl*s;spec+=min(b_sunc*nl*s*D/(4.*max(.25,vh*vh*(a+.5)*4.))*(f0+(1.-f0)*pow(1.-vh,5.)),vec3(6.));}}}
    vec3 o=dif+spec;if(id>22.5&&id<23.5)o+=b_spot;
@@ -66,4 +68,4 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
  const df=`uniform sampler2D page;uniform float lum;varying vec2 q;varying vec3 vP,vN;${FOG}${ROOM}void main(){vec3 n=normalize(vN),v=normalize(b_eye-vP),c=pow(texture2D(page,q).rgb,vec3(2.2));float nv=max(dot(n,v),.02);
    vec3 o=(c+vec3(.0025,.003,.0035))*lum*(.45+.55*smoothstep(0.,.6,nv))+b_day*.006+room_(vP,reflect(-v,n),.02)*(.022+.7*pow(1.-nv,5.));gl_FragColor=vec4(air_(o),1.);}`;
  const solid=new THREE.ShaderMaterial({uniforms:{...S,b_ta:TA,b_tb:TB},vertexShader:vs,fragmentShader:fs,side:THREE.DoubleSide});solid.name='bridge-inside';
- const LUM=at(.8);return{S,solid,LUM,display:tex=>{const m=new THREE.ShaderMaterial({uniforms:{...S,page:at(tex),lum:LUM},vertexShader:dv,fragmentShader:df});m.name='bridge-display';return m}}};
+ const LUM=at(.8),HALO=at(.5);return{S,solid,LUM,HALO,TASK,FOG,ROOM,display:tex=>{const m=new THREE.ShaderMaterial({uniforms:{...S,page:at(tex),lum:LUM},vertexShader:dv,fragmentShader:df});m.name='bridge-display';return m}}};
