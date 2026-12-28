@@ -33,9 +33,9 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
  const list=(title,text,more)=>()=>({get:()=>({title,text,info:more?more():[]})});
  const PLACES={sa:'San Andrés',pr:'Providencia and Santa Catalina',bo:'Cayo Bolívar',al:'Cayos de Alburquerque',ro:'Cayo Roncador'},land=(k,q)=>({title:PLACES[k]||'Island',text:k==='sa'||k==='pr'?'Inhabited island of the archipelago, Colombia.':'Cays of the archipelago, Colombia.',info:[['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]]});
  const ship=()=>({title:'PES frigate',text:'Your ship. Plataforma Estratégica de Superficie, Colombian Navy.',info:[['Length',VESSEL.length.toFixed(0)+' m'],['Beam',VESSEL.beam.toFixed(1)+' m'],['Full load','about '+VESSEL.displacement.toLocaleString('en-US')+' t'],['Heading',d3(o.heading())+'T'],['Speed',kn(o.speed())]]});
- const chart=(e,x,y)=>{if(!NAV.open)return{id:'small chart',get:()=>({title:'Tactical chart',key:'Tab',text:'Depths, coasts and the ship’s surroundings.',hint:'Click to open, drag to move, right click sets a waypoint'})};
-  const r=e.getBoundingClientRect(),q=NAV.at(x-r.left,y-r.top);if(!q)return null;const F={
-   wpt:()=>({title:'Waypoint '+(q.i+1),text:q.go?'The ship steers this route.':'The ship does not follow this route now. Enter lets her follow it again.',info:[['Bearing',d3(q.brg)+'T'],['Distance',nm(q.nm)],['ETA',NAV.eta(q.i)]],hint:q.chosen?'Drag to move it, Delete removes it':'Click to select'}),
+ const chart=(e,x,y)=>{const r=e.getBoundingClientRect(),q=NAV.at(x-r.left,y-r.top);if(!NAV.open&&(!q||q.kind!=='wpt'&&(q.kind!=='ship'||q.chosen)))return{id:'small chart',get:()=>({title:'Tactical chart',key:'Tab',text:'Depths, coasts and the ship’s surroundings.',hint:'Click to open, drag to move, right click sets a waypoint'})};
+  if(!q)return null;const F={
+   wpt:()=>({title:'Waypoint '+(q.i+1),text:q.go?q.loop?'The ship steers this route over and over.':'The ship steers this route.':'The ship does not follow this route now. Enter lets her follow it again.',info:[['Bearing',d3(q.brg)+'T'],['Distance',nm(q.nm)],['ETA',NAV.eta(q.i)]],hint:q.chosen?'Drag to move, right click for more, Delete removes it':'Drag to move, right click for more'}),
    ship:()=>({...ship(),hint:q.chosen?'Selected':'Click to select'}),land:()=>land(q.key,q),
    water:()=>({title:'Open water',text:'Depth from a coarse map, not surveyed.',info:[['Depth',q.depth===null?'no data':'≈'+Math.round(q.depth)+' m'],['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]],hint:'Right click: new route. Shift and right click: add to it'})};
   return{id:'chart '+q.kind+(q.i??q.key??''),at:'mouse',delay:q.kind==='water'?900:q.kind==='wpt'?160:420,get:F[q.kind]}};
@@ -54,6 +54,7 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
   ['#freeb',()=>({get:()=>({title:'Free camera',key:'2',text:FREE.on?'You fly the camera yourself.':'Leaves the ship and flies anywhere, also under water.',hint:FREE.on?'Click to go back to the ship':'Click to start'})})],
   ['#fc [data-go=ship]',still('To the ship','Moves the free camera beside your ship.')],['#fc [data-go=sa]',still('To San Andrés','Moves the free camera to the island. The ship stays where she is.')],['#fc [data-go=pr]',still('To Providencia','Moves the free camera to the island. The ship stays where she is.')],
   ['#fcinfo',still('Free camera','Speed of the camera, its height and its place.',{hint:'Wheel or + and − change the speed'})],
+  ['[data-w=loop]',e=>({side:'right',get:()=>({title:'Loop',text:'After the last waypoint the ship goes back to the first one and sails the route again, without end.',hint:none(e)?'Needs two waypoints or more':e.getAttribute('aria-checked')==='true'?'Click to end the loop':'Click to start'})})],
   ['#map canvas',chart],
   // developer menu
   ['#dev label:has(#date)',still('Date','Moves the Sun, the Moon and the stars, and the season.')],['#dev label:has(#time)',()=>({get:()=>({title:'Local time',text:'Sets the time of day.',info:[['Now',UI.hhmm()]],hint:'Drag to change'})})],

@@ -19,7 +19,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
 
  // what a click on this element means, asked after the game has reacted to it
  const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
-  ['#bench,#mixer button,#music button',()=>'confirm'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
+  ['#bench,#mixer button,#music button',()=>'confirm'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#wpmenu button',e=>e.getAttribute('aria-checked')==='true'?'on':'off'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,large=false,pressed=null,over=null,step=null;
  addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;large=NAV.open;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,chosen:NAV.chosen}:null},true);
@@ -29,7 +29,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
   if(e.target.matches('body>canvas')){if(large&&!NAV.open)play('back');return} // the small picture of the sea
   if(e.target.closest('label')&&!e.target.matches('input'))return; // the browser clicks the tick itself right after
   play(kind(e.composedPath()))});
- addEventListener('contextmenu',e=>{if(e.isTrusted&&e.target.matches('#map canvas'))play('confirm')}); // a place of the route
+ addEventListener('contextmenu',e=>{if(e.isTrusted&&e.target.matches('#map canvas'))play(NAV.list?'click':'confirm')}); // the list of a waypoint, or a new place of the route
  addEventListener('change',e=>{if(!e.isTrusted)return;const t=e.target;if(t.tagName==='SELECT')play('select');else if(t.id==='oc')play(lastText&&NAV.cmd===null?'warning':NAV.cmd===null?'back':'confirm');else if(t.matches('[type=number],[type=date]'))play('adjust')});
  let lastText='';addEventListener('input',e=>{if(!e.isTrusted)return;const t=e.target;if(t.id==='oc')lastText=t.value.trim();if(t.type!=='range')return;
   // a slider answers in 20 steps over its length, not at every small movement

@@ -19,7 +19,7 @@ document.head.insertAdjacentHTML('beforeend','<style>#map{position:fixed;inset:0
 document.body.appendChild(el);
 const $=i=>document.getElementById(i),cv=el.querySelector('canvas'),c=cv.getContext('2d',{alpha:false});
 // W, H: size on the page, k: points of the screen for one of them. ppm: scale now (page points for one metre), goal: the scale it glides to.
-let W=0,H=0,k=1,ppm=.02,goal=.02,anchor=null,pan={e:0,n:0},gap={e:0,n:0},vel={e:0,n:0},follow=true,wps=[],sel=-1,go=false,rev=0,near=1e9,wait=0,pace=0,mine=false,lit=0,mouse=null,own=null,down=null,shade=null,lines=[],coast=[],deep=new Map();
+let W=0,H=0,k=1,ppm=.02,goal=.02,anchor=null,pan={e:0,n:0},gap={e:0,n:0},vel={e:0,n:0},follow=true,wps=[],sel=-1,go=false,loop=false,leg=0,rev=0,near=1e9,wait=0,pace=0,mine=false,lit=0,mouse=null,own=null,down=null,shade=null,lines=[],coast=[],deep=new Map();
 const loc=(e,n)=>[W/2+(e-pan.e)*ppm,H/2-(n-pan.n)*ppm];
 const unloc=(x,y)=>({e:pan.e+(x-W/2)/ppm,n:pan.n-(y-H/2)/ppm});
 // sim metres (from start point) <-> map metres (from area centre), via latitude/longitude
@@ -29,14 +29,18 @@ const zoom=(f,at)=>{goal=Math.max(.001,Math.min(1,goal*f));anchor=at||null};
 const free=()=>{if(follow){follow=false;gap.e=gap.n=0}},home=()=>{if(!follow&&own){follow=true;gap={e:pan.e-own.m.e,n:pan.n-own.m.n};vel.e=vel.n=0}};
 // THE ROUTE. Right click: a new route to that place. Shift and right click: one more place at its end. The helmsman steers from one to the next and holds the
 // last course at the end. Rudder or course ordered by hand stop him; the route stays on the chart, and Enter or a new place lets him go on.
-const drop=i=>{if(down&&down.i>=0){if(down.i===i)down=null;else if(down.i>i)down.i--}wps.splice(i,1);rev++;near=1e9;wait=0;if(i===sel)sel=-1;else if(i<sel)sel--;if(!wps.length)go=false},
- steer=sdt=>{if(!go||!wps.length||down&&down.moved&&down.i===0)return;const r=G.inverse(own.g,wps[0]);NAV.cmd=r.brg;near=Math.min(near,r.m);if(r.m<500&&own.sog>1)wait+=sdt;
+// Loop: after the last place comes the first again, without end. leg: the place she steers to now; always the first one unless the route is a loop.
+const fresh=()=>{rev++;near=1e9;wait=0},
+ drop=i=>{if(down&&down.i>=0){if(down.i===i)down=null;else if(down.i>i)down.i--}wps.splice(i,1);if(i===sel)sel=-1;else if(i<sel)sel--;if(i<leg)leg--;if(leg>=wps.length)leg=0;if(wps.length<2)loop=false;if(!wps.length)go=false;fresh()},
+ circle=v=>{if(v===loop||v&&wps.length<2)return;loop=v;if(!v){const n=leg;leg=0;for(let i=0;i<n;i++)drop(0)}else go=true;rev++},
+ steer=sdt=>{if(!go||!wps.length||down&&down.moved&&down.i===leg)return;const r=G.inverse(own.g,wps[leg]);NAV.cmd=r.brg;near=Math.min(near,r.m);if(r.m<500&&own.sog>1)wait+=sdt;
   // reached: close by, or passed as near as the turning circle allows, or circled for four minutes
-  if(r.m<180||near<450&&r.m>near+60||wait>240)drop(0)};
-// time of arrival at a place of the route: the way along the route at the speed over the ground, evened out over some seconds. Local or Zulu, like the clock
-NAV.eta=i=>{if(pace<.5||!wps[i])return'--';let m=0,a=own.g;for(let j=0;j<=i;j++){m+=G.inverse(a,wps[j]).m;a=wps[j]}return UI.stamp(m/(pace*.5144)*1000)};
+  if(r.m<180||near<450&&r.m>near+60||wait>240)if(loop){leg=(leg+1)%wps.length;fresh()}else drop(0)};
+// times of arrival at all places: the way along the route at the speed over the ground, evened out over some seconds. Local or Zulu, like the clock
+const arrivals=()=>{const L=[];let m=0,a=own.g;for(let j=0;j<wps.length;j++){const i=(leg+j)%wps.length;m+=G.inverse(a,wps[i]).m;a=wps[i];L[i]=pace<.5?'--':UI.stamp(m/(pace*.5144)*1000)}return L};
+NAV.eta=i=>arrivals()[i]||'--';
 NAV.pick=()=>{mine=true;sel=-1};
-NAV.mark=(g,add)=>{if(!add){wps=[];sel=-1}wps.push(g);rev++;if(wps.length===1){near=1e9;wait=0}go=true};
+NAV.mark=(g,add)=>{if(!add){wps=[];sel=-1;leg=0;loop=false}wps.push(g);if(wps.length===1)fresh();rev++;go=true};
 NAV.order=v=>{NAV.cmd=v;go=false};NAV.manual=()=>NAV.order(null);
 addEventListener('keydown',e=>{const on=s=>e.target.matches&&e.target.matches(s);if(on('input:not([type=range]):not([type=checkbox]),select,textarea'))return;if(e.key==='Delete'&&sel>=0)drop(sel);else if(e.key==='Enter'&&wps.length&&!go&&!on('button,summary,input'))go=true});
 function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H=h.nrows,d=h.cellsize;
@@ -56,26 +60,36 @@ function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H
  k.putImageData(im,0,0);shade={o,half}}
 cv.onwheel=e=>{e.preventDefault();const y=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoom(Math.exp(-Math.max(-.5,Math.min(.5,y*.0018))),[e.offsetX,e.offsetY])};
 // left: move the chart, choose a sign; right: route; middle, or two clicks: back to the ship. The small chart can be moved too
-cv.onpointerdown=e=>{NAV.moved=false;if(e.button===1){e.preventDefault();home();return}if(e.button)return;down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:NAV.open&&sel>=0&&hit(e.offsetX,e.offsetY)===sel?sel:-1,moved:false};vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{NAV.moved=shut;if(shut)return;if(e.button===1){e.preventDefault();home();return}if(e.button)return;down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
 cv.onmousedown=e=>{if(e.button===1)e.preventDefault()};
-cv.oncontextmenu=e=>{e.preventDefault();if(own)NAV.mark(geo(unloc(e.offsetX,e.offsetY)),e.shiftKey)};
+cv.oncontextmenu=e=>{e.preventDefault();if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),e.shiftKey)};
 cv.ondblclick=e=>{if(NAV.open&&!own_(e.offsetX,e.offsetY))home()};
 cv.onpointermove=e=>{mouse=[e.offsetX,e.offsetY];if(!down)return;
- if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=NAV.moved=true;if(down.i<0){down.at=unloc(...mouse);free()}el.classList.add('moving')}};
+ if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=NAV.moved=true;if(down.i<0){down.at=unloc(...mouse);free()}else{sel=down.i;if(NAV.open)mine=false}el.classList.add('moving')}};
+cv.onpointerleave=()=>{if(!NAV.open)mouse=null};
 cv.onpointercancel=()=>{down=null;el.classList.remove('moving')};
 // the ship or a waypoint under the mouse: the cursor shows that it can be chosen
-const over=()=>{const v=!down&&mouse&&own&&(onShip(...mouse)||hit(...mouse)>=0&&hit(...mouse)!==sel)?'wpt':'';if(v!==over.was)el.dataset.over=over.was=v};
+const over=()=>{const v=!down&&mouse&&own&&own_(...mouse)?'wpt':'';if(v!==over.was)el.dataset.over=over.was=v};
 const hit=(x,y)=>wps.findIndex(w=>{const q=P(w);return Math.hypot(q[0]-x,q[1]-y)<12}),own_=(x,y)=>onShip(x,y)||hit(x,y)>=0;
 const onShip=(x,y)=>{const q=loc(own.m.e,own.m.n);return Math.hypot(q[0]-x,q[1]-y)<15};
-cv.onpointerup=e=>{if(e.button)return;const d=down;down=null;el.classList.remove('moving');if(!d||d.moved||!NAV.open)return;const x=e.offsetX,y=e.offsetY,i=hit(x,y);
- if(i>=0){sel=i===sel?-1:i;mine=false}else{sel=-1;mine=onShip(x,y)&&!mine}};
+// on the small chart a click opens the large one, unless it meets a waypoint, or the ship while she is not the chosen one
+cv.onpointerup=e=>{if(e.button)return;const d=down;down=null;el.classList.remove('moving');if(!d||d.moved)return;const i=hit(e.offsetX,e.offsetY),s=i<0&&onShip(e.offsetX,e.offsetY);
+ if(i>=0){sel=i===sel?-1:i;if(NAV.open)mine=false;NAV.moved=true}else if(NAV.open){sel=-1;mine=s&&!mine}else if(s&&!mine)mine=NAV.moved=true};
+// THE LIST of a waypoint, by right click. One line for each thing that can be done: [name, title, is it on, can it be used, what it does]
+const LIST=[['loop','Loop',()=>loop,()=>wps.length>1,()=>circle(!loop)]],MENU=document.createElement('div');MENU.id='wpmenu';MENU.className='box';MENU.setAttribute('role','menu');
+let shut=false;const close=()=>MENU.remove();
+const menu=(i,x,y)=>{sel=i;if(NAV.open)mine=false;MENU.replaceChildren(...LIST.map(([k,t,on,can,act])=>{const b=document.createElement('button');b.type='button';b.dataset.w=k;b.textContent=t;b.setAttribute('role','menuitemcheckbox');b.setAttribute('aria-checked',on());b.setAttribute('aria-disabled',!can());b.onclick=()=>{if(!can())return;act();b.setAttribute('aria-checked',on());close()};return b}));
+ document.body.appendChild(MENU);MENU.style.left=Math.max(8,Math.min(innerWidth-MENU.offsetWidth-8,x+6))+'px';MENU.style.top=Math.max(8,Math.min(innerHeight-MENU.offsetHeight-8,y+6))+'px'};
+// a click beside the open list only closes it
+addEventListener('pointerdown',e=>{shut=MENU.isConnected&&!MENU.contains(e.target);if(shut)close()},true);addEventListener('keydown',e=>{if(MENU.isConnected&&['Escape','Tab','Backspace','Delete'].includes(e.key))close()},true);addEventListener('blur',close);addEventListener('resize',close);addEventListener('wheel',close,{capture:true,passive:true});
+MENU.oncontextmenu=e=>e.preventDefault();
 const P=g=>{const p=G.toLocal(g.lat,g.lon);return loc(p.e,p.n)};
 // what lies under a point of the picture, for the cursor and the hover boxes; reads only
 NAV.at=(x,y)=>{if(!own)return null;const i=hit(x,y),m=unloc(x,y),g=geo(m),from=G.inverse(own.g,g);
- if(i>=0)return{kind:'wpt',i,go,chosen:i===sel,...G.inverse(own.g,wps[i])};if(onShip(x,y))return{kind:'ship',chosen:mine};
+ if(i>=0)return{kind:'wpt',i,go,loop,chosen:i===sel,...G.inverse(own.g,wps[i])};if(onShip(x,y))return{kind:'ship',chosen:mine};
  const land=coast.find(l=>{if(m.e<l.a||m.e>l.c||m.n<l.b||m.n>l.d)return false;let q=false;for(let i=0,j=l.p.length-2;i<l.p.length;j=i,i+=2)if((l.p[i+1]>m.n)!==(l.p[j+1]>m.n)&&m.e<(l.p[j]-l.p[i])*(m.n-l.p[i+1])/(l.p[j+1]-l.p[i+1])+l.p[i])q=!q;return q});
  if(land)return{kind:'land',key:land.key,...from};const z=NAV.grid?NAV.grid.elevation(g.lat,g.lon):null;return{kind:'water',depth:z===null||z>=0?null:-z,...from}};
-Object.defineProperties(NAV,{marks:{get:()=>wps.length},chosen:{get:()=>mine?-2:sel}});
+Object.defineProperties(NAV,{marks:{get:()=>wps.length},chosen:{get:()=>sel>=0?sel:mine?-2:-1},list:{get:()=>MENU.isConnected}});
 const seg=(a,b,col,dash)=>{c.strokeStyle=col;c.setLineDash(dash||[]);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([])};
 NAV.load=(g,t)=>{NAV.grid=g;NAV.tid=t;build()};
 // SMOOTH MOVEMENT. The scale glides to its goal, the chart follows the hand and rolls out after it, and a middle click brings it back in one soft move.
@@ -98,7 +112,7 @@ const fixed=()=>{const f=!follow&&anchor&&ppm!==goal?anchor:[W/2,H/2],m=unloc(..
  else if(job){const t=performance.now();let r;do r=job.run.next();while(!r.done&&performance.now()-t<1);if(r.done){back=front;front=job.L;job=null;NAV.sheets++}}};
 // called when the window or the place of the chart changes
 NAV.fit=()=>{const w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;if(w===W&&h===H&&d===k)return;W=w;H=h;k=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';front=back=job=null;was=''};
-let was='',eta='',wrote=0,text='';
+let was='',eta=[],told={},seen=-1,wrote=0,text='';
 const soft=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},t3=v=>String(Math.round(v)%360).padStart(3,'0')+'°T';
 // what the camera sees, from above: its direction and the real width of its picture, wider when it looks down. The ship camera belongs to the ship: its cone
 // starts at her centre. Only the free camera has a place of its own, marked with a dot
@@ -132,9 +146,10 @@ const paint=s=>{c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#061
  if(s.cam)sight(s.cam,o,s.aboard);
  // the ordered course, when no route gives it
  const r=NAV.open?8.5:7,ray=(deg,len)=>[o[0]+Math.sin(deg*D)*len,o[1]-Math.cos(deg*D)*len];if(NAV.cmd!==null&&!go)seg(ray(NAV.cmd,r),ray(NAV.cmd,200),LOOKS.route,[7,5]);
- // the route; broken lines while the helmsman does not follow it. The lines end at the squares
- if(wps.length){const q=5;let a=null;c.lineWidth=1.4;wps.forEach(w=>{const p=P(w),b=a||o,dx=p[0]-b[0],dy=p[1]-b[1],l=Math.hypot(dx,dy),t=q/(Math.max(Math.abs(dx),Math.abs(dy))||1),f=a?t:r/(l||1);if(f+t<1)seg([b[0]+dx*f,b[1]+dy*f],[p[0]-dx*t,p[1]-dy*t],LOOKS.route+(go?'':'99'),go?null:[6,5]);a=p});
-  wps.forEach((w,i)=>{const p=P(w),on=i===sel;c.strokeStyle=c.fillStyle=on?LOOKS.chosen:LOOKS.route;c.lineWidth=on?2:1.5;c.strokeRect(p[0]-q,p[1]-q,2*q,2*q);if(!NAV.open)return;c.fillText('WP'+(i+1),p[0]+q+5,p[1]+(on?-1:4));if(on){c.fillStyle='#c3d2dc';c.fillText('ETA '+eta,p[0]+q+5,p[1]+12)}});c.lineWidth=1}
+ // the route; broken lines while the helmsman does not follow it. The lines end at the squares. A loop is drawn closed, and brighter from the ship to her next place
+ if(wps.length){const q=5,n=wps.length,L=wps.map(P),step=(b,p,ship,col)=>{const dx=p[0]-b[0],dy=p[1]-b[1],t=q/(Math.max(Math.abs(dx),Math.abs(dy))||1),f=ship?r/(Math.hypot(dx,dy)||1):t;if(f+t<1)seg([b[0]+dx*f,b[1]+dy*f],[p[0]-dx*t,p[1]-dy*t],col,go?null:[6,5])},dim=LOOKS.route+(go&&!loop?'':'99');
+  c.lineWidth=1.4;for(let i=1;i<n;i++)step(L[i-1],L[i],false,dim);if(loop&&n>2)step(L[n-1],L[0],false,dim);step(o,L[leg],true,LOOKS.route+(go?'':'99'));
+  L.forEach((p,i)=>{const on=i===sel;c.strokeStyle=c.fillStyle=on?LOOKS.chosen:LOOKS.route;c.lineWidth=on?2:1.5;c.strokeRect(p[0]-q,p[1]-q,2*q,2*q);const w=p[0]+q+68>W;c.textAlign=w?'right':'left';const tx=p[0]+(w?-1:1)*(q+5);c.fillText('WP'+(i+1),tx,p[1]-1);c.fillStyle='#c3d2dc';c.fillText('ETA '+eta[i],tx,p[1]+12)});c.textAlign='left';c.lineWidth=1}
  symbol(o,s.hdg);
  // scale bar
  const bar=[.1,.5,1,5,10,20,50].find(v=>v*NM*ppm>80)||50,by=H*.68;seg([14,by],[14+bar*NM*ppm,by],'#fff');c.fillStyle='#fff';c.fillText(bar+' nm',14,by-6)};
@@ -143,14 +158,14 @@ const inform=s=>{const q=keel(NAV.grid,NAV.tid,own.g,root.VESSEL.navDraft),cur=m
   'KEEL '+q.text+(q.warn?'  ⚠ SHOAL':''),q.note||'',sel>=0?'WP'+(sel+1)+'  '+brgd(own.g,wps[sel]):'',cur?'CUR  '+G.format(cur)+'\n     '+brgd(own.g,cur):''].filter(Boolean).join('\n');if(n!==text)$('mi').textContent=text=n};
 // s: x, north (m from the start), hdg, cog, sog, kn, cam {x, north, brg, pitch, fov, aspect}. Called for every picture; draws only when something in it has moved
 NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=G.toLocal(own.g.lat,own.g.lon);if(s.cam){s.cam.e=own.m.e+s.cam.x-s.x;s.cam.n=own.m.n+s.cam.north-s.north}
- if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open){follow=true;gap.e=gap.n=vel.e=vel.n=0;down=mouse=null;el.classList.remove('moving')}}
-
- // a green square under the hand
- if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(!down.i){near=1e9;wait=0}}
- pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)NAV.pick();eta=NAV.open&&sel>=0?NAV.eta(sel):'';
- steer(sdt);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);if(NAV.open)over();lit=mine?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
- const now=performance.now();if(NAV.open&&!UI.hidden&&now-wrote>95){wrote=now;inform(s)}
+ if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open){follow=true;gap.e=gap.n=vel.e=vel.n=0;mouse=null}down=null;close();el.classList.remove('moving')} 
+ // a waypoint under the hand
+ if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(down.i===leg)fresh()}
+ pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&!wps.length)close();
+ const now=performance.now();if(wps.length&&(rev!==seen||UI.zulu!==told.z||now-told.t>400)){seen=rev;told={t:now,z:UI.zulu};eta=arrivals()}
+ if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);over();lit=mine?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
+ if(NAV.open&&!UI.hidden&&now-wrote>95){wrote=now;inform(s)}
  // two hundredths of a screen point, a tenth of a degree: less than that nobody can see
- const x=v=>Math.round(v*ppm*50),v=s.cam||0,key=[x(pan.e),x(pan.n),ppm,x(own.m.e),x(own.m.n),s.hdg.toFixed(1),go?'':NAV.cmd,s.aboard||x(v.e)+' '+x(v.n),v&&v.brg.toFixed(1),v&&v.pitch.toFixed(2),v.fov,v.aspect,sel,rev,go,lit,eta,NAV.sheets].join();
+ const x=v=>Math.round(v*ppm*50),v=s.cam||0,key=[x(pan.e),x(pan.n),ppm,x(own.m.e),x(own.m.n),s.hdg.toFixed(1),go?'':NAV.cmd,s.aboard||x(v.e)+' '+x(v.n),v&&v.brg.toFixed(1),v&&v.pitch.toFixed(2),v.fov,v.aspect,sel,rev,go,lit,wps.length&&eta.join(),NAV.sheets].join();
  if(key===was)return;was=key;NAV.count=(NAV.count||0)+1;paint(s)};
 })(typeof window!=='undefined'?window:globalThis);
