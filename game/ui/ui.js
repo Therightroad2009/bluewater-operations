@@ -20,15 +20,17 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  function init(R,cam){
   document.querySelectorAll('[data-tc]').forEach((b,i)=>{b.onclick=()=>setTc(i);b.oncontextmenu=e=>{e.preventDefault();setTc(steps.indexOf(+$('tc').value)-1)}});
   $('clock').onclick=()=>{zulu=!zulu;minute=-1;clock()};
-  $('oc').onchange=e=>{const v=e.target.value.trim();NAV.cmd=v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360;e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
+  $('oc').onchange=e=>{const v=e.target.value.trim();NAV.order(v===''||isNaN(+v)?null:((Math.round(+v)%360)+360)%360);e.target.value=NAV.cmd===null?'':String(NAV.cmd).padStart(3,'0');e.target.blur()};
   $('time').oninput=e=>ms=fromLocal($('date').value,+e.target.value);$('date').onchange=()=>ms=fromLocal($('date').value,+$('time').value);
   $('follow').onclick=e=>e.target.textContent=CAM.toggleFollow()?'Camera: Stern':'Camera: Free';$('reset').onclick=()=>CAM.reset();
-  const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};$('swap').onclick=swap;$('map').onclick=()=>{if(!NAV.open)swap()};
+  const swap=()=>{NAV.open=!NAV.open;layout(R,cam)};$('swap').onclick=swap;$('map').onclick=()=>{if(!NAV.open&&!NAV.moved)swap()};
   // the small picture of the sea beside the large chart: a click brings it back, dragging still turns the camera
   {const cv=R.domElement;let at=null;addEventListener('pointerdown',e=>at=NAV.open&&e.target===cv&&!e.button?[e.clientX,e.clientY]:null,true);cv.addEventListener('click',e=>{if(at&&NAV.open&&Math.hypot(e.clientX-at[0],e.clientY-at[1])<5)swap();at=null})}
   // Backspace hides and shows everything that lies over the picture
   const bare=v=>{hidden=v;document.body.classList.toggle('bare',v);if(v&&document.activeElement)document.activeElement.blur()};
   addEventListener('keydown',e=>{if(e.key==='Backspace'&&!e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')){e.preventDefault();if(!e.repeat)bare(!hidden)}else if(e.key==='Tab'){e.preventDefault();if(!e.repeat)swap()}else if(e.key==='0'&&!hidden&&!e.target.matches('input,select'))$('dev').hidden=!$('dev').hidden});
   addEventListener('resize',()=>layout(R,cam));layout(R,cam);clock()}
- return{init,inset,fromLocal,get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},hhmm(){const p=local(ms);return p.hour+p.minute},
+ return{init,inset,fromLocal,get ms(){return ms},get zulu(){return zulu},get hidden(){return hidden},set ms(v){ms=v},// the time so many ms from now, written like the clock; +1 for the next day
+  stamp(d){const z=v=>v+(zulu?0:offset(v)),v=z(ms+d),n=Math.floor(v/864e5)-Math.floor(z(ms)/864e5),t=new Date(v).toISOString();return t.slice(11,13)+t.slice(14,16)+(zulu?'Z':'L')+(n?' +'+n:'')},
+  hhmm(){const p=local(ms);return p.hour+p.minute},
   tick(sdt,now){ms+=sdt*1000;clock();if(now-drawn>250){drawn=now;if(document.activeElement!==$('time')){const p=local(ms);$('time').value=+p.hour+p.minute/60;$('date').value=`${p.year}-${p.month}-${p.day}`}}}}})();

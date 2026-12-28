@@ -19,16 +19,17 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
 
  // what a click on this element means, asked after the game has reacted to it
  const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
-  ['#bench,#steer,#mixer button,#music button',()=>'confirm'],['#del',()=>'back'],['#tele button,[data-tc],[data-m]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
+  ['#bench,#mixer button,#music button',()=>'confirm'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,large=false,pressed=null,over=null,step=null;
- addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;large=NAV.open;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,marks:NAV.marks,chosen:NAV.chosen,x:e.clientX,y:e.clientY,tool:$('map').dataset.tool}:null},true);
+ addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;large=NAV.open;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,chosen:NAV.chosen}:null},true);
  addEventListener('click',e=>{if(!e.isTrusted||e.target.tagName==='OPTION')return;if(refused){refused=false;play('warning');return}
-  // the chart: opened, a mark set or chosen, or a point measured
-  if(pressed&&e.target.matches('#map canvas')){const p=pressed;pressed=null;if(!p.open)play('select');else if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<5)play(NAV.marks>p.marks?'confirm':NAV.chosen!==p.chosen?'select':p.tool==='meas'?'click':null);return}
+  // the chart: opened, or a sign chosen or let go
+  if(pressed&&e.target.matches('#map canvas')){const p=pressed;pressed=null;if(NAV.open&&!p.open)play('select');else if(NAV.chosen!==p.chosen)play(NAV.chosen===-1?'back':'select');return}
   if(e.target.matches('body>canvas')){if(large&&!NAV.open)play('back');return} // the small picture of the sea
   if(e.target.closest('label')&&!e.target.matches('input'))return; // the browser clicks the tick itself right after
   play(kind(e.composedPath()))});
+ addEventListener('contextmenu',e=>{if(e.isTrusted&&e.target.matches('#map canvas'))play('confirm')}); // a place of the route
  addEventListener('change',e=>{if(!e.isTrusted)return;const t=e.target;if(t.tagName==='SELECT')play('select');else if(t.id==='oc')play(lastText&&NAV.cmd===null?'warning':NAV.cmd===null?'back':'confirm');else if(t.matches('[type=number],[type=date]'))play('adjust')});
  let lastText='';addEventListener('input',e=>{if(!e.isTrusted)return;const t=e.target;if(t.id==='oc')lastText=t.value.trim();if(t.type!=='range')return;
   // a slider answers in 20 steps over its length, not at every small movement
@@ -36,6 +37,6 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
  // hover: once when the mouse comes to something that can be used, not while it stays or a button is held
  addEventListener('pointerover',e=>{if(!e.isTrusted||e.pointerType==='touch'||e.buttons)return;const t=e.target.closest&&e.target.closest(LOOKS.usable);if(t===over)return;over=t;if(t&&t.getAttribute('aria-disabled')!=='true')play('hover')},{passive:true});
  // the keys that open and close something sound like their buttons; steering and flying keys are silent
- addEventListener('keydown',e=>{if(!e.isTrusted||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,mode:audio.mode};
-  setTimeout(()=>{if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(e.key.toLowerCase()==='m'&&audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
+ addEventListener('keydown',e=>{if(!e.isTrusted||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,mode:audio.mode,marks:NAV.marks};
+  setTimeout(()=>{if(e.key==='Delete'&&NAV.marks<was.marks)play('back');else if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(e.key.toLowerCase()==='m'&&audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
  return{play,log,get ready(){return!!bank},LOUD,FILE}};

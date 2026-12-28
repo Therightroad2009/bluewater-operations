@@ -55,7 +55,7 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 ## Tactical map, Backspace, clock hands (0.8.0, 2026-12-28)
 
 - Signs follow the NTDS table (Naval Tactical Display System) chosen by Alcon. Friendly signs are blue circles; own ship is the surface circle with a plus inside (`symbol` in `ui/map.js`, colour `LOOKS.own`). Later contacts: hostile red and angular, unknown yellow and square.
-- A click on the ship selects her: four corners, and her name, heading and speed beside the sign. A second click, or a click on the water, lets go.
+- Changed in 0.9.0, see below: look of the ship sign, no tool panel, no north arrow.
 - The cone starts where the camera really is, shows its direction and the width of its picture, and gets wider and shorter when the camera looks down. A ring marks the camera as soon as it stands apart from the ship. Is the camera outside the chart, an arrow at the edge shows where. The length of the cone is not the visibility.
 - Removed at Alcon's wish: range rings, the coordinates written on the chart, the mute button. The key M still mutes; its state stands in the hover box of "Sound levels".
 - The chart moves in every picture. Depth lines and coasts stand on a picture of their own, 1.5 times as wide and high as the chart, which is only shifted; a new one is drawn beside it in portions of about 1 ms. When nothing in the chart changes by at least 1/50 of a point, nothing is drawn.
@@ -63,3 +63,13 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - A click on the small picture of the sea beside the large chart goes back to it; dragging there turns the camera.
 - Backspace hides and shows all panels (`body.bare` in `theme.css`, `UI.hidden`); in a field for typing it deletes as usual. With the large chart open, the chart stays.
 - Clock: the hands follow the time continuously and are drawn for every picture; ring and marks once.
+
+## Route and ship sign (0.9.0, 2026-12-28)
+
+- Ship sign after Alcon's pictures: cyan circle with a full cross, no dark edge, no filling, a short line for the heading, "PES (FFG)" always beside it. Selected: four corners. The long heading and track lines are gone with it.
+- In the ship camera the ship is always the selected one on the chart. In the free camera a click on the ship in the picture selects her (`pick`), a click elsewhere switches mouse look as before.
+- Right click on the large or small chart: new route to that place. Shift and right click: one more place at its end. The helmsman steers along it by the ordered course (`steer` in `ui/map.js`) and holds the last course at the end. A place counts as reached within 180 m, when the ship has passed it within 450 m, or after four minutes of circling within 500 m.
+- Rudder or course by hand stops following: broken line. Enter, or a new place, lets the helmsman go on.
+- A click on a square selects it (green); then it can be dragged, Delete removes it, and beside it stands the ETA: way along the route divided by the speed over the ground (evened out over 4 s), local or Zulu like the clock, +1 for the next day. Without way on the ship: `--`.
+- The small chart can be dragged. A middle click, or two clicks on the large chart, brings the ship back to the middle; so does closing the large chart.
+- Removed at Alcon's wish with the tool panel: measuring, plus and minus buttons, and the fields for a current. The current itself still exists in the program (`NAV.set`, `NAV.drift`) and is 0.

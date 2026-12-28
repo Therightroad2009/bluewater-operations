@@ -15,14 +15,16 @@ const loop=function*(n,f,gen){const x=new Float32Array(n);const F=f;const head=n
 const bubble=(x,at,f,a,sr,wrap)=>{const d=9+f*.028,n=Math.min(sr*.12,sr*5.5/d)|0;let ph=0;for(let i=0;i<n;i++){const t=i/sr;ph+=TAU*f*(1+.9*t*d*.12)/sr;const j=at+i;if(j>=x.length&&!wrap)return;x[j%x.length]+=Math.sin(ph)*a*Math.exp(-t*d)*Math.min(1,i/12)}};
 
 // ENGINE. The announced engine is a 20-cylinder V, four-stroke, 52 degrees between banks: ten firings per bank in two turns, the second bank 52 degrees
-// behind, which gives the uneven beat of the exhaust. Cylinders differ a little and no two firings are the same. Channel 0 is the body, 1 the combustion rattle.
-const engine=function*(rpm,sr){const cycles=Math.round(rpm/120*6.3),per=Math.round(sr*120/rpm),n=cycles*per,A=new Float32Array(n),B=new Float32Array(n),L=Math.round(sr*.06);
- const cyl=Array.from({length:20},(_,i)=>{const bank=i>=10,t=new Float32Array(L),f=ri(58,72),g=ri(112,134),h=ri(196,232),p=[rnd()*.4,rnd()*.4,rnd()*.4];
+// behind, which gives the uneven beat of the exhaust. Cylinders differ a little and no two firings are the same;
+// v is how much. At idle that gives the calm lope of a large diesel. At speed the same unevenness returns 8 times a second and faster, which is heard as
+// a flutter, as if the sound were disturbed: a fast engine runs smooth. Channel 0 is the body, 1 the combustion rattle.
+const engine=function*(rpm,sr,v=1){const ri_=(m,d)=>ri(m-d*v,m+d*v),cycles=Math.round(rpm/120*6.3),per=Math.round(sr*120/rpm),n=cycles*per,A=new Float32Array(n),B=new Float32Array(n),L=Math.round(sr*.06);
+ const cyl=Array.from({length:20},(_,i)=>{const bank=i>=10,t=new Float32Array(L),f=ri_(65,7),g=ri_(123,11),h=ri_(214,18),p=[0,1,2].map(()=>ri_(.2,.2));
   for(let j=0;j<L;j++){const s=j/sr,on=Math.min(1,j/(sr*.0016));t[j]=on*(Math.sin(TAU*f*s+p[0])*Math.exp(-s*62)+.55*Math.sin(TAU*g*s+p[1])*Math.exp(-s*85)+.3*Math.sin(TAU*h*s+p[2])*Math.exp(-s*120))*(1-j/L)}
-  return{t,a:ri(.86,1.14)*(bank?.93:1.05),at:((bank?52:0)+(i%10)*72+ri(-.7,.7))/720}});
+  return{t,a:ri_(1,.14)*(bank?1-.07*v:1+.05*v),at:((bank?52:0)+(i%10)*72+ri_(0,.7))/720}});
  const K=Math.round(sr*.016),k1=bq('bp',1050,.8,sr),k2=bq('bp',2500,1.4,sr),kn=new Float32Array(sr);for(let i=0;i<sr;i++){const w=rnd()*2-1;kn[i]=k1(w)+.35*k2(w)}
- for(let c=0;c<cycles;c++){for(const q of cyl){const at=Math.round((c+q.at)*per+ri(-1,1)*sr*.00012),a=q.a*ri(.93,1.07);for(let j=0;j<L;j++)A[(at+j+n)%n]+=q.t[j]*a;
-   const o=(rnd()*(sr-K))|0,b=q.a*ri(.6,1.25);for(let j=0;j<K;j++)B[(at+j+n)%n]+=kn[o+j]*b*Math.exp(-j/sr*330)*Math.min(1,j/8)}yield}
+ for(let c=0;c<cycles;c++){for(const q of cyl){const at=Math.round((c+q.at)*per+ri_(0,1)*sr*.00012),a=q.a*ri_(1,.07);for(let j=0;j<L;j++)A[(at+j+n)%n]+=q.t[j]*a;
+   const o=(rnd()*(sr-K))|0,b=q.a*ri_(.93,.32);for(let j=0;j<K;j++)B[(at+j+n)%n]+=kn[o+j]*b*Math.exp(-j/sr*330)*Math.min(1,j/8)}yield}
  return[level(A,.2),level(B,.12)]};
 
 const list={
@@ -30,7 +32,7 @@ const list={
  // running water: uneven hiss with thousands of small bubbles in it
  water:[32000,function*(sr){const p=pinker(),h=bq('hp',240,.7,sr),l=bq('lp',5200,.6,sr);let e=.5,to=.5;const x=yield*loop(Math.round(sr*11.3),sr*.4|0,i=>{if(i%900===0)to=.25+rnd()*.75;e+=(to-e)*.0009;return l(h(p()))*(.35+.65*e)});level(x,.13);
   for(let i=0;i<11.3*230;i++){const f=340*Math.pow(11,rnd());bubble(x,(rnd()*x.length)|0,f,.14*Math.pow(340/f,.75)*Math.pow(rnd(),1.6),sr,true);if(i%60===0)yield}return level(x,.2)}],
- idle:[24000,sr=>engine(420,sr)],mid:[24000,sr=>engine(690,sr)],high:[24000,sr=>engine(1000,sr)],
+ idle:[24000,sr=>engine(420,sr)],mid:[24000,sr=>engine(690,sr,.3)],high:[24000,sr=>engine(1000,sr,.2)],
  // one turn of the shaft in one second: five blades, not quite equal, each passing the disturbed water under the hull
  blade:[8000,function*(sr){const x=new Float32Array(sr),a=[1,.8,.93,.72,.88];let m=0;for(let i=0;i<sr;i++){const q=i/sr*5,j=q|0,c=.5-.5*Math.cos((q-j)*TAU);x[i]=a[j]*c*c;m+=x[i]}m/=sr;for(let i=0;i<sr;i++)x[i]=(x[i]-m)*1.6;return x}],
  hum:[16000,function*(sr){const n=sr*5,p=pinker(),f=bq('bp',420,.7,sr),x=yield*loop(n,sr*.3|0,()=>f(p()));level(x,.07);

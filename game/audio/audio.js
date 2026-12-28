@@ -96,14 +96,15 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   rpm=slow('rpm',400+632*f,.35);load=slow('load',dir?cl(pw/2.34e7/Math.max(f,.22),.04,1.1):.04,load<pw/2.34e7?1.2:2);const x=(rpm-400)/632;
   for(const q of g.eng.srcs){const r=rpm/q.n*(1+(q.i?.0045:-.003)+.0022*Math.sin(t*(.31+.24*q.i)));set(q.s.playbackRate,r,.1);const o=Math.log(rpm/q.n)/Math.log(1.55),w=Math.cos(cl(Math.abs(o))*Math.PI/2)||0,top=q.n===1000&&rpm>1000?1:w;// the second engine is a little further off: two equal ones would cancel each other in slow waves
    const own_=q.i?.42:1;set(q.a.gain,top*own_);set(q.b.gain,top*own_)}
-  set(g.eng.body.gain,.4+.6*load);set(g.eng.knock.gain,.08+.9*Math.pow(load,1.2),.2);set(g.eng.tone.frequency,260+520*load+420*x,.2);set(g.eng.breath.gain,(.12+.75*load)*V[4]);
+  // the faster she turns, the less single firings are heard and the more one broad roar: a strong clean tone at 85 Hz would sound like an electric hum
+  set(g.eng.body.gain,(.4+.6*load)*(1-.42*x));set(g.eng.knock.gain,.08+.9*Math.pow(load,1.2)*(1-.55*x),.2);set(g.eng.tone.frequency,260+520*load+420*x,.2);set(g.eng.breath.gain,(.12+.75*load+.8*load*x)*V[4]);
   g.eng.turbo.forEach((q,i)=>{const on=i?ss(.5,.72,load):ss(.05,.5,load);set(q.g.gain,.26*on*(.4+.6*x),.5);set(q.f.frequency,(i?2100:1700)+1500*x+500*load,.6)});
   place(g.eng.air,hullAt(-2,14.5,cl(L.z*.4,-5,5)),90,.5,0,.8*(.62+.38*x));
   place(g.eng.hull,hullAt(cl(L.x,-26,4),-.5,side*5.5),26,.9,.62,.5*(.45+.55*load));
 
   // PROPELLERS
   const n=P.shaft,push=cl(Math.abs(P.T)/1e6),cav=cavS=slow('cav',(e.cav[0]+e.cav[1])/2,.25),turn=ss(.1,1.2,n),rush=turn*(.12+.5*f+.38*push);
-  set(g.prop.beat.playbackRate,n,.1);set(g.prop.rush.gain,rush);set(g.prop.m1.gain,rush*.2);set(g.prop.rf.frequency,220+500*f+700*cav);set(g.prop.hiss.gain,.45*cav);set(g.prop.m2.gain,.05*cav);
+  set(g.prop.beat.playbackRate,n,.1);set(g.prop.rush.gain,rush);set(g.prop.m1.gain,rush*.08);set(g.prop.rf.frequency,220+500*f+700*cav);set(g.prop.hiss.gain,.45*cav);set(g.prop.m2.gain,.05*cav);
   place(g.prop.sp,hullAt(-46,-3.2,cl(L.z,-3,3)),18,1,1,1);
   const churn=turn*cl(.55*Math.pow(push,.8)+.45*sp*f);place(g.stern,hullAt(-55,0,cl(L.z,-4,4)),26,.85,.35,.95*churn*V[0]);set(g.sternf.frequency,700+1900*churn);
 
