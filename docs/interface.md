@@ -43,3 +43,10 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - 17 short sounds in 9 kinds, 48 kHz, 16 bit. Loudest 20 thousandths of a second between 300 and 6,000 Hz, measured in the running game: hover about -41 dB, sliders about -41, click, selection, switches, back about -27 to -31, confirmation about -27. Sea and ship at sea state 4, usual camera: -30 dB on average.
 - They go to the loudspeaker beside the sound of the sea and the ship, whose levels and filters are unchanged. Mute and "All sound" count for them too.
 - At most four at once, the same one not within 45 thousandths of a second, sliders in 20 steps, no hover sound while a button is held. Steering by key and changes made by the game itself are silent.
+
+## Compass, clock, map (0.6.1, 2026-12-27)
+
+- `game/ui/compass.js`: the middle and the number are the direction of the camera, from true north. Small hull: the ship's bow. Amber diamond: ordered course. Out of sight, both turn into arrows at the edge. The line shows seven sea colours, one for each seventh of the horizon.
+- It follows the camera with a spring without overshoot, is drawn again only when something has moved (0.1 ms without a graphics card), hides while the chart is large, and moves below the bar of the free camera.
+- Clock: 1630L local, 2130Z Zulu. Knots are written "kts" everywhere.
+- Map at the top right: up to 420 points wide (before 340). Its width stands in `--inset` in `index.html` and in `inset()` in `ui/ui.js`; both must stay the same.

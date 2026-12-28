@@ -6,7 +6,7 @@
 <!-- colours, fonts, borders and states: ui/identity/theme.css. Here only where things stand. -->
 <link rel="stylesheet" href="ui/identity/fonts.css">
 <style>
-:root{box-sizing:border-box;color-scheme:dark}
+:root{box-sizing:border-box;color-scheme:dark;--inset:min(420px,max(28vw,min(340px,30vw)))} /* width of the small picture at the top right, the same as in ui.js */
 html,body{margin:0;height:100%;overflow:hidden;font:13px/1.4 var(--technical)}
 canvas{display:block;touch-action:none}
 .box{position:fixed;border:1px solid;padding:10px 12px}
@@ -21,7 +21,8 @@ input{vertical-align:middle;width:140px}
 .grp.id{flex-direction:row;align-items:center;gap:7px;font-size:18px}.flag{width:30px;height:20px;background:linear-gradient(#fcd116 50%,#003893 50% 75%,#ce1126 75%)}
 #oc{width:64px;font:inherit;border:1px solid;padding:7px}
 #dev{left:50%;transform:translateX(-50%);top:40px;z-index:12;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}#dev[hidden]{display:none}#wxbox{display:flex;flex-direction:column;gap:6px;border:1px solid;padding:6px 10px 10px;margin:0}#wxbox legend{padding:0 5px}#cc{width:150px}
-.mapmain #data{display:none}.mapmain #mi{top:172px!important}.mapmain #mt{top:250px!important;max-height:45vh;overflow:auto}
+#compass{position:fixed;left:50%;top:8px;height:44px;z-index:7;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.3,.7,.2,1)}#compass.off{opacity:0}
+.mapmain #data{display:none}.mapmain #mi{top:172px!important}.mapmain #mt{top:calc(26px + var(--inset)*.66)!important;max-height:45vh;overflow:auto}
 @media(max-width:700px){#ctl{max-height:38vh;overflow:auto}button{padding:5px 6px!important}}
 </style>
 <link rel="stylesheet" href="ui/identity/theme.css"></head><body>
@@ -47,7 +48,7 @@ input{vertical-align:middle;width:140px}
  <label>Sea State <select id="sea"></select></label>
  <canvas id="rose" width="150" height="150" style="align-self:center;touch-action:none"></canvas>
  <label><input id="wa" type="checkbox" checked> Wind follows the conditions</label>
- <label>Wind FROM °T <input id="wf" type="number" value="65" style="width:56px">° at <input id="ws" type="number" value="15" min="0" style="width:48px"> kn</label>
+ <label>Wind FROM °T <input id="wf" type="number" value="65" style="width:56px">° at <input id="ws" type="number" value="15" min="0" style="width:48px"> kts</label>
  <label>Swell from <input id="wd" type="number" value="70" style="width:56px">°</label>
  </fieldset>
  <label>Resolution <select id="quality"><option value="1.5">High</option><option value="1.25">Balanced</option><option value="1">Performance</option></select></label>
@@ -62,7 +63,7 @@ input{vertical-align:middle;width:140px}
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
-<script src="ui/camera.js"></script>
+<script src="ui/camera.js"></script><script src="ui/compass.js"></script>
 <script src="ui/freecam.js"></script>
 <script src="land/reef.js"></script>
 <script src="ui/ui.js"></script>
@@ -258,9 +259,9 @@ R.setAnimationLoop(now=>{
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
  dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);shadowFit();
   const d3=n=>String(Math.round(n)%360).padStart(3,'0')+'°',side=r=>Math.abs(r)<.5?'0°':Math.round(Math.abs(r))+'° '+(r<0?'P':'S'),kl=NAV.keel(bath&&bath.grid,bath&&bath.tid,ll,VESSEL.navDraft);
- perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kn<br><b>GROUND</b>${tk.sog.toFixed(1)} kn ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kn${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kn)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kn<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
+ perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kts<br><b>GROUND</b>${tk.sog.toFixed(1)} kts ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kts${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kts)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kts<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
  if(text!==hudWas)$('data').innerHTML=hudWas=text;if(order!==orderWas){orderWas=order;document.querySelectorAll('#tele button').forEach((b,i)=>b.classList.toggle('on',i===order))}}
- if(!$('dev').hidden)$('dbg').textContent='Hs '+hs.toFixed(1)+' m  bow immersion '+Math.max(0,P.bow).toFixed(1)+' m\nRoll '+(P.roll*180/Math.PI).toFixed(1)+'°  Pitch '+(P.pitch*180/Math.PI).toFixed(1)+'°\nROT '+(P.r*10800/Math.PI).toFixed(0)+'°/min  Sway '+(P.v/.5144).toFixed(1)+' kn\nFPS '+fps.toFixed(0)+'\nSun '+(Math.asin(U.sun.value.y)/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.sun[0],A.sun[1])/D+360)+'\nMoon '+(Math.asin(A.moon[2])/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.moon[0],A.moon[1])/D+360)+'\n'+ASTRO.phaseName(A.age)+', '+(A.lit*100).toFixed(0)+'% lit\nVisibility '+(E.visNow||E.cur.vis).toFixed(1)+' km'+(E.auto&&E.k>=1?'\nNext weather change in '+Math.max(0,E.left/60).toFixed(0)+' min':'')+'\nSOG '+tk.sog.toFixed(1)+' kn  COG '+d3(tk.cog)+'\nWind force ahead '+(P.wx/1e3).toFixed(1)+' kN, to starboard '+(P.wy/1e3).toFixed(1)+' kN\nWater against drift '+(P.hy/1e3).toFixed(1)+' kN\nTurning moment of wind and drift '+(P.en/1e6).toFixed(2)+' MN m\nThrough water: ahead '+(P.u/.5144).toFixed(2)+' kn, drift '+(P.vd/.5144).toFixed(2)+' kn';
+ if(!$('dev').hidden)$('dbg').textContent='Hs '+hs.toFixed(1)+' m  bow immersion '+Math.max(0,P.bow).toFixed(1)+' m\nRoll '+(P.roll*180/Math.PI).toFixed(1)+'°  Pitch '+(P.pitch*180/Math.PI).toFixed(1)+'°\nROT '+(P.r*10800/Math.PI).toFixed(0)+'°/min  Sway '+(P.v/.5144).toFixed(1)+' kts\nFPS '+fps.toFixed(0)+'\nSun '+(Math.asin(U.sun.value.y)/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.sun[0],A.sun[1])/D+360)+'\nMoon '+(Math.asin(A.moon[2])/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.moon[0],A.moon[1])/D+360)+'\n'+ASTRO.phaseName(A.age)+', '+(A.lit*100).toFixed(0)+'% lit\nVisibility '+(E.visNow||E.cur.vis).toFixed(1)+' km'+(E.auto&&E.k>=1?'\nNext weather change in '+Math.max(0,E.left/60).toFixed(0)+' min':'')+'\nSOG '+tk.sog.toFixed(1)+' kts  COG '+d3(tk.cog)+'\nWind force ahead '+(P.wx/1e3).toFixed(1)+' kN, to starboard '+(P.wy/1e3).toFixed(1)+' kN\nWater against drift '+(P.hy/1e3).toFixed(1)+' kN\nTurning moment of wind and drift '+(P.en/1e6).toFixed(2)+' MN m\nThrough water: ahead '+(P.u/.5144).toFixed(2)+' kts, drift '+(P.vd/.5144).toFixed(2)+' kts';
  NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,time:UI.hhmm()});
  perf.sec('instruments, map');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;
  rcam.copy(cam);rcam.layers.set(1);rcam.position.y=-cam.position.y;{const d=cam.getWorldDirection(rdir);rcam.lookAt(rcam.position.x+d.x,rcam.position.y-d.y,rcam.position.z+d.z)}
@@ -270,11 +271,13 @@ R.setAnimationLoop(now=>{
  look.render(scene,cam,perf.info,water)}perf.sec('draw picture');if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
  if(!perf.off.fx)fx_.post(dt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
- audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');perf.end();
+ audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}));perf.sec('flag, sound');
+ {const m=cam.matrixWorld.elements;compass.update(dt,Math.atan2(m[2],m[0])/D+conv,trueHdg,NAV.cmd,!NAV.open,FREE.on)}perf.end();
 });
 LOOKS.fit();
+const compass=COMPASS();
 const uiSound=UI_AUDIO({audio,NAV,FREE});
 // hover boxes: hints.js shows them, hint-texts.js says what stands in them, seen.js finds what lies under the mouse. They only read
-const hints=HINTS(HINT_TEXTS({E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
+const hints=HINTS(HINT_TEXTS({compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
  seen:SEEN({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null,visible:()=>E.visNow||E.cur.vis,at:()=>({x,z}),inverse:(a,b)=>Geo.inverse(Geo.toGeo(a.x,-a.z),Geo.toGeo(b.x,-b.z))})}));
 </script></body></html>

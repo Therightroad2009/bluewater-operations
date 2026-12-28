@@ -20,5 +20,5 @@ const helpers=()=>{
 async function open(browser,url,{w=480,h=270,ui=false}={}){const p=await browser.newPage({viewport:{width:w,height:h}}),err=[];p.setDefaultTimeout(400000);
  p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|404/.test(m.text()))err.push(m.type()+': '+m.text().slice(0,900))});p.on('pageerror',e=>err.push('exception: '+String(e.stack).slice(0,500)));
  await p.addInitScript(still);await p.goto(url);await p.waitForFunction(()=>{try{return !!terrain&&!!reef&&surf.ready}catch(e){return false}},null,{polling:200});
- if(!ui)await p.addStyleTag({content:'.box,#map,#snd{visibility:hidden!important}'});await p.evaluate(helpers);p.err=err;return p}
+ if(!ui)await p.addStyleTag({content:'.box,#map,#snd,#compass{visibility:hidden!important}'});await p.evaluate(helpers);p.err=err;return p}
 module.exports={launch,serve,open};

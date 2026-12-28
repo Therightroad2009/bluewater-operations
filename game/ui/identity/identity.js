@@ -8,7 +8,7 @@ LOOKS.keep=root=>{const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT
 // a list that the page draws itself is only as wide as its chosen line; it gets the width of the longest one, as before
 const own=CSS.supports('appearance','base-select'),wide=s=>{const n=Math.max(...[...s.options].map(q=>q.text.length));s.style.width=Math.ceil(n*.5498*13)+34+'px'};
 LOOKS.fit=()=>{if(own)for(const s of document.querySelectorAll('select')){wide(s);new MutationObserver(()=>wide(s)).observe(s,{childList:true,subtree:true,characterData:true})}
- for(const e of document.querySelectorAll('#ctl button,.grp.id b,#dev>b,#dev>button,#dev label,#dev legend,#dev summary,#mixer button,#mt button,#mt label,#fc b,#fc button,#fckeys'))LOOKS.keep(e);
+ for(const e of document.querySelectorAll('#ctl button,.grp.id b,#dev>b,#dev>button,#dev label,#dev legend,#dev summary,#mixer button,#mt button,#mt label,#fc b,#fc button'))LOOKS.keep(e);
  // the only button that changes its text
  const f=document.getElementById('follow');new MutationObserver(()=>LOOKS.keep(f)).observe(f,{childList:true})};
 // everything that reacts to the mouse; the cursor, the hover boxes and the sounds use the same list

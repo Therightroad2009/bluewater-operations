@@ -19,7 +19,7 @@ el.innerHTML=`<canvas></canvas><div class="box" id="mi"></div><div class="box" i
 <button id="zi">+</button><button id="zo">−</button><button id="ctr">Own ship</button><br>
 <button id="steer">Steer to WPT</button><button id="del">Delete WPT</button><br>
 <label hidden>Ordered course <input id="crs" type="number" min="0" max="359" placeholder="manual"></label><br>
-<label>Current set <input id="set" type="number" value="0">° drift <input id="dr" type="number" value="0" step="0.5"> kn</label><br>
+<label>Current set <input id="set" type="number" value="0">° drift <input id="dr" type="number" value="0" step="0.5"> kts</label><br>
 <label hidden>GEBCO .asc <input id="fg" type="file" accept=".asc"></label><label hidden>TID .asc <input id="ft" type="file" accept=".asc"></label><div id="msg"></div></div>`;
 document.head.insertAdjacentHTML('beforeend','<style>#map{position:fixed;inset:0;z-index:5;overflow:hidden;background:#06131f}#map canvas{touch-action:none}#mi{left:10px;top:10px;white-space:pre}#mt{right:10px;top:10px;max-width:310px}#mt input[type=number]{width:52px}#mt input[type=file]{width:190px}</style>');
 document.body.appendChild(el);
@@ -102,6 +102,6 @@ NAV.draw=s=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=G.toLocal
  c.save();c.translate(cv.width/2,32);c.rotate(ang);c.fillStyle='#fff';c.fillText('N',-3,-10);c.beginPath();c.moveTo(0,-8);c.lineTo(5,10);c.lineTo(-5,10);c.fill();c.restore();
  const bar=[.1,.5,1,5,10,20,50].find(v=>v*NM*ppm>80)||50,by=cv.height*.68;seg([14,by],[14+bar*NM*ppm,by],'#fff');c.fillStyle='#fff';c.fillText(bar+' nm',14,by-6);
  const k=keel(NAV.grid,NAV.tid,own.g,root.VESSEL.navDraft),t=v=>String(Math.round(v)%360).padStart(3,'0')+'°T';
- $('mi').textContent=['POS  '+G.format(own.g),'HDG  '+t(s.hdg),'COG  '+t(s.cog),'ORD  '+(NAV.cmd===null?'manual':t(NAV.cmd)),'STW  '+s.kn.toFixed(1)+' kn','SOG  '+s.sog.toFixed(1)+' kn',
+ $('mi').textContent=['POS  '+G.format(own.g),'HDG  '+t(s.hdg),'COG  '+t(s.cog),'ORD  '+(NAV.cmd===null?'manual':t(NAV.cmd)),'STW  '+s.kn.toFixed(1)+' kts','SOG  '+s.sog.toFixed(1)+' kts',
   'KEEL '+k.text+(k.warn?'  ⚠ SHOAL':''),k.note||'',sel>=0?'WP'+(sel+1)+'  '+brgd(own.g,wps[sel]):'',cur?'CUR  '+G.format(geo(cur))+'\n     '+brgd(own.g,geo(cur)):''].filter(Boolean).join('\n')};
 })(typeof window!=='undefined'?window:globalThis);

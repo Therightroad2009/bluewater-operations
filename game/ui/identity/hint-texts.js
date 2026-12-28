@@ -1,9 +1,9 @@
 // WHAT THE HOVER BOXES SAY. For every part of the interface: title, one short sentence, values if there are any, and what a click does.
 // Rows of the list: [which element, function(element, x, y) that gives {id, get, at, row, delay}]. get() is asked again while the box is open, so values stay true.
 // The texts only repeat what the game itself does. A number that is an estimate or comes from a coarse map says so.
-window.HINT_TEXTS=function(o){const{E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kn',nm=v=>v.toFixed(v<10?2:1)+' nm';
+window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kts',nm=v=>v.toFixed(v<10?2:1)+' nm';
  const two=v=>String(v).padStart(2,'0'),state=()=>ENV.stateOf(o.waves()),still=(title,text,more)=>()=>({get:()=>({title,text,...more})});
- const wind=()=>[['Wind','from '+d3(E.wind.now)+'T, '+E.wind.kn.toFixed(0)+' kn']],sea=()=>[['Sea state',state()+' '+ENV.SEA[state()][0].toLowerCase()],['Wave height',o.waves().toFixed(1)+' m']],air=()=>[['Cloud',Math.round(E.out.cover*8)+'/8'],['Visibility',(E.visNow||E.cur.vis).toFixed(0)+' km']];
+ const wind=()=>[['Wind','from '+d3(E.wind.now)+'T, '+E.wind.kn.toFixed(0)+' kts']],sea=()=>[['Sea state',state()+' '+ENV.SEA[state()][0].toLowerCase()],['Wave height',o.waves().toFixed(1)+' m']],air=()=>[['Cloud',Math.round(E.out.cover*8)+'/8'],['Visibility',(E.visNow||E.cur.vis).toFixed(0)+' km']];
  // read-outs on the left, by their label
  const DATA={
   HDG:['Heading','Direction the bow points to, from true north.'],
@@ -16,7 +16,7 @@ window.HINT_TEXTS=function(o){const{E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=
   RUDDER:['Rudder','Angle now, and the ordered angle. P is port, S is starboard.'],
   KEEL:['Water under the keel','Depth below the lowest point of the ship. From a coarse depth map, not for real navigation.'],
   POS:['Position','Latitude and longitude of the ship.'],
-  WIND:['True wind','Direction the wind comes from, and its speed.',()=>({info:[['Mean wind',E.wind.mean.toFixed(0)+' kn'],['Set by',E.windAuto?'the conditions':'hand']]})],
+  WIND:['True wind','Direction the wind comes from, and its speed.',()=>({info:[['Mean wind',E.wind.mean.toFixed(0)+' kts'],['Set by',E.windAuto?'the conditions':'hand']]})],
   SEA:['Sea state','State from 0 to 9, height of the larger waves and where they come from.',()=>({info:sea()})],
   WX:['Weather','Conditions now and the share of the sky under cloud, in eighths.',()=>({info:air()})]};
  const CHART={POS:DATA.POS,HDG:DATA.HDG,COG:['Course over the ground','Direction the ship really moves, with wind and current.'],ORD:DATA['CRS ORD'],STW:DATA.SPD,SOG:['Speed over the ground','Includes wind, current and drift.'],KEEL:DATA.KEEL,CUR:['Mouse on the chart','Position under the mouse, with bearing and distance from the ship.']};
@@ -25,7 +25,7 @@ window.HINT_TEXTS=function(o){const{E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=
  const dataRow=(e,x,y)=>{let b=null;for(const q of e.querySelectorAll('b')){if(q.getBoundingClientRect().top>y)break;b=q}const n=b&&row('data '+b.textContent,DATA[b.textContent]);return n&&{...n,row:b.getBoundingClientRect()}};
  const chartRow=(e,x,y)=>{const r=e.getBoundingClientRect(),h=parseFloat(getComputedStyle(e).lineHeight),i=Math.floor((y-r.top-11)/h),L=e.textContent.split('\n');let k=i;while(k>0&&L[k]&&L[k][0]===' ')k--;const w=(L[k]||'').split(' ')[0],n=row('chart '+w,CHART[w]);return n&&{...n,row:{top:r.top+11+i*h,height:h}}};
  const ORDER={'Back Full':'Both propellers full astern.','All Stop':'No thrust. The ship loses way by herself.','Ahead 1/3':'Slow ahead, for close waters.','Ahead 2/3':'Moderate speed ahead.','Ahead Standard':'Usual speed at sea.','Ahead Full':'High speed ahead.','Ahead Flank':'All the speed the ship has.'};
- const engine=e=>{const i=[...e.parentNode.children].indexOf(e),q=orders[i];return{id:'order '+i,get:()=>({title:q[0],text:ORDER[q[0]],info:[['Ordered speed',q[1]+' kn'],['Speed now',kn(o.speed())],q[1]>o.limit()+.5&&['Limit in this sea',o.limit().toFixed(0)+' kn',1]],hint:e.classList.contains('on')?'This order is given':'Click to order'})}};
+ const engine=e=>{const i=[...e.parentNode.children].indexOf(e),q=orders[i];return{id:'order '+i,get:()=>({title:q[0],text:ORDER[q[0]],info:[['Ordered speed',q[1]+' kts'],['Speed now',kn(o.speed())],q[1]>o.limit()+.5&&['Limit in this sea',o.limit().toFixed(0)+' kts',1]],hint:e.classList.contains('on')?'This order is given':'Click to order'})}};
  const rudder=e=>{const k=e.dataset.k,T={a:['Rudder to port','A','Turns the ship to the left. One click orders 5 degrees.','Hold to keep turning the rudder'],x:['Rudder midships','X','Puts the rudder straight.','Click to order'],d:['Rudder to starboard','D','Turns the ship to the right. One click orders 5 degrees.','Hold to keep turning the rudder']}[k];return{id:'rudder '+k,get:()=>({title:T[0],key:T[1],text:T[2],hint:T[3],info:NAV.cmd!==null&&[['Ordered course','given up by this']]||[]})}};
  const time=e=>{const t=e.textContent;return{id:'time '+t,get:()=>({title:'Time '+t,text:t.startsWith('1×')?'The simulation runs at its real speed.':'Everything runs '+parseInt(t)+' times as fast: ship, sea and weather.',hint:e.classList.contains('on')?'Running now':'Click to choose'})}};
  const level=e=>{const n=e.querySelector('input')||e,k=n.dataset.v,T={master:'All sounds of the game together.',engine:'Main engines and exhaust.',ocean:'Waves, wake and water along the hull.',wind:'Wind in the rigging and over the deck.',weather:'Rain on the sea, and thunder.',hull:'Pumps, fans and the ship working in the sea.',other:'Surf on the shore and on reefs.',ui:'Clicks and signals of the interface. The sea and the ship stay as they are.'};
@@ -40,10 +40,11 @@ window.HINT_TEXTS=function(o){const{E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=
    water:()=>({title:'Open water',text:'Depth from a coarse map, not surveyed.',info:[['Depth',q.depth===null?'no data':'≈'+Math.round(q.depth)+' m'],['From the ship',d3(q.brg)+'T'],['Distance',nm(q.nm)]],hint:tool==='wpt'?'Click to set a waypoint':tool==='meas'?'Click to measure from here':'Drag to move the chart'})};
   return{id:'chart '+q.kind+(q.i??q.key??''),at:'mouse',delay:q.kind==='water'?900:q.kind==='wpt'?160:420,get:F[q.kind]}};
  // the picture of the sea: only when the mouse rests, for seven seconds, and only the ship and the islands have a text
- const picture=(e,x,y)=>({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&(q.kind==='ship'?ship():land(q.key,q))}});
+ const dial=()=>({title:'Compass',text:'The number is where the camera looks. The small hull shows where the bow points.',info:[['View',d3(compass.view||0)+'T'],['Heading',d3(o.heading())+'T'],NAV.cmd!==null&&['Ordered course',d3(NAV.cmd)+'T']]});
+ const picture=(e,x,y)=>{const k=compass.el.getBoundingClientRect();return!NAV.open&&x>k.left&&x<k.right&&y>k.top&&y<k.bottom?{id:'compass',at:'mouse',stay:7000,get:dial}:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&(q.kind==='ship'?ship():land(q.key,q))}})};
  const none=e=>e.getAttribute('aria-disabled')==='true';
  return[
-  ['#clock',()=>({get:()=>{const z=new Date(UI.ms),t=two(z.getUTCHours())+two(z.getUTCMinutes())+'Z';return{title:UI.zulu?'Zulu time':'Local time',text:UI.zulu?'World time, the same for every ship.':'Time in San Andrés.',info:[UI.zulu?['Local',UI.hhmm()]:['Zulu',t]],hint:UI.zulu?'Click for local time':'Click for Zulu time'}}})],
+  ['#clock',()=>({get:()=>{const z=new Date(UI.ms),t=two(z.getUTCHours())+two(z.getUTCMinutes())+'Z';return{title:UI.zulu?'Zulu time':'Local time',text:UI.zulu?'World time, the same for every ship.':'Time in San Andrés.',info:[UI.zulu?['Local',UI.hhmm()+'L']:['Zulu',t]],hint:UI.zulu?'Click for local time':'Click for Zulu time'}}})],
   ['#data',dataRow],['#mi',chartRow],
   ['#tele button',engine],['[data-k]',rudder],['[data-tc]',time],
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
