@@ -57,8 +57,9 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
   // machinery that the hull passes to the water: two engines as steady low notes with their noise, generators, and a few plates that ring along
   W.eng=wspot('engine');W.lines=gain(W.eng.in,0);W.es=[1.003,.9965].map((k,i)=>({k,s:src(B.uengine,W.lines,1,B.uengine.duration*.41*i)}));W.grind=gain(W.eng.in,0);src(B.pink,filt(W.grind,'lowpass',130,1),.7,4);
   W.gen=wspot('hull');src(B.hum,filt(W.gen.in,'lowpass',250,.6));W.ring=wspot('hull');W.res=[63,98,146,227].map((f,i)=>{const a=gain(W.ring.in,0);src(B.pink,filt(a,'bandpass',f,15),1,3*i+1);return{a,d:drift(.4+.13*i,.1,1)}});
-  // propellers: a deep throb and a broad rush, both swelling as each blade passes, and the crackle of cavitation only when there is some
-  W.prop=wspot('engine');W.throb=gain(W.prop.in,0);src(B.pink,filt(W.throb,'lowpass',105,1.1),.8,2);W.rush=gain(W.prop.in,0);src(B.pink,W.rf=filt(W.rush,'bandpass',260,.45),1,7);W.crack=gain(W.prop.in,0);src(B.ucrack,W.crack);
+  // propellers: a deep throb and a broad rush, both swelling a little as each blade passes, and the dull seethe of cavitation only when there is some.
+  // At speed 18 blades pass in a second. Deep swelling at that rate, above all in a bright hiss, is heard as an electric buzz and not as water
+  W.prop=wspot('engine');W.throb=gain(W.prop.in,0);src(B.pink,filt(W.throb,'lowpass',105,1.1),.8,2);W.rush=gain(W.prop.in,0);src(B.pink,W.rf=filt(W.rush,'bandpass',260,.45),1,7);W.crack=gain(W.prop.in,0);src(B.ucrack,W.cf=filt(W.crack,'lowpass',900,.5));
   W.beat=src(B.blade,W.b1=gain(W.throb.gain,0),0);W.beat.connect(W.b2=gain(W.rush.gain,0));W.beat.connect(W.b3=gain(W.crack.gain,0));
   W.wash=wspot('ocean');src(B.umove,W.wf=filt(W.wash.in,'lowpass',700,.5),1.7,3);src(B.water,filt(gain(W.wash.in,.45),'lowpass',900,.5),.5,5);
   W.flow=wspot('ocean');src(B.pink,W.ff=filt(W.flow.in,'bandpass',330,.4),.9,8);src(B.umove,gain(W.flow.in,.5),1.25,1);
@@ -102,7 +103,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
 
   // PROPELLERS
   const n=P.shaft,push=cl(Math.abs(P.T)/1e6),cav=cavS=slow('cav',(e.cav[0]+e.cav[1])/2,.25),turn=ss(.1,1.2,n),rush=turn*(.12+.5*f+.38*push);
-  set(g.prop.beat.playbackRate,n,.1);set(g.prop.rush.gain,rush);set(g.prop.m1.gain,rush*(.35+.3*cav));set(g.prop.rf.frequency,220+500*f+700*cav);set(g.prop.hiss.gain,.62*cav);set(g.prop.m2.gain,.3*cav);
+  set(g.prop.beat.playbackRate,n,.1);set(g.prop.rush.gain,rush);set(g.prop.m1.gain,rush*.2);set(g.prop.rf.frequency,220+500*f+700*cav);set(g.prop.hiss.gain,.45*cav);set(g.prop.m2.gain,.05*cav);
   place(g.prop.sp,hullAt(-46,-3.2,cl(L.z,-3,3)),18,1,1,1);
   const churn=turn*cl(.55*Math.pow(push,.8)+.45*sp*f);place(g.stern,hullAt(-55,0,cl(L.z,-4,4)),26,.85,.35,.95*churn*V[0]);set(g.sternf.frequency,700+1900*churn);
 
@@ -168,7 +169,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,$=i=>document.getElementById(
    for(const q of W.es)set(q.s.playbackRate,rpm/700*q.k*(1+.0012*Math.sin(t*.37+q.k*9)),.1);
    set(W.lines.gain,.2+.62*load);set(W.grind.gain,(.14+.75*load)*V[4]);pl(W.eng,hullAt(cl(L.x,-26,4),-2,cl(L.z,-4,4)),42,.78*full);
    pl(W.gen,hullAt(cl(L.x,-30,20),-2,cl(L.z,-4,4)),22,.2);W.res.forEach((q,i)=>set(q.a.gain,q.d()*(.15+.85*load*(.4+.6*x)+.35*work+.8*(st.stress||0))*1.5,.4));pl(W.ring,hullAt(cl(L.x,-46,40),-2,cl(L.z,-4,4)),20,.5*full);
-   const th=turn*(.16+.5*push+.4*f),ru=turn*(.05+.3*f+.4*push);set(W.beat.playbackRate,n,.1);set(W.throb.gain,th*1.5);set(W.b1.gain,th*1.35);set(W.rush.gain,ru);set(W.b2.gain,ru*.62);set(W.rf.frequency,190+300*f+260*cav);set(W.crack.gain,.75*cav);set(W.b3.gain,.42*cav);
+   const th=turn*(.16+.5*push+.4*f),ru=turn*(.05+.3*f+.4*push);set(W.beat.playbackRate,n,.1);set(W.throb.gain,th*1.5);set(W.b1.gain,th*.55);set(W.rush.gain,ru);set(W.b2.gain,ru*.2);set(W.rf.frequency,190+300*f+260*cav);set(W.crack.gain,.7*cav);set(W.b3.gain,.07*cav);set(W.cf.frequency,900+500*cav);
    pl(W.prop,hullAt(-46,-3.2,cl(L.z,-3,3)),30,1.05*(.65+.35*full));pl(W.wash,hullAt(cl(L.x,-90,-52),-3,cl(L.z,-4,4)),18,.8*churn*V[0]);set(W.wf.frequency,380+700*churn);
    pl(W.flow,hullAt(hx,-1.5,side*6),13,(.85*flow+.22*work+.01)*V[5]);set(W.ff.frequency,230+420*sp)}
   else for(const q of g.Wall||(g.Wall=Object.values(g.W).flat().filter(q=>q&&q.to)))lv(q,0);

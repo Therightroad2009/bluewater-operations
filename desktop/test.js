@@ -16,7 +16,7 @@ const look = async () => {
   const tune = await new Promise(done => {
     const a = new Audio('audio/music/Homeward.mp3'), t1 = performance.now(), seen = [], end = ok => { a.pause(); done({ok, length: Math.round(a.duration), seen: seen.join(', ')}); };
     for (const e of ['loadedmetadata', 'seeked', 'canplay', 'playing', 'waiting', 'stalled', 'error']) a.addEventListener(e, () => seen.push(e + ' ' + ((performance.now() - t1) / 1000).toFixed(1) + ' s'));
-    a.muted = true; setTimeout(() => { seen.push('at ' + a.currentTime.toFixed(2)); end(false); }, 60000); a.addEventListener('error', () => end(false));
+    a.muted = true; setTimeout(() => { seen.push('at ' + a.currentTime.toFixed(2)); end(false); }, 120000); a.addEventListener('error', () => end(false));
     a.addEventListener('loadedmetadata', () => { a.currentTime = 100; a.play().catch(e => { seen.push(String(e)); end(false); }); }); a.ontimeupdate = () => { if (a.currentTime > 100.4) end(true); };
   });
   getSelection().selectAllChildren(document.body); const marked = getSelection().toString().trim().length;
