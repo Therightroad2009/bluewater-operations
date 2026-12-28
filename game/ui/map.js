@@ -89,6 +89,7 @@ const P=g=>{const p=G.toLocal(g.lat,g.lon);return loc(p.e,p.n)};
 // DRAWING ON THE CHART. A tool is chosen in the bar below the chart, lights up, and is good for ONE drawing: then it goes out by itself. Ruler and circle: click at both
 // ends (or press, pull, let go). Marker: one click. Erase: one click on what shall go. Escape or a right click puts the tool away; Escape first drops an unfinished drawing.
 // UNITS. Close to a ship an end jumps to her middle and stays with her from then on. NAV.units gives all ships on the chart as {id, g}: today only ownship, contacts can be added there.
+// The points of other drawings catch an end in the same way: it joins that point and moves along with it, {to: {d, k}}. If that drawing goes, the end stays where it was.
 // The ends of rulers, the middle and rim of circles and the markers can be moved later with the mouse, or chosen by a click and removed with Delete.
 // items: {kind, a, b, n}. An end is a place {lat, lon}, a ship {unit}, or, for the rim of a circle, a distance from its middle {de, dn} in metres: so a circle keeps its size when its middle moves.
 // pen: what is being drawn now. aim: the drawing under the eraser. held: the ship an end would lock on. grab: the chosen point {d, k}, k is 'a' or 'b'.
@@ -99,18 +100,22 @@ BAR.id='pen';BAR.className='box';BAR.setAttribute('role','toolbar');BAR.setAttri
 BAR.innerHTML=[['ruler','Ruler'],['marker','Marker'],['circle','Circle'],['erase','Erase'],['lock','Ownship']].map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true">${ICON[k]}</svg><span>${t}</span></button>`).join('');document.body.appendChild(BAR);
 const press=(k,v)=>{const b=BAR.querySelector(`[data-t=${k}]`);if(b.classList.contains('on')!==v){b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}},
  take=k=>{tool=tool===k?null:k;pen=aim=held=grab=null;ink++;for(const t of['ruler','marker','circle','erase'])press(t,t===tool);if(tool)el.dataset.tool=tool;else delete el.dataset.tool},
- G_=(p,d)=>{if(p.unit){const u=NAV.units().find(u=>u.id===p.unit);if(u){p.lat=u.g.lat;p.lon=u.g.lon}return p}if(p.de===undefined)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon);return geo({e:q.e+p.de,n:q.n+p.dn})}, // where an end is now; a ship that has gone leaves it where she was last
- near_=(x,y)=>{for(const u of NAV.units()){const q=P(u.g);if(Math.hypot(q[0]-x,q[1]-y)<17)return u.id}return null},
- lock=()=>{const u=near_(...mouse);if(u!==held){held=u;ink++}return u},
- here=()=>{const u=lock();return u?{unit:u}:geo(unloc(...mouse))},
- rim=d=>{const p=here();if(d.kind!=='circle'||p.unit)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon),r=unloc(...mouse);return{de:r.e-q.e,dn:r.n-q.n}},
+ G_=(p,d)=>{if(p.to){if(items.includes(p.to.d)){const g=G_(p.to.d[p.to.k],p.to.d);p.lat=g.lat;p.lon=g.lon}return p}if(p.unit){const u=NAV.units().find(u=>u.id===p.unit);if(u){p.lat=u.g.lat;p.lon=u.g.lon}return p}if(p.de===undefined)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon);return geo({e:q.e+p.de,n:q.n+p.dn})}, // where an end is now; a ship that has gone leaves it where she was last
+ // does drawing d hang on drawing e, directly or through others? Then e must not be joined to d
+ leans=(d,e)=>!!e&&(d===e||[d.a,d.b].some(p=>p&&p.to&&leans(p.to.d,e))),
+ near_=(x,y)=>{for(const u of NAV.units()){const q=P(u.g);if(Math.hypot(q[0]-x,q[1]-y)<17)return u.id}
+  let best=null,m=13;for(const d of items){if(leans(d,down&&down.h?down.h.d:null))continue;for(const k of['a','b']){if(!d[k]||d[k].to||d[k].unit)continue;const q=P(G_(d[k],d)),l=Math.hypot(q[0]-x,q[1]-y);if(l<m){m=l;best={d,k}}}}return best},
+ same=(a,b)=>a===b||!!a&&!!b&&!!a.d&&a.d===b.d&&a.k===b.k,
+ lock=()=>{const u=near_(...mouse);if(!same(u,held)){held=u;ink++}return u},
+ here=()=>{const u=lock();return u?u.d?{to:u}:{unit:u}:geo(unloc(...mouse))},
+ rim=d=>{const p=here();if(d.kind!=='circle'||p.unit||p.to)return p;const m=G_(d.a,d),q=G.toLocal(m.lat,m.lon),r=unloc(...mouse);return{de:r.e-q.e,dn:r.n-q.n}},
  long=d=>G.inverse(G_(d.a,d),G_(d.b,d)).m*ppm>4,done=()=>{pen=null;ink++;take(tool)},erase=d=>{items.splice(items.indexOf(d),1);aim=grab=null;ink++;NAV.drawn--},
  finish=()=>{if(!long(pen))return false;items.push(pen);NAV.drawn++;done();return true},
  // distance in points from the mouse to a drawing
  off=(d,x,y)=>{const a=P(G_(d.a,d)),q=Math.hypot(x-a[0],y-a[1]);if(d.kind==='marker')return Math.min(q,Math.hypot(x-a[0],y-a[1]+11))-6;const b=P(G_(d.b,d)),u=b[0]-a[0],v=b[1]-a[1];if(d.kind==='circle')return Math.min(q,Math.abs(q-Math.hypot(u,v)));const t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)},
  find=()=>{let best=null,m=9;for(const d of items){const q=off(d,...mouse);if(q<m){m=q;best=d}}return best},
  // the point of a drawing under the mouse; free ends come before one that lies on a ship
- grip=(x,y)=>{let best=null,m=10;for(const d of items)for(const k of['b','a']){if(!d[k])continue;const p=P(G_(d[k],d)),q=d.kind==='marker'?off(d,x,y):Math.hypot(p[0]-x,p[1]-y)+(d[k].unit?4:0);if(q<m){m=q;best={d,k}}}return best};
+ grip=(x,y)=>{let best=null,m=10;for(const d of items)for(const k of['b','a']){if(!d[k])continue;const p=P(G_(d[k],d)),q=d.kind==='marker'?off(d,x,y):Math.hypot(p[0]-x,p[1]-y)+(d[k].unit||d[k].to?4:0);if(q<m){m=q;best={d,k}}}return best};
 NAV.units=()=>own?[{id:'own',g:own.g}]:[];
 NAV.drawn=0;
 for(const b of BAR.children)b.onclick=()=>{if(b.dataset.t==='lock')follow?free():home();else take(b.dataset.t);b.blur()};
@@ -121,12 +126,12 @@ const drawing={down(){if(tool==='erase'){const d=find();if(d){erase(d);done()}}e
  up(){if(!pen)return;pen.b=rim(pen);if(pen.last||Math.hypot(mouse[0]-pen.x,mouse[1]-pen.y)>5){if(!finish())pen.last=false}},
  // a point of a finished drawing in the hand. Both ends on the same place would be no drawing: then it stays as it was
  pull({d,k}){const old=d[k];d[k]=k==='b'?rim(d):here();if(d.b&&!long(d))d[k]=old;ink++}};
-const knob=(p,d,k)=>{const on=grab&&grab.d===d&&grab.k===k,lk=d[k].unit;c.fillStyle=on?LOOKS.chosen:'#071521';c.strokeStyle=on?LOOKS.chosen:lk?'#b4e6f5':'#dfeaf0';c.lineWidth=1.4;c.beginPath();c.arc(...p,on?4.2:3.1,0,7);c.fill();c.stroke()};
+const knob=(p,d,k)=>{const on=grab&&grab.d===d&&grab.k===k,lk=d[k].unit||d[k].to;if(held&&held.d===d&&held.k===k){c.fillStyle='rgba(180,230,245,.28)';c.beginPath();c.arc(...p,11,0,7);c.fill()}c.fillStyle=on?LOOKS.chosen:'#071521';c.strokeStyle=on?LOOKS.chosen:lk?'#b4e6f5':'#dfeaf0';c.lineWidth=1.4;c.beginPath();c.arc(...p,on?4.2:3.1,0,7);c.fill();c.stroke()};
 const label=(t,x,y,col)=>{c.lineWidth=3;c.strokeStyle='rgba(4,14,24,.8)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
 const drawings=()=>{for(const d of pen?[...items,pen]:items){const A=G_(d.a,d),Z=d.b&&G_(d.b,d),a=P(A),b=Z&&P(Z),col=d===aim?'#f08a7c':'#dfeaf0',R=b?Math.hypot(b[0]-a[0],b[1]-a[1]):0;
   if(d.kind==='ruler'?Math.max(a[0],b[0])<-160||Math.min(a[0],b[0])>W+160||Math.max(a[1],b[1])<-20||Math.min(a[1],b[1])>H+20:a[0]+R<-60||a[0]-R>W+60||a[1]+R<-20||a[1]-R>H+30)continue;
   const at=grab&&grab.d===d;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
-  if(d.kind==='marker'){const x=a[0],y=a[1];c.moveTo(x,y);c.bezierCurveTo(x-1,y-4,x-6,y-7,x-6,y-11.5);c.arc(x,y-11.5,6,Math.PI,0);c.bezierCurveTo(x+6,y-7,x+1,y-4,x,y);c.fillStyle='rgba(6,19,31,.75)';c.fill();if(at)c.strokeStyle=LOOKS.chosen;c.stroke();c.fillStyle=col;c.beginPath();c.arc(x,y-11.5,1.7,0,7);c.fill();label('M'+d.n,x+10,y-8,col);continue}
+  if(d.kind==='marker'){const x=a[0],y=a[1];if(held&&held.d===d){c.fillStyle='rgba(180,230,245,.28)';c.arc(x,y,11,0,7);c.fill();c.beginPath()}c.moveTo(x,y);c.bezierCurveTo(x-1,y-4,x-6,y-7,x-6,y-11.5);c.arc(x,y-11.5,6,Math.PI,0);c.bezierCurveTo(x+6,y-7,x+1,y-4,x,y);c.fillStyle='rgba(6,19,31,.75)';c.fill();if(at)c.strokeStyle=LOOKS.chosen;c.stroke();c.fillStyle=col;c.beginPath();c.arc(x,y-11.5,1.7,0,7);c.fill();label('M'+d.n,x+10,y-8,col);continue}
   if(d.kind==='circle'){c.arc(...a,R,0,7);c.moveTo(a[0]-3.5,a[1]);c.lineTo(a[0]+3.5,a[1]);c.moveTo(a[0],a[1]-3.5);c.lineTo(a[0],a[1]+3.5);c.stroke();c.textAlign='center';const top=a[1]-R-6;label('R '+G.inverse(A,Z).nm.toFixed(2)+' nmi',a[0],top>12?top:a[1]+R+14,col);c.textAlign='left';if(R>7){knob(a,d,'a');knob(b,d,'b')}continue}
   if(R<1)continue;const u=(b[0]-a[0])/R*5,v=(b[1]-a[1])/R*5;c.moveTo(...a);c.lineTo(...b);for(const p of[a,b]){c.moveTo(p[0]-v,p[1]+u);c.lineTo(p[0]+v,p[1]-u)}c.stroke();
   if(R>7){knob(a,d,'a');knob(b,d,'b')}const t=brgd(A,Z),w=c.measureText(t).width,x=b[0]+(u<0?-w-9:9);label(t,Math.max(4,Math.min(W-w-4,x)),b[1]+(d.b.unit?30:v<0?-6:14),col)}c.lineWidth=1}; // at a ship: below her name
