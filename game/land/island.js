@@ -9,7 +9,7 @@ window.ISLANDS=function(o){const{R,scene,U,bedt}=o,HF=THREE.HalfFloatType,LF=THR
  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=()=>new Promise(r=>setTimeout(r,0));
  const pic=async s=>createImageBitmap(new Blob([bin(s)],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
  const plane=async(s,W,H,out,off)=>{const b=await gz(s),n=W*H,up=new Int32Array(W);for(let j=0,k=0;j<H;j++){let l=0,ul=0;for(let i=0;i<W;i++,k++){const u=b[k]|b[k+n]<<8,d=u&1?-(u+1)/2:u/2,v=(l+up[i]-ul+d)<<16>>16;ul=up[i];up[i]=l=v;out[k*2+off]=v}if(j%512===511)await nap()}};
- const file=k=>window.ISL&&ISL[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='isl_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('map file '+k+' did not load'));document.head.appendChild(e)});
+ const file=k=>window.ISL&&ISL[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='content/maps/san-andres/isl_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('map file '+k+' did not load'));document.head.appendChild(e)});
  const high=v=>v>=-4096?v/64:-64+(v+4096)/8;
  // ---- small drawing passes that prepare the pictures of a tile on the graphics card
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const nocam=new THREE.Camera();

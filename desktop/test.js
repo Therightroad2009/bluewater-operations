@@ -14,7 +14,7 @@ const look = async () => {
   localStorage.setItem('start-test', '1');
   return {ready, card: info ? g.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?', error: g.getError(), lost: g.isContextLost(), drawn: R.info.render.frame - n0, bad: R.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length,
     programs: R.info.programs.length, page: [innerWidth, innerHeight, devicePixelRatio], canvas: [R.domElement.width, R.domElement.height], node: typeof require, saved: localStorage.getItem('start-test'),
-    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/geo.js'), sound: typeof audio};
+    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/core/geo.js'), sound: typeof audio};
 };
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'sea-')), p = spawn(path.resolve(exe), ['--remote-debugging-port=' + PORT, '--user-data-dir=' + data, ...more], {cwd: path.dirname(path.resolve(exe)), stdio: 'ignore'});

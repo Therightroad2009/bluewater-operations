@@ -1,6 +1,6 @@
 // Tactical map. Reads simulation state from the 3D loop; holds no vessel position of its own.
 (function(root){
-const G=root.Geo||require('./geo.js'),NM=G.NM,wrap=a=>(a%360+360)%360,D=Math.PI/180;
+const G=root.Geo||require('../core/geo.js'),NM=G.NM,wrap=a=>(a%360+360)%360,D=Math.PI/180;
 const track=(hdg,kn,set,drift)=>{const e=Math.sin(hdg*D)*kn+Math.sin(set*D)*drift,n=Math.cos(hdg*D)*kn+Math.cos(set*D)*drift;return{e,n,sog:Math.hypot(e,n),cog:wrap(Math.atan2(e,n)/D)}};
 const source=t=>t===null?'source unknown (no TID)':t===0?'land':t>=10&&t<=17?'from measured data':t>=40&&t<=48?'MODELLED, not surveyed':'source unknown';
 function keel(grid,tid,g,draft){const z=grid?grid.elevation(g.lat,g.lon):null;if(z===null)return{text:'NO DATA'};

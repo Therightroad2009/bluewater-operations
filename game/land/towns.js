@@ -3,7 +3,7 @@
 // No doors, windows or signs: this is only what makes a town readable from the sea. The detailed city is a later step and can replace this file.
 window.TOWNS=function(o){const{scene,U,cam,islands}=o,HAS={sa:1,pr:1},B=1024,FARM=15000,done={},all=[];
  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=()=>new Promise(r=>setTimeout(r,0));
- const file=k=>window.TOWN&&TOWN[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='town_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('town file '+k+' did not load'));document.head.appendChild(e)});
+ const file=k=>window.TOWN&&TOWN[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='content/maps/san-andres/town_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('town file '+k+' did not load'));document.head.appendChild(e)});
  const high=v=>v>=-4096?v/64:-64+(v+4096)/8,ground=(t,x,z)=>{const i=Math.max(0,Math.min(t.W-1,Math.floor((x-t.X)/t.C))),j=Math.max(0,Math.min(t.H-1,Math.floor((z-t.Z)/t.C)));return high(t.D[(j*t.W+i)*2])};
  const material=t=>{const m=new THREE.MeshLambertMaterial({color:0xffffff}),u={cm:{value:t.cm},cbb:{value:new THREE.Vector4(...t.bb)},farsky:U.envt,ntex:U.ntex,csm:U.csm,csc:U.csc,coff:U.coff,cgeo:U.cgeo,key:U.key,cover:U.cover,gloom:U.gloom,rain:U.rain,...MEDIUM.uni(U)};
   m.customProgramCacheKey=()=>'town';m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);

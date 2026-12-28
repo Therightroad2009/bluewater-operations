@@ -1,7 +1,7 @@
 // The one source of environmental conditions: wind, waves, cloud, rain, visibility. Ocean, sky, spray, flag, wake and physics all read this.
 // Weather runs on simulation time (so it follows time compression); gusts run on real time.
 (function(root){
-if(typeof module!=='undefined'&&!root.CLIMATE)root.CLIMATE=require('./climate.js');
+if(typeof module!=='undefined'&&!root.CLIMATE)root.CLIMATE=require('../content/maps/san-andres/climate.js');
 const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=cl(t);return t*t*(3-2*t)},turn=(a,b,t)=>((a+(((b-a+540)%360+360)%360-180)*t)%360+360)%360;
 // cover = share of the sky covered 0..1, gloom = continuous grey layer, storm, rain 0..1, vis km, wind kn, veer = wind shift from the mean direction, base and thick = cloud heights m, high = cirrus. EST values.
 // Wind and veer count only for weather picked by hand; dynamic weather takes the wind from the climate of the month (climate.js).

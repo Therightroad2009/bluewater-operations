@@ -2,10 +2,10 @@
 
 ## What is in it
 
-- `game/model.js`: the packed mesh, 365,092 triangles and 476,400 points (before: 30,694 triangles). `game/shipmap.js`: one surface map, 4096 x 4096, about 41 points per metre: shade, edges, corners, water runs.
-- `game/shipmodel.js` (new): unpacks the mesh and draws it from one shared list. Small fittings (bolts, rails, ladders) cast no shadow, are not in the mirror image and disappear beyond 340 m.
-- `game/shipmat.js`: 15 materials: painted hull, underwater hull, deck coating, panels, weapons, bare metal, dark metal, rubber, louvres, radomes, markings, draught marks, window glass, sensor glass, bridge interior.
-- `game/wetship.js`: water on the whole ship. Two layers, a film that runs off and dampness that dries.
+- `game/content/vessels/pes/model.js`: the packed mesh, 365,092 triangles and 476,400 points (before: 30,694 triangles). `game/content/vessels/pes/shipmap.js`: one surface map, 4096 x 4096, about 41 points per metre: shade, edges, corners, water runs.
+- `game/ship/shipmodel.js` (new): unpacks the mesh and draws it from one shared list. Small fittings (bolts, rails, ladders) cast no shadow, are not in the mirror image and disappear beyond 340 m.
+- `game/ship/shipmat.js`: 15 materials: painted hull, underwater hull, deck coating, panels, weapons, bare metal, dark metal, rubber, louvres, radomes, markings, draught marks, window glass, sensor glass, bridge interior.
+- `game/ship/wetship.js`: water on the whole ship. Two layers, a film that runs off and dampness that dries.
 - `tools/ship-model/`: the scripts that make the model. `THREE_JS=<path to three.cjs> bash make.sh <old model.js> <work folder> [rays]`. Needs node, python (numpy, pillow, xatlas) and g++.
 
 ## Size and place

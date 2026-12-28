@@ -54,33 +54,33 @@ button{background:#0f1f19!important;border-color:#5fd18a44!important;cursor:poin
  <label>Water clarity <select id="wc"><option value="">From place and waves</option><option value="0">Very clear</option><option value="0.6">Clear</option><option value="1.2">Hazy</option><option value="2">Stirred up</option></select></label>
  <button id="bench">Run benchmark</button><pre id="report"></pre>
  <pre id="dbg"></pre></div>
-<script src="three.min.js"></script>
-<script src="geo.js"></script>
-<script src="vessel.js"></script>
-<script src="model.js"></script><script src="shipmap.js"></script><script src="wetship.js"></script><script src="shipmat.js"></script><script src="shipmodel.js"></script>
-<script src="coasts.js"></script><script src="map.js"></script>
-<script src="bathy.js"></script>
-<script src="medium.js"></script><script src="terrain.js"></script><script src="island.js"></script>
-<script src="camera.js"></script>
-<script src="freecam.js"></script>
-<script src="reef.js"></script>
-<script src="ui.js"></script>
-<script src="astro.js"></script>
-<script src="climate.js"></script><script src="env.js"></script><script src="moon.js"></script>
-<script src="fog.js"></script><script src="ocean.js"></script>
-<script src="sky.js"></script>
-<script src="clouds.js"></script><script src="skycache.js"></script>
-<script src="under.js"></script>
-<script src="physics.js"></script><script src="helm.js"></script>
-<script src="fx.js"></script>
-<script src="propulsion.js"></script>
-<script src="perf.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="core/geo.js"></script>
+<script src="content/vessels/pes/vessel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/shipmat.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
+<script src="content/maps/san-andres/bathy.js"></script>
+<script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
+<script src="ui/camera.js"></script>
+<script src="ui/freecam.js"></script>
+<script src="land/reef.js"></script>
+<script src="ui/ui.js"></script>
+<script src="atmosphere/astro.js"></script>
+<script src="content/maps/san-andres/climate.js"></script><script src="weather/env.js"></script><script src="atmosphere/moon.js"></script>
+<script src="atmosphere/fog.js"></script><script src="ocean/ocean.js"></script>
+<script src="atmosphere/sky.js"></script>
+<script src="atmosphere/clouds.js"></script><script src="atmosphere/skycache.js"></script>
+<script src="ocean/under.js"></script>
+<script src="ship/physics.js"></script><script src="ship/helm.js"></script>
+<script src="ship/fx.js"></script>
+<script src="ship/propulsion.js"></script>
+<script src="core/perf.js"></script>
 
-<script src="bowspray.js"></script><script src="shorespray.js"></script><script src="trees.js"></script><script src="towns.js"></script><script src="hullwater.js"></script><script src="deckwater.js"></script>
-<script src="wake.js"></script><script src="foam.js"></script>
-<script src="lens.js"></script><script src="glint.js"></script><script src="look.js"></script>
-<script src="sounds.js"></script>
-<script src="audio.js"></script>
+<script src="ship/bowspray.js"></script><script src="land/shorespray.js"></script><script src="land/trees.js"></script><script src="land/towns.js"></script><script src="ocean/hullwater.js"></script><script src="ship/deckwater.js"></script>
+<script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
+<script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
+<script src="audio/sounds.js"></script>
+<script src="audio/audio.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
