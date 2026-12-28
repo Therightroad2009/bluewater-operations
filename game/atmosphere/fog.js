@@ -52,10 +52,14 @@ const FRAG=common=>common+CLOUDS.LIB.replace('uniform vec4 cp,cq;','uniform vec4
     if(W>0.){float ph=.10+.9*min(.55*hg(mu,.62),2.6);float g=(A-W*shk.y)*ext*shk.x*ph;if(g>0.)o+=T*sc*g;else{g=1./(1.-g*.55);o*=g;T*=g;}}}}
   if(!(o.r+o.g+o.b<1e4)||!(T>=0.)){o=vec3(0.);T=1.;}
   gl_FragColor=vec4(o,T);}`;
-const JOIN=`uniform sampler2D now_,hs,dep;uniform mat4 pm;uniform vec2 nf;uniform float mixk;varying vec3 v;varying vec2 q;void main(){ivec2 i=ivec2(gl_FragCoord.xy),L=textureSize(now_,0)-1;vec4 n=vec4(0.),lo=vec4(1e4),hi=vec4(-1e4);
-  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec4 c=texelFetch(now_,clamp(i+ivec2(x,y),ivec2(0),L),0);lo=min(lo,c);hi=max(hi,c);n+=c*(x==0&&y==0?.4:.075);}
-  float z=textureLod(dep,q,0.).r*2.-1.,l=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));vec4 r=pm*vec4(v*min(l,1800.),1.);vec2 u=r.xy/r.w*.5+.5;vec4 o=n;
-  if(mixk<1.&&r.w>0.&&all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))){vec4 h=clamp(textureLod(hs,u,0.),lo-.02,hi+.02);o=mix(h,n,mixk);}
+const JOIN=`uniform sampler2D now_,hs,dep;uniform mat4 pm;uniform vec2 nf;uniform float mixk;varying vec3 v;varying vec2 q;
+ float far(vec2 u){float z=textureLod(dep,u,0.).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}
+ void main(){ivec2 i=ivec2(gl_FragCoord.xy),L=textureSize(now_,0)-1;vec4 n=vec4(0.),lo=vec4(1e4),hi=vec4(-1e4);
+  // neighbours at another distance are left out: else the clear air in front of the ship spreads into the sky beside her and draws a bright or dark border round every mast, rail and radar
+  float l=far(q),W=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 j=clamp(i+ivec2(x,y),ivec2(0),L);if(x!=0||y!=0){float e=far((vec2(j)+.5)/vec2(L+1));if(min(e,l)<1200.&&abs(e-l)>.35*min(e,l))continue;}
+   vec4 c=texelFetch(now_,j,0);float w=x==0&&y==0?.4:.075;lo=min(lo,c);hi=max(hi,c);n+=c*w;W+=w;}n/=W;
+  vec4 r=pm*vec4(v*min(l,1800.),1.);vec2 u=r.xy/r.w*.5+.5;vec4 o=n;
+  float g=W<.99?.003:.02;if(mixk<1.&&r.w>0.&&all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))){vec4 h=clamp(textureLod(hs,u,0.),lo-g,hi+g);o=mix(h,n,mixk);}
   if(!(o.r+o.g+o.b+o.a<1e4))o=vec4(0.,0.,0.,1.);gl_FragColor=o;}`;
 root.FOG=function({R,U,cam,common}){const V4=()=>({value:new THREE.Vector4()}),V2=()=>({value:new THREE.Vector2()});
  Object.assign(U,{fgA:V4(),fgB:V4()});U.fgA.value.set(0,.001,80,1);

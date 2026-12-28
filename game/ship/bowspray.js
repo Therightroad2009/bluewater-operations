@@ -5,7 +5,7 @@
 //   entrance angle plus rise of the water x hull flare. No water at a station: nothing is thrown there. Two different limits for
 //   touching and leaving, and a short fade, prevent flicker.
 // 2 SPRAY. Sheets of white water leave the hull at the waterline, outward along the hull normal and up. They keep almost none of the
-//   ship's speed, so the ship runs past them, as in the reference photographs. They fall under gravity and break into drops and mist.
+//   ship's speed, so the ship runs past them, as in the reference photographs. They are held back by the air, fall and break into drops and mist.
 //   Paths are solved on the graphics card from the starting values.
 // 3 OVER THE BOW. Where the thrown water climbs higher than the bulwark, a part of it curls over the edge while the ship drives on beneath it.
 //   Every sheet and drop that may meet the ship is followed step by step; the one that touches the deck, the gun or the bridge front ends there
@@ -19,8 +19,11 @@ const HB=[[0,0,0,0,115,124,132,134,130,127,127,127,127,127,127,127,127],[0,0,0,0
 const B=(x,y)=>{const a=cl((x+54)/2,0,53.999),b=cl(y+4,0,15.999),i=a|0,j=b|0,u=a-i,v=b-j;return .05*((HB[i][j]*(1-u)+HB[i+1][j]*u)*(1-v)+(HB[i][j+1]*(1-u)+HB[i+1][j+1]*u)*v)};
 const KEEL=HB.map(r=>{let j=r.findIndex(v=>v>1);return j<0?9:j-4-.5}),keel=x=>{const a=cl((x+54)/2,0,53.999),i=a|0;return mix(KEEL[i],KEEL[i+1],a-i)};
 const X0=16,DX=2,NS=18; // stations 16 .. 50 m
+// SPRAY THROWN BY THE BOW is torn into fine drops that the air holds back: it hangs a little and comes down slower than a stone. Kinds from SLOW on carry this mark.
+// AIR: drag of sheets, of drops, and the pull downwards (m/s2); FREE: the same for water that falls in heavier lumps (deck, sides)
+const SLOW=4,AIR=[.44,.68,7.9],FREE=[.32,.5,9.81],G2=2*AIR[2],airOf=kd=>kd>=SLOW?AIR:FREE;
 // contact and strength at every station; pure, so it can be tested alone
-function contact(){const S=[];for(const side of[-1,1])for(let i=0;i<NS;i++)S.push({side,i,x:X0+i*DX,yl:0,rate:0,wet:0,on:false,vn:0,e:0,wr:0,dry:0,first:true});
+function contact(){const S=[];for(const side of[-1,1])for(let i=0;i<NS;i++)S.push({side,i,x:X0+i*DX,yl:0,rate:0,wet:0,on:false,vn:0,e:0,wr:0,j:0,f:0,dry:0,first:true});
  return{S,update(dt,p,u,height){const fx=p.fx,fz=p.fz,k=1-Math.exp(-dt/.07),kw=1-Math.exp(-dt*9),kd=1-Math.exp(-dt*16);
   for(const s of S){const lat=s.side*Math.max(.4,B(s.x,cl(s.yl,-3,7))),wx=p.x+fx*s.x-fz*lat,wz=p.z+fz*s.x+fx*lat;s.wx=wx;s.wz=wz;s.eta=height(wx,wz);s.ux=height.ux||0;s.uz=height.uz||0;const yl=s.eta-(p.h+s.x*p.pitch+lat*p.roll);
    if(s.first){s.first=false;s.yl=yl}s.rate+=(cl((yl-s.yl)/dt,-14,14)-s.rate)*k;s.yl=yl}
@@ -28,7 +31,9 @@ function contact(){const S=[];for(const side of[-1,1])for(let i=0;i<NS;i++)S.pus
    // touching starts 45 cm above the lowest point of the hull there and ends at 15 cm
    s.on=s.on?depth>.15:depth>.45;s.wet+=((s.on?cl(depth/1.1):0)-s.wet)*(s.on?kw:kd);if(!s.on&&s.wet<.02)s.wet=0;s.dry=s.on?0:s.dry+dt;
    const y=cl(s.yl,-3.2,6.6);s.wr=s.rate-u*slope;const ax=(B(s.x+1,y)-B(s.x-1,y))/2,ay=B(s.x,y+.5)-B(s.x,y-.5);
-   s.nx=-ax;s.vn=Math.max(0,-u*ax+s.wr*ay);s.e=s.wet*(s.vn+.5*Math.max(0,s.wr)*cl(s.vn/2))}}}}
+   s.nx=-ax;s.vn=Math.max(0,-u*ax+s.wr*ay);s.e=s.wet*(s.vn+.5*Math.max(0,s.wr)*cl(s.vn/2));
+   // the blow itself: how fast hull and water close in on each other. The water it has set moving goes on leaving for a third of a second
+   s.j=Math.max(s.wet*Math.max(0,s.rate-.5),s.j*Math.exp(-dt/.3))}}}}
 if(typeof module!=='undefined'){module.exports={contact,B,keel};return}
 root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
  let q_=71;const rnd=()=>{q_=(q_+0x6D2B79F5)|0;let t=Math.imul(q_^q_>>>15,1|q_);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -52,7 +57,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
    gl_FragColor=vec4(d,n*.5+.5,dr);}`));
 
  // ---- spray ----
- const N=26000,F4=()=>new Float32Array(N*4),bufs=[F4(),F4(),F4(),F4()],g=new THREE.InstancedBufferGeometry();
+ const N=40000,F4=()=>new Float32Array(N*4),bufs=[F4(),F4(),F4(),F4()],g=new THREE.InstancedBufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
  const A=['pa','va','ca','da'].map((k,i)=>{const a=new THREE.InstancedBufferAttribute(bufs[i],4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a});g.instanceCount=N;for(let i=0;i<N;i++)bufs[0][i*4+3]=-99;
  const u={now:{value:0},soft:{value:1},wnd:{value:new THREE.Vector2()},map:{value:atlas.texture},day:U.day,key:U.key,keyc:U.keyc,gloom:U.gloom,mist_:U.mist,flash:U.flash,csm:U.csm,csc:U.csc,coff:U.coff,cgeo:U.cgeo,cover:U.cover,smap:U.smap,smat:U.smat,envt:U.envt,ext:U.ext,bed:{value:null},s_xz:{value:new THREE.Vector4()},s_hp:{value:new THREE.Vector3()}};let deck=null;
@@ -60,7 +65,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
   varying vec2 uv_;varying vec2 ax;varying vec4 k_;varying vec4 l_;varying float wy,dy_;
   // pa: start, time. va: speed, life. ca: size, strength, picture, kind (0 sheet, 1 drops, 2 mist). da: sea level at start and end
   void main(){float a=now-pa.w,t=a/va.w;if(t<=0.||t>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-   float kd=ca.w,k=kd<.5?.32:kd<1.5?.5:1.5,gr=kd<1.5?9.81:1.6,E=exp(-k*a),vt=gr/k;vec3 v0=va.xyz,w=vec3(wnd.x,0.,wnd.y);
+   float kd=ca.w,sl=step(${SLOW.toFixed(1)},kd);kd-=${SLOW.toFixed(1)}*sl;float k=kd<.5?mix(${FREE[0]},${AIR[0]},sl):kd<1.5?mix(${FREE[1]},${AIR[1]},sl):1.5,gr=kd<1.5?mix(${FREE[2]},${AIR[2]},sl):1.6,E=exp(-k*a),vt=gr/k;vec3 v0=va.xyz,w=vec3(wnd.x,0.,wnd.y);
    vec3 p=pa.xyz;p.xz+=w.xz*a+(v0.xz-w.xz)*(1.-E)/k;p.y+=(v0.y+vt)*(1.-E)/k-vt*a;vec3 v=vec3(w.xz+(v0.xz-w.xz)*E,(v0.y+vt)*E-vt).xzy;
    // height above the deck, gun or bridge front below: what has touched is gone
    vec2 sp_=p.xz-s_xz.xy;sp_=vec2(dot(sp_,s_xz.zw),dot(sp_,vec2(-s_xz.w,s_xz.z)));float dk_=9.,pl_=s_hp.x+sp_.x*s_hp.y+sp_.y*s_hp.z;{vec2 q=(sp_-vec2(16.,-7.))*2.;if(q.x>0.&&q.y>0.&&q.x<76.&&q.y<28.){float b=texelFetch(bed,ivec2(q),0).r;if(b>0.)dk_=p.y-pl_-b;}}if(dk_<-.05){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -94,26 +99,26 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
    gl_FragColor=vec4(min(c,vec3(1.)),min(a,.94));}`}));
  mesh.name='Spray';mesh.frustumCulled=false;mesh.renderOrder=2;scene.add(mesh);
  let next=0,lo=N,hi=0,full=false,T=0,endT=-1;const emit=(x,y,z,vx,vy,vz,life,size,str,kind,e0,e1,at)=>{const i=next;next=(next+1)%N;if(next===0)full=true;lo=Math.min(lo,i);hi=Math.max(hi,i);const j=i*4;
-  const P=bufs[0],V=bufs[1],S=bufs[2],D=bufs[3];P[j]=x;P[j+1]=y;P[j+2]=z;P[j+3]=at;V[j]=vx;V[j+1]=vy;V[j+2]=vz;V[j+3]=life;S[j]=size;S[j+1]=str;S[j+2]=rnd();S[j+3]=kind;D[j]=e0;D[j+1]=e1;endT=Math.max(endT,at+life);if(deck&&kind<1.5&&e0>-50&&sh.on)follow(i,x,y,z,vx,vy,vz,life,kind,at)};
+  const P=bufs[0],V=bufs[1],S=bufs[2],D=bufs[3];P[j]=x;P[j+1]=y;P[j+2]=z;P[j+3]=at;V[j]=vx;V[j+1]=vy;V[j+2]=vz;V[j+3]=life;S[j]=size;S[j+1]=str;S[j+2]=rnd();S[j+3]=kind;D[j]=e0;D[j+1]=e1;endT=Math.max(endT,at+life);if(deck&&kind%SLOW<1.5&&e0>-50&&sh.on)follow(i,x,y,z,vx,vy,vz,life,kind,at)};
  // ---- what may meet the ship. A fixed store, nothing is created while running ----
  const WN=4096,wi=new Int32Array(WN),wt=new Float64Array(WN),wc=new Float32Array(WN),wX=new Float32Array(WN),wZ=new Float32Array(WN),wo=new Uint8Array(WN);let wn=0,vlo=N,vhi=-1;const sh={on:false,x:0,z:0,fx:1,fz:0,vx:0,vz:0,h:0,p:0,r:0},g6=new Float64Array(6);
- const path=(kd,vx,vy,vz,a)=>{const k=kd<.5?.32:.5,E=Math.exp(-k*a),q=(1-E)/k,vt=9.81/k,w=u.wnd.value;g6[0]=w.x*a+(vx-w.x)*q;g6[1]=(vy+vt)*q-vt*a;g6[2]=w.y*a+(vz-w.y)*q;g6[3]=w.x+(vx-w.x)*E;g6[4]=(vy+vt)*E-vt;g6[5]=w.y+(vz-w.y)*E};
+ const path=(kd,vx,vy,vz,a)=>{const c=airOf(kd),k=kd%SLOW<.5?c[0]:c[1],E=Math.exp(-k*a),q=(1-E)/k,vt=c[2]/k,w=u.wnd.value;g6[0]=w.x*a+(vx-w.x)*q;g6[1]=(vy+vt)*q-vt*a;g6[2]=w.y*a+(vz-w.y)*q;g6[3]=w.x+(vx-w.x)*E;g6[4]=(vy+vt)*E-vt;g6[5]=w.y+(vz-w.y)*E};
  const follow=(i,x,y,z,vx,vy,vz,life,kd,at)=>{if(wn>=WN)return;for(let n=1;n<=5;n++){const a=life*n/5,s=a+at-T;path(kd,vx,vy,vz,a);const dx=x+g6[0]-sh.x-sh.vx*s,dz=z+g6[2]-sh.z-sh.vz*s,X=dx*sh.fx+dz*sh.fz,Z=dz*sh.fx-dx*sh.fz;if(X>15.5&&X<54.5&&Math.abs(Z)<B(X,6)+.9){wi[wn]=i;wt[wn]=at;wc[wn]=99;wo[wn]=0;wX[wn]=X;wZ[wn]=Z;wn++;return}}};
  const touch=dt=>{const P=bufs[0],V=bufs[1],C_=bufs[2];for(let n=0;n<wn;){const j=wi[n]*4,at=P[j+3],a=T-wt[n],life=V[j+3];let gone=Math.abs(at-wt[n])>1e-3||a>=life;
    if(!gone&&a>0){const kd=C_[j+3];path(kd,V[j],V[j+1],V[j+2],a);const dx=P[j]+g6[0]-sh.x,dz=P[j+2]+g6[2]-sh.z,X=dx*sh.fx+dz*sh.fz,Z=dz*sh.fx-dx*sh.fz,y=P[j+1]+g6[1]-sh.h-X*sh.p-Z*sh.r,b=deck.under(X,Z),c=y-b;
     if(b<-50){wo[n]=y>6.2?1:0;wc[n]=99}else if(c>0){if(y>6.3)wo[n]=1;wc[n]=c}
     else{gone=true;if(wo[n]){const pc=wc[n],f=pc<50?pc/(pc-c):.5,wall=c<-.6,X_=wall?wX[n]:X,Z_=wall?wZ[n]:Z,rx=g6[3]-sh.vx,rz=g6[5]-sh.vz;V[j+3]=Math.max(.02,a-dt*(1-f));vlo=Math.min(vlo,wi[n]);vhi=Math.max(vhi,wi[n]);
-      const q=X_*sh.fx,r_=deck.under(X_,Z_);deck.hit(X_,Z_,wall&&r_>-50?Math.max(r_,y):b,kd,C_[j],C_[j+1],rx*sh.fx+rz*sh.fz,g6[4]-sh.vy,rz*sh.fx-rx*sh.fz)}}
+      const q=X_*sh.fx,r_=deck.under(X_,Z_);deck.hit(X_,Z_,wall&&r_>-50?Math.max(r_,y):b,kd%SLOW,C_[j],C_[j+1],rx*sh.fx+rz*sh.fz,g6[4]-sh.vy,rz*sh.fx-rx*sh.fz)}}
     wX[n]=X;wZ[n]=Z}
    if(gone){wn--;wi[n]=wi[wn];wt[n]=wt[wn];wc[n]=wc[wn];wX[n]=wX[wn];wZ[n]=wZ[wn];wo[n]=wo[wn]}else n++}};
  const send=()=>{if(hi<lo)return;for(const a of A){if(full){a.updateRange.offset=0;a.updateRange.count=-1}else{a.updateRange.offset=lo*4;a.updateRange.count=(hi-lo+1)*4}a.needsUpdate=true}},
   // lives that ended on the deck: only the second list, only that stretch
   mark=()=>{if(vhi<vlo)return;const a=A[1];if(hi<lo){a.updateRange.offset=vlo*4;a.updateRange.count=(vhi-vlo+1)*4}else if(!full){const l=Math.min(lo,vlo),h=Math.max(hi,vhi);a.updateRange.offset=l*4;a.updateRange.count=(h-l+1)*4}a.needsUpdate=true};
  mesh.onAfterRender=()=>{lo=N;hi=0;full=false;vlo=N;vhi=-1}; // changes are kept until a picture has really been drawn
- const where=(k,gr,v,w,a)=>{const E=Math.exp(-k*a),vt=gr/k;return[w[0]*a+(v[0]-w[0])*(1-E)/k,(v[1]+vt)*(1-E)/k-vt*a,w[1]*a+(v[2]-w[1])*(1-E)/k,w[0]+(v[0]-w[0])*E,(v[1]+vt)*E-vt,w[1]+(v[2]-w[1])*E]};
+ const where=(v,w,a)=>{const k=AIR[0],E=Math.exp(-k*a),vt=AIR[2]/k;return[w[0]*a+(v[0]-w[0])*(1-E)/k,(v[1]+vt)*(1-E)/k-vt*a,w[1]*a+(v[2]-w[1])*(1-E)/k,w[0]+(v[0]-w[0])*E,(v[1]+vt)*E-vt,w[1]+(v[2]-w[1])*E]};
 
  const falls=[],late=[];
- let imp=0;const st={C,fresh:0,out:false,falls,hit:{n:0,v:0,out:false,side:1},land:0};let arm=true,pk=0,air=0,down=0;
+ let imp=0;const st={C,fresh:0,out:false,falls,hit:{n:0,v:0,out:false,side:1,lean:0},land:0};let low=0,pk=0,air=0,fly=0,down=0;
  return{get impact(){return imp},state:st,contact:C,B,keel,falls,now:()=>T,deck(d){deck=d;u.bed.value=d.bt},fell(v){down+=v},emit(x,y,z,vx,vy,vz,life,size,str,kind,e0,e1){emit(x,y,z,vx,vy,vz,life,size,str,kind,e0,e1,T)},show(v){mesh.visible=v&&T<endT},
   // dt: a short slice of simulation time. Contact, spray, bow wave and foam all follow this one clock, so a wave is met once, throws the
   // same water at every time compression, and that water lives as long in simulated seconds as at 1x.
@@ -121,41 +126,49 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
    {const sw=e.sway||0,k=dt>0?Math.min(1,dt/.1):0,hv=sh.on?(p.h-sh.h)/dt:0;sh.vy=(sh.vy||0)+(hv-(sh.vy||0))*k;sh.x=x;sh.z=z;sh.fx=fx;sh.fz=fz;sh.vx=fx*us-fz*sw;sh.vz=fz*us+fx*sw;sh.h=p.h;sh.p=p.pitch;sh.r=p.roll;sh.on=true;u.s_xz.value.set(x,z,fx,fz);u.s_hp.value.set(p.h,p.pitch,p.roll);if(deck)touch(dt)}
    C.update(dt,{x,z,fx,fz,h:p.h,pitch:p.pitch,roll:p.roll},us,height);
    // fast ships throw more, and in a turn the side that slides into the water throws more than the other
-   {const sp=1+.22*cl((us-7.5)/4);for(const c of C.S){const la=c.side*((e.sway||0)+(e.yaw||0)*c.x)*cl(us/9);c.vn=Math.max(0,c.vn+(c.vn>.2?cl(la,-1.2,2.2)*.9*cl((5-c.vn)/3):0));c.e=c.wet*(c.vn+.5*Math.max(0,c.wr)*cl(c.vn/2))*(1+(sp-1)*cl((6-c.vn)/3))}}
+   {const sp=1+.22*cl((us-7.5)/4);for(const c of C.S){const la=c.side*((e.sway||0)+(e.yaw||0)*c.x)*cl(us/9);c.vn=Math.max(0,c.vn+(c.vn>.2?cl(la,-1.2,2.2)*.9*cl((5-c.vn)/3):0));c.e=c.wet*(c.vn+.5*Math.max(0,c.wr)*cl(c.vn/2))*(1+(sp-1)*cl((6-c.vn)/3));
+     // f, what throws the spray: the steady push along the hull and the blow, which is hardest at the stem and weaker towards the shoulders
+     c.f=c.e+.62*c.wet*c.j*mix(.35,1.3,cl((c.x-X0)/32))}}
    const D=Math.hypot(o.cam.position.x-x,o.cam.position.y,o.cam.position.z-z),lod=D<260?1:D<700?mix(1,.4,(D-260)/440):D<2500?.25:0;let top=0;
    // water that has climbed to the top of the bulwark: thrown up from the edge at its own moment, on the ship as it lies then
-   for(let i=late.length-1;i>=0;i--){const q=late[i];if(q.t>T)continue;late[i]=late[late.length-1];late.pop();const X=q.X,sd=q.sd,L=B(X,6.3)+.1,yb=p.h+X*p.pitch+sd*L*p.roll+6.25,fw=us*(.3+.3*rnd()),px=x+fx*X-fz*sd*L,pz=z+fz*X+fx*sd*L,v=[fx*fw+fz*sd*q.in,q.up,fz*fw-fx*sd*q.in],lf=q.up*.204+.75;
-    emit(px,yb,pz,...v,lf,q.size,q.str,.25+.4*rnd(),yb-7,yb-7,T);const nd=1+(rnd()<.55?1:0);for(let d=0;d<nd;d++){const a=.06+rnd()*.3*lf,w=where(.32,9.81,v,wd,a);emit(px+w[0],yb+w[1],pz+w[2],w[3]*1.05+(rnd()-.5)*2,w[4]+(rnd()-.35)*1.2,w[5]*1.05+(rnd()-.5)*2,lf-a+.25,(.5+rnd()*.9)*(.6+.3*q.size),.5+.4*rnd(),1,yb-7,yb-7,T+a)}}
+   for(let i=late.length-1;i>=0;i--){const q=late[i];if(q.t>T)continue;late[i]=late[late.length-1];late.pop();const X=q.X,sd=q.sd,L=B(X,6.3)+.1,yb=p.h+X*p.pitch+sd*L*p.roll+6.25,fw=us*(.3+.3*rnd()),px=x+fx*X-fz*sd*L,pz=z+fz*X+fx*sd*L,v=[fx*fw+fz*sd*q.in,q.up,fz*fw-fx*sd*q.in],lf=q.up*2/AIR[2]+.75;
+    emit(px,yb,pz,...v,lf,q.size,q.str,SLOW+.25+.4*rnd(),yb-7,yb-7,T);const nd=1+(rnd()<.55?1:0);for(let d=0;d<nd;d++){const a=.06+rnd()*.3*lf,w=where(v,wd,a);emit(px+w[0],yb+w[1],pz+w[2],w[3]*1.05+(rnd()-.5)*2,w[4]+(rnd()-.35)*1.2,w[5]*1.05+(rnd()-.5)*2,lf-a+.25,(.5+rnd()*.9)*(.6+.3*q.size),.5+.4*rnd(),SLOW+1,yb-7,yb-7,T+a)}}
    const wA=-(e.windX*fx+e.windZ*fz)+us,wL=e.windZ*fx-e.windX*fz; // wind over the deck: from ahead, and towards starboard
    const ko=Math.exp(-dt/.2);
    for(const c of C.S){ // spray
-    // slow, uneven strength along the hull and in time: tongues, gaps, and different sides
-    const lobe=.35+1.3*Math.pow(vn1(c.x*.16+T*.9,c.side*3+7),1.5)*(.55+.9*vn1(c.x*.55-T*2.6,c.side*5+2)),E=c.e,ov=E-2.2;c.q=ov>0?ov:0;c.ob=(c.ob||0)*ko;top=Math.max(top,ov);if(ov<=0||c.wet<.05)continue;
-    const spawn=Math.min(160,(15+9*cl((us-9)/4))*Math.pow(ov,1.25))*lobe*DX*dt*lod;let n=(spawn|0)+(rnd()<spawn%1?1:0);
-    // height the water reaches: from the push, levelling off. Never above 10.5 m over the design waterline, below the bridge roof (13.7 m)
-    const thin=1-cl((E-2.8)/3.4);let H=11*(1-Math.exp(-.3*Math.pow(Math.max(0,E-1.2),2)/11))*(.62+.45*lobe)*(1+.6*cl((us-9)/4));const room=Math.max(1.2,10.3-Math.max(c.yl,-2));H=room*(1-Math.exp(-H/room));
+    // slow, uneven strength along the hull and in time: tongues, gaps, and different sides. A heavy blow closes most of the gaps
+    const E=c.f,ov=E-2.1,blow=cl(c.j/5),n_=.35+1.3*Math.pow(vn1(c.x*.16+T*.9,c.side*3+7),1.5)*(.55+.9*vn1(c.x*.55-T*2.6,c.side*5+2)),lobe=mix(n_,.62+.6*n_,blow);c.q=ov>0?ov:0;c.ob=(c.ob||0)*ko;top=Math.max(top,ov);c.H=0;if(ov<=0||c.wet<.05)continue;
+    const spawn=Math.min(110,(13+8*cl((us-9)/4))*Math.pow(ov,1.25))*lobe*(c.i===NS-1?1.7:1)*DX*dt*lod;let n=(spawn|0)+(rnd()<spawn%1?1:0);
+    // HEIGHT follows the force: the water leaves the hull with a speed that grows with the force, and climbs with the square of that speed. There is no fixed height;
+    // very hard blows gain less and less and never pass 19 m above the design waterline (bridge roof 13.7 m, top of the mast about 30 m).
+    const thin=1-cl((E-2.8)/3.4);let H=.19*Math.pow(Math.max(0,E-.8),2)*(.62+.45*lobe)*(1+.45*cl((us-9)/4));const room=Math.max(2,19-Math.max(c.yl,-2));H=c.H=room*H/(room+H);
     // how far the thrown water tops the bulwark decides how much of it comes over; wind from ahead or from that side brings more
-    const top_=c.yl+H-5.;c.ob+=(1-ko)*(c.x>=32&&c.yl<6.6?cl(top_/2.2)*cl((E-1.9)/2)*cl(.19+.008*Math.max(0,wA)+.02*Math.max(0,-c.side*wL),0,.4):0);const ob=c.ob; // evened out over a fifth of a second, so one short peak decides nothing
+    const top_=c.yl+H-5.;c.ob+=(1-ko)*(c.x>=32&&c.yl<6.6?cl(top_/2.2)*cl((E-1.8)/2)*cl(.19+.008*Math.max(0,wA)+.02*Math.max(0,-c.side*wL),0,.4):0);const ob=c.ob; // evened out over a fifth of a second, so one short peak decides nothing
     if(root.WETSHIP){const Z=root.WETSHIP,k_=c.side>0?1:0,q_=Math.min(1,ov*.5)*lobe*dt;Z.side(c.x,k_,c.yl,c.yl+H*1.05,q_*5);Z.drift(c.x,k_,c.yl+H,q_*.028*DX,wA,wL)} // the plating it is thrown against gets wet, and the wind carries the finest of it aft
-    while(n--){const X=c.x+(rnd()-.5)*DX,yl=c.yl,hb=B(X,cl(yl,-3.2,7)),size=(.8+rnd()*rnd()*1.9)*(.12+.13*Math.min(E,7.5)),L=hb+.15+size*.28,sd=c.side,
-      r=1-Math.pow(rnd(),1.6)*.72,up=Math.sqrt(2*9.81*H)*r*(.94+rnd()*.14),nl=Math.hypot(c.nx,1);
-     let out=(1.4+E*(.42+.4*rnd()))*(.7+.45*(1-r)+.3*rnd()),fw=us*(.1+.16*rnd())+E*.25*c.nx/nl;const life=up*2/9.81+.25;
+    while(n--){let X=c.x+(rnd()-.5)*DX;const yl=c.yl;if(c.i===NS-1){const X_=c.x-1+4.4*rnd();if(keel(X_)<yl-.1)X=X_} // up to the stem itself
+     const hb=B(X,cl(yl,-3.2,7)),size=(.8+rnd()*rnd()*1.9)*(.12+.13*Math.min(E,7.5)+.05*cl(E-7.5,0,6)),L=hb+.15+size*.28,sd=c.side,
+      r=1-Math.pow(rnd(),1.6)*.72,up=(Math.sqrt(G2*H)+.3*AIR[0]*H)*r*(.94+rnd()*.14),nl=Math.hypot(c.nx,1);
+     let out=(1.4+E*(.42+.4*rnd()))*(.7+.45*(1-r)+.3*rnd()),fw=us*(.1+.16*rnd()+.42*blow*cl((X-36)/14))+E*.25*c.nx/nl; /* a hard blow of the stem pushes the water on ahead of it */const life=up*2/AIR[2]+.25;
      // clear the hull, which widens and moves on while the water is in the air
-     for(const a of[.25,.5,.9,1.4]){if(a>life)break;const y=yl+up*a-4.9*a*a,rx=X-(us-fw)*a;if(y<(rx>28?6.7:rx>18?8:9))out=Math.max(out,Math.min(9,(B(rx,cl(y,-3,7))+.35-L)/a+.5))}
+     for(const a of[.25,.5,.9,1.4]){if(a>life)break;const y=yl+up*a-AIR[2]*.5*a*a,rx=X-(us-fw)*a;if(y<(rx>28?6.7:rx>18?8:9))out=Math.max(out,Math.min(9,(B(rx,cl(y,-3,7))+.35-L)/a+.5))}
      const px=x+fx*X-fz*sd*L,pz=z+fz*X+fx*sd*L,v=[fx*fw-fz*sd*out+(rnd()-.5)*.8,up,fz*fw+fx*sd*out+(rnd()-.5)*.8],y0=c.eta-.1;
-     if(ob>0&&rnd()<ob){const rise=Math.min(2.8,top_*.8)*(.25+.75*rnd()),v2=Math.sqrt(19.62*Math.max(.25,rise)),vb=Math.sqrt(v2*v2+19.62*Math.max(.2,6.3-yl));late.push({t:T+(vb-v2)/9.81,X,sd,in:-.5+2.3*rnd()+.05*Math.max(0,-sd*wL),up:v2,size:size*(.55+.3*rnd()),str:.42+.3*rnd()})}
-     const g0=where(.32,9.81,v,wd,life),lx=px+g0[0],lz=pz+g0[2],e1=height(lx,lz);let lf=life;for(let i=0;i<3;i++){const w=where(.32,9.81,v,wd,lf);lf=Math.max(.25,lf+(y0+w[1]-e1)/Math.max(3,-w[4]))}
-     emit(px,y0,pz,...v,lf,size,.62+.3*rnd(),.4*thin,c.eta,e1,T);st.fresh++;
+     if(ob>0&&rnd()<ob){const rise=Math.min(2.8+2.4*blow,top_*.8)*(.25+.75*rnd()),v2=Math.sqrt(G2*Math.max(.25,rise)),vb=Math.sqrt(v2*v2+G2*Math.max(.2,6.3-yl));late.push({t:T+(vb-v2)/AIR[2],X,sd,in:-.5+2.3*rnd()+.05*Math.max(0,-sd*wL),up:v2,size:size*(.55+.3*rnd()),str:.42+.3*rnd()})}
+     const g0=where(v,wd,life),lx=px+g0[0],lz=pz+g0[2],e1=height(lx,lz);let lf=life;for(let i=0;i<3;i++){const w=where(v,wd,lf);lf=Math.max(.25,lf+(y0+w[1]-e1)/Math.max(3,-w[4]))}
+     emit(px,y0,pz,...v,lf,size,.62+.3*rnd(),SLOW+.4*thin,c.eta,e1,T);st.fresh++;
      if(rnd()<.55)falls.push([T+lf*.96,lx,lz,1+size*.75,.16+.05*Math.min(E,7)]);
      // breakup: drops from the thin upper part, mist from the strongest throws; both start on the path of their sheet
-     const nd=1+(rnd()<.2+.07*E?1:0);for(let d=0;d<nd;d++){const a=(.1+rnd()*.5)*lf,w=where(.32,9.81,v,wd,a),sp=1.3+.12*E,gn=1.05+rnd()*.2;emit(px+w[0],y0+w[1],pz+w[2],w[3]*gn+(rnd()-.5)*2*sp,w[4]*1.03+(rnd()-.4)*1.1*sp,w[5]*gn+(rnd()-.5)*2*sp,Math.max(.3,lf-a+.12),(.6+rnd()*1.2)*(.7+.05*E),.6+.4*rnd(),1,c.eta,e1,T+a)}
-     if(ov>.9&&rnd()<.42*Math.min(1,(ov-.6)/3)){const a=lf*(.15+.45*rnd()),w=where(.32,9.81,v,wd,a);emit(px+w[0],y0+w[1],pz+w[2],w[3],w[4]*.75,w[5],1.2+rnd()*1.5,1.8+rnd()*2.8,.2+.16*rnd(),2,c.eta,e1,T+a)}}}
+     const nd=1+(rnd()<.2+.07*E?1:0);for(let d=0;d<nd;d++){const a=(.1+rnd()*.5)*lf,w=where(v,wd,a),sp=1.3+.12*E,gn=1.05+rnd()*.2;emit(px+w[0],y0+w[1],pz+w[2],w[3]*gn+(rnd()-.5)*2*sp,w[4]*1.03+(rnd()-.4)*1.1*sp,w[5]*gn+(rnd()-.5)*2*sp,Math.max(.3,lf-a+.12),(.6+rnd()*1.2)*(.7+.05*E),.6+.4*rnd(),SLOW+1,c.eta,e1,T+a)}
+     if(ov>.9&&rnd()<.42*Math.min(1,(ov-.6)/3)){const a=lf*(.15+.45*rnd()),w=where(v,wd,a);emit(px+w[0],y0+w[1],pz+w[2],w[3],w[4]*.75,w[5],1.2+rnd()*1.5,1.8+rnd()*2.8,.2+.16*rnd(),2,c.eta,e1,T+a)}}}
    st.out=C.S.every(c=>c.x<44||c.wet<.05);
-   // THE BOW FALLING INTO A WAVE, told to the sound once per fall. v: speed (m/s) at which hull and water meet at the forward 14 m.
-   // If the bow was clear of the water the blow comes at first touch, otherwise when the plunge is at its fastest. It re-arms when the bow rises again.
-   {let v=0,l=0,rr=0;for(const c of C.S)if(c.x>=38){v+=c.rate/14;c.side<0?l+=c.rate:rr+=c.rate}if(st.out)air+=dt;if(v<.15)arm=true,pk=0;
-    if(arm&&!st.out){pk=Math.max(pk,v);if(air>.2&&v>.6||pk>.7&&v<pk*.92){st.hit={n:st.hit.n+1,v:Math.max(pk,v),out:air>.2,side:rr>l?1:-1};arm=false;pk=0}}if(!st.out)air=0}
-   st.land=(st.land+down)*Math.exp(-dt/.22);down=0;const want=cl(top/3.2,0,2.4);imp=want>imp?imp+(want-imp)*Math.min(1,dt*20):imp*Math.exp(-dt*2.2/(e.tc||1));
+   // THE BOW FALLING INTO A WAVE, told to the sound for every blow. v: speed (m/s) at which hull and water close in on each other along the forward 24 m, on both sides
+   // together or on one side alone, weighed so that it matches the speed at the stem. A blow is any rise of that speed that stands out from the low before it, however small; it is told when the speed has just passed its
+   // peak. If the bow comes down from the air the first touch is told as well, and the harder blow that follows it is not lost.
+   // lean: -1 all of it on the port side, 0 the same on both, 1 all on starboard.
+   {let l=0,r=0,all=0;for(const c of C.S)if(c.x>=30){const u=Math.max(0,c.rate)/11,q=c.wet*u;all+=u/2;c.side<0?l+=q:r+=q}const v=1.45*Math.max((l+r)/2,.8*Math.max(l,r)),side=r>l?1:-1,tell=(v,out)=>{st.hit={n:st.hit.n+1,v,out,side,lean:(r-l)/(r+l+1e-6)}};
+    if(st.out){air+=dt;low=pk=0}else{if(air>.2&&v>.35){tell(Math.max(v,.8*all),true);air=0;fly=.6;low=pk=v}else air=Math.max(0,air-dt*.4);
+     fly-=dt;pk=Math.max(pk,v);if(v<low){low=v;pk=v}
+     if(pk-low>.36+.18*low&&v<pk*.95){tell(pk,fly>0);low=pk=v}else if(v<pk-.3)low=pk=v}}
+   st.land=(st.land+down)*Math.exp(-dt/.22);down=0;const want=cl(top/3.2,0,3.8);imp=want>imp?imp+(want-imp)*Math.min(1,dt*20):imp*Math.exp(-dt*2.2/(e.tc||1));
 
    // the crest at the bow tumbles: low white water rolling outward with it, not thrown up
    if(lod>0)for(const c of C.S){if(c.x<24||c.wet<.3||c.vn<.9)continue;const br=cl((c.vn-.9)/1.6)*cl((vn1(c.x*.21+T*.7,c.side+4)-.2)*2.2),fa=cl((us-8)/5);let n=br*(7+62*fa)*dt*lod*Math.min(1,us/6);n=(n|0)+(rnd()<n%1?1:0);while(n-->0){const L=B(c.x,cl(c.yl,-3,6))+.5+rnd()*1.2,sd=c.side,wx=x+fx*c.x-fz*sd*L,wz=z+fz*c.x+fx*sd*L,o_=1+rnd()*1.4+us*.07,up=1+rnd()*(.9+.09*us+2.6*fa*rnd()),fw=us*.15;emit(wx,c.eta+.15+.18*c.vn,wz,fx*fw-fz*sd*o_,up,fz*fw+fx*sd*o_,up*.204+.35,(.4+rnd()*.7)*(1+1.1*fa*rnd()),.32+.25*rnd()+.1*fa,.4-.25*fa*rnd(),c.eta,c.eta,T);

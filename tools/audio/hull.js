@@ -4,10 +4,10 @@
 // SIZE=boat or large gives the PES the voice of an invented ship of 60 t or 60,000 t, to hear and measure what the profile does. Not a real ship, not in the game.
 // Beside each wav stands a json with speed, sea and what the hull did.
 const {launch,serve,open}=require('../../tests/page.js'),fs=require('fs'),path=require('path');
-const V={orbit:[70,28,75],deck:[-22,9,0],aft:[-75,8,25],side:[5,10,75],bow:[62,6,22],mid:[0,5,24],stern:[-70,6,20],far:[-60,60,600],bridge:[15,12.1,0],wing:[17,12.2,5.6],rail:[20,7.6,6.7],under:[-10,-7,26]};
+const V={orbit:[70,28,75],deck:[-22,9,0],aft:[-75,8,25],side:[5,10,75],bow:[62,6,22],high:[5,28,75],mid:[0,5,24],stern:[-70,6,20],far:[-60,60,600],bridge:[15,12.1,0],wing:[17,12.2,5.6],rail:[20,7.6,6.7],under:[-10,-7,26]};
 // sea state, knots, order (0 back full .. 6 flank), waves from: degrees off the bow, camera, more
 const S={idle:[4,0,1,60,'orbit'],third:[4,7,2,60,'orbit'],twothirds:[4,12,3,60,'orbit'],standard:[4,17.5,4,60,'orbit'],full:[4,22,5,60,'orbit'],flank:[4,25,6,60,'orbit'],deck:[4,25,6,60,'deck'],drizzle:[4,12,3,60,'orbit',{rain:.2}],rain:[4,12,3,60,'orbit',{rain:.5}],pour:[4,12,3,60,'orbit',{rain:1}],aft:[4,25,6,60,'aft'],stationary:[1,0,1,60,'mid'],slow:[1,3,2,60,'mid'],cruise:[3,15,4,40,'side'],fastcalm:[1,28,6,40,'side'],rough:[6,14,4,20,'side'],
- head:[5,14,4,0,'side'],beam:[5,14,4,90,'side'],following:[5,14,4,180,'side'],faster:[3,6,6,40,'stern',{sec:40}],slower:[3,20,1,40,'stern',{sec:40}],
+ head:[5,14,4,0,'side'],heavy:[8,17,6,10,'high'],beam:[5,14,4,90,'side'],following:[5,14,4,180,'side'],faster:[3,6,6,40,'stern',{sec:40}],slower:[3,20,1,40,'stern',{sec:40}],
  atbow:[4,18,5,30,'bow'],atmid:[4,18,5,30,'mid'],atstern:[4,18,5,30,'stern'],distant:[4,18,5,30,'far'],bridge:[6,14,4,10,'bridge'],wing:[6,14,4,10,'wing'],rail:[6,14,4,10,'rail'],
  underwater:[4,18,5,30,'under'],time5:[4,18,5,30,'side',{tc:5}],time30:[4,18,5,30,'side',{tc:30}],flyby:[4,18,5,30,'bow',{sec:16,to:[-85,6,22]}],dive:[4,18,5,30,'mid',{sec:12,path:[[0,4,26],[0,-5,26]]}],enter:[6,14,4,10,'wing',{sec:12,path:[[17,12.2,6.5],[17,12.2,1]]}]};
 module.exports={S,V};if(require.main!==module)return;

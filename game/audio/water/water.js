@@ -8,7 +8,7 @@
 // BLOWS: one sound for each blow the simulation finds, chosen by where and how hard it fell. No timer, no dice for "when"; chance only varies pitch and choice.
 // ONE WHOLE: all parts read the same waves; a heavy blow at the bow also stirs up the water that then runs aft along the side and leaves in the wake; one deep movement
 //   lies under all of it; and a limit on voices keeps a rough sea from becoming a wall of noise.
-window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,shot,bank:B,drift}=kit,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},rnd=Math.random,
+window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,shot,fall,bank:B,drift}=kit,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},rnd=Math.random,
  {L,half,pitch,blow,weight,spark,reach,touchy,trail,zone}=ship,SIDES=[-1,1],mean=z=>(z[0]+z[1])/2*L;
  // a place on the ship: a list of loops with their own strength, behind one filter, one loudness and one direction
  const make=(names,under)=>{const s=(under?wspot:spot)('ocean');s.part=names.map(([n,rate],i)=>{const g=gain(s.in,0),b=B[n];src(b,g,rate*pitch*(.97+.06*rnd()),b.duration*rnd());return g});return s};
@@ -18,7 +18,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
  const V=Array.from({length:9},(_,i)=>drift(.19+.11*i,.8,1.16)),st={n:0,tell:null,zone:{},E:0};
  // what is felt in one stretch of hull on one side: push, white water, rise of the water; and its last blow
  const cell=(n,s)=>({n,s,push:0,white:0,rise:0,was:0,top:0,free:0,last:0}),C={};for(const n in zone)C[n]=SIDES.map(s=>cell(n,s));
- let seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,way=0,heave=0,stress=0;const LAST={};
+ let seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,hitV=0,way=0,heave=0,stress=0;const LAST={};
  const zoneOf=x=>{const u=x/L;for(const n in zone)if(u>=zone[n][0]&&u<zone[n][1])return n;return u>0?'bow':'stern'};
  // a short sound at a place. k: strength; the same recipe under water gives the dull push and the cloud of air instead
  const say=(name,x,z,k,rate,late=0,cap=16000,y=0)=>{if(q.under)return;const h=ear.hear(x,y,z,reach*.75,.95);shot(name,'ocean',h,k*h.g,rate*blow*(.93+.14*rnd()),late,cap)};
@@ -33,12 +33,13 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
   else{const fore=n==='fore';say('sideslap',x,z,g*(fore?1:.85),mix(fore?1.22:1.05,fore?.86:.74,a),0,(fore?2600:1700)+(fore?9000:5200)*a);if(a>.35&&rnd()<.4+a)say('drain',x-3,z,g*.55,mix(1.1,.85,a),.5+.8*rnd());if(a>.6){say('splash',x+2,z,g*.55,.8+.2*rnd(),.08);if(fore)say('slam',x,z,g*.4*weight,1.05)}}
   if(a>.3)steel(x,a*.8);if(a>.4){surge.push({x,e:.6*a,s});stress=Math.max(stress,a*.6)}};
  // THE BOW FALLING INTO A WAVE. v: how fast hull and water meet, out: whether the bow had left the water. Soft falls are a push and a rush, only hard ones slap and burst
- const plunge=(v,off,s)=>{const a=cl((v-.55)/5.4),k=(off?1.12:.92)*(q.fast>5?.6:1),x=.43*L,z=s*3,b=cl((a-.2)/.8);st.n++;if(st.tell)st.tell({t,zone:'fall',side:s,v:+v.toFixed(2),out:off});surge.push({x:.4*L,e:.35+.9*a,s:0});stress=Math.max(stress,a*(off?1:.7));steel(x,cl(.15+a));
+ // The stem strikes with both sides at once: the listener hears the side that faces them, as strong as its share. Only a blow that falls wholly on the far side comes from behind the hull.
+ const plunge=(v,off,side,lean)=>{const near=ear.at.z>=0?1:-1,share=.5+.5*lean*near,s=share>.08?near:-near,a=cl((v-.3)/5.6),k=.87*(s===near?Math.sqrt(cl(2*share)):1)*(off?1.12:.92)*(q.fast>5?.6:1),x=.43*L,z=s*3,b=cl((a-.1)/.9);st.n++;if(st.tell)st.tell({t,zone:'fall',side,v:+v.toFixed(2),out:off});surge.push({x:.4*L,e:.35+.9*a,s:0});stress=Math.max(stress,a*(off?1:.7));steel(x,cl(.15+a));
   if(q.under){deep(x,z,(.3+a)*k);return}
-  const big=(n,x,y,z,g,r,late,cap)=>{const h=ear.hear(x,y,z,reach*(1.6+1.7*a),.85);shot(n,'ocean',h,g*h.g*k,r*blow*(.94+.12*rnd()),late,cap)};
+  const big=(n,x,y,z,g,r,late,cap)=>{const h=ear.hear(x,y,z,reach*(1.6+1.7*a),.85);fall(n,'ocean',h,g*h.g*k,r*blow*(.94+.12*rnd()),late,cap)};
   big('plunge',x,.5,z,.3+1.5*Math.pow(a,.62),mix(1.22,.78,Math.sqrt(a)),0,2600+9000*Math.sqrt(a));
   if(b>0){big('bowburst',x-2,1.5,s*4,.3+1.45*Math.pow(b,.6),mix(1.3,.9,b),.04+.05*b,6000+10000*b);big('bowslap',x+1,2,z,(.25+1.9*Math.pow(b,.65))*(off?1.15:.75),mix(1.25,.85,b),0,16000);
-   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);shot('bowhit','hull',h,(.3+2.2*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
+   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);fall('bowhit','hull',h,(.3+2.2*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
   if(a>.3)say('drain',x-8,-s*5,.5*a*k,.9,.7+.6*rnd());if(a>.62)big('bowburst',x-9,2,-s*5,.8*a,mix(1.05,.72,a),.16+.12*rnd(),7000)};
  let q=null;
  const feel=()=>{for(const n in C)for(const c of C[n]){c.p=c.w=c.r=c.k=0;c.hit=null}
@@ -61,7 +62,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
    // SMALL WAVES lapping: the water has just stopped rising along the side. Heard while the ship makes little way herself
    if(c.rise>.02){c.top=Math.max(c.top,c.rise);c.up=true}else if(c.up){c.up=false;const a=cl(c.top/.9),quiet=1-.95*ss(1.2,5.5,U);c.top=0;if(a>.03&&t>c.free&&quiet>.2&&budget>2){budget-=1.7;c.free=t+.3;const z=zone[c.n],x=cl(X,z[0]*L,z[1]*L)+(rnd()-.5)*.08*L;st.n++;if(st.tell)st.tell({t,zone:'lap '+c.n,side:c.s,v:+a.toFixed(2)});
      if(under)deep(x,c.s*half(x),.1*a*quiet);else say(c.n==='stern'&&a>.25?'counter':'lap',x,c.s*Math.max(1,half(x)),(.05+.24*Math.sqrt(a))*quiet,mix(1.2,.85,a))}}}
-  if(hitN<0)hitN=q.hit.n;if(q.hit.n!==hitN){hitN=q.hit.n;if(t>hitAt+(fast>1?1.3:.35)){hitAt=t;plunge(q.hit.v,q.hit.out,q.hit.side)}}
+  if(hitN<0)hitN=q.hit.n;if(q.hit.n!==hitN){hitN=q.hit.n;const w_=t-hitAt;if(w_>(fast>1?1.3:.35)||w_>.1&&q.hit.v>hitV*1.25){hitAt=t;hitV=q.hit.v;plunge(q.hit.v,q.hit.out,q.hit.side,q.hit.lean||0)}}
   const b=C.bow,bp=(b[0].push+b[1].push)/2,bw=(b[0].white+b[1].white)/2,near=(z,lo=0,hi=1)=>cl(X,L*mix(z[0],z[1],lo),L*mix(z[0],z[1],hi)),near_=ear.at.z>=0?1:-1;
   // near[0..1]: strength of each loop, y: height, cap: brightest note that this water can make now
   const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.78*k*h.g,.12);set(s.f.frequency,Math.min(cap,h.lp));set(s.p.pan,h.pan);G.forEach((g,i)=>set(s.part[i].gain,g,.14))};
@@ -75,8 +76,8 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
    {const x=cl(X,-.5*L-trail,-.5*L-.2*trail),far=1-.55*cl((-.5*L-x)/trail);play(sound.wake,x,.1,cl(ear.at.z,-.05*L,.05*L),reach*1.1,.9,v[6]*trailE*far,[.34*spark,.42*weight],1700+4300*trailE)}
    play(sound.mass,cl(X,-.4*L,.4*L),-.5,near_*2,reach*1.8,.8,v[7],[weight*(.5*F+.36*heave*(.3+.7*sea)+.25*stir(cl(X,-.4*L,.4*L),0))],900);
    // water thrown up by the bow, and its fall back into the sea: measured by bowspray.js
-   const soft=fast>5?.6:1,up=st.up=lag(st.up||0,Math.pow(cl(q.impact/1.7),1.2)*soft,.09),dn=st.dn=lag(st.dn||0,1-Math.exp(-q.land/140),.12);
-   play(sound.sheet,.37*L,2,near_*4,reach*1.45,.9,up,[.62*spark,.6*weight],2400+7600*up);play(sound.fall,.23*L,0,near_*10,reach*1.25,.9,.95*dn,[1],4600+6500*dn);
+   const soft=fast>5?.6:1,up=st.up=lag(st.up||0,(1-Math.exp(-q.impact/1.5))*1.08*soft,.09),dn=st.dn=lag(st.dn||0,1-Math.exp(-q.land/140),.12);
+   play(sound.sheet,.37*L,2,near_*4,reach*1.45,.9,.87*up,[.62*spark,.6*weight],2400+7600*Math.min(1,up));play(sound.fall,.23*L,0,near_*10,reach*1.25,.9,.95*dn,[1],4600+6500*dn);
   }
   // UNDER WATER: no hiss of foam, but the air that the bow and the wake take down, and the water rubbing along the plating
   if(q.wetK>0){const w=(s,x,y,z,ref,k,G,cap)=>{const h=kit.wet(x,y,z,ref);lv(s,k*h.g);set(s.f.frequency,Math.min(cap,h.lp));set(s.p.pan,h.pan);G.forEach((g,i)=>set(s.part[i].gain,g,.14))},x=cl(X,-.45*L,.4*L);

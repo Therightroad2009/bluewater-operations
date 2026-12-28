@@ -64,7 +64,8 @@ vec3 moist(vec2 u,vec2 lim,vec3 c){float d=ld(u);vec2 a=(v*2.-1.)*wet.yz;float a
  // swathes lean with the wind (lean), are strongest low down and fade upwards
  float y=(v.y-hy)*2.*wet.z,x=az+y*lean;float n=textureLod(ntex,vec2(x*1.1,.13+y*.34)+rip*.0011,2.6).r*.55+textureLod(ntex,vec2(x*2.7,.57+y*.75)+rip*.0023,2.2).g*.45,g=mix(.5,smoothstep(.26,.74,n),sky>.5?.55*exp(-max(y,0.)*3.):1.);
  float k=wet.x*(1.-exp(-max(d-35.,0.)*(.00045+.0011*g)))*(1.-.45*sky);vec3 s=vec3(0.);vec2 o=vec2(tx.x,tx.y)*(1.+2.2*k*uvs.y/tx.y/950.);
- if(k>.02){s=textureLod(map,min(u+o,lim),0.).rgb+textureLod(map,max(u-o,tx*.5),0.).rgb+textureLod(map,clamp(u+vec2(o.x,-o.y),tx*.5,lim),0.).rgb+textureLod(map,clamp(u+vec2(-o.x,o.y),tx*.5,lim),0.).rgb;s*=.25;if(bad(s)<.5)c=mix(c,min(s,c+.25),clamp(k*1.6,0.,.75));}
+ if(k>.02){float l=ld(u),n=0.;for(int i=0;i<4;i++){vec2 q=clamp(u+vec2(i==0||i==2?o.x:-o.x,i==0||i==3?o.y:-o.y),tx*.5,lim);float e=ld(q);if(min(e,l)<1200.&&abs(e-l)>.35*min(e,l))continue;s+=textureLod(map,q,0.).rgb;n+=1.;} // the ship does not smear into the sky beside her
+  if(n>0.){s/=n;if(bad(s)<.5)c=mix(c,min(s,c+.25),clamp(k*1.6,0.,.75));}}
  return mix(c,veil*(.94+.12*g),k*.62);}
 // SOFT EDGES ON THE SHIP. Four samples a pixel leave small steps on hard edges and fittings. Only on the ship, and only where a pixel stands out from its neighbours,
 // it takes over up to half of the neighbour across the edge. Flat plating, text and everything that is not the ship stay as they are.

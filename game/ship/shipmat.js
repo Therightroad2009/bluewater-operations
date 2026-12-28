@@ -188,9 +188,10 @@ ${hull||black||decal?`    // JUST OUT OF THE WATER: wet up to where the sea has 
       float br_=wn_(vec2(u*.8+side_,v*.42)),th=wn_(vec2(u*3.3+side_+br_*1.4,v*.3)),fi=wn_(vec2(u*9.+br_*4.,v*.9));
       float wide_=smoothstep(.42,.74,br_*.65+fi*.35)*smoothstep(1.,.15,h_)*.9,thin_=smoothstep(.52,.82,th*.7+fi*.3)*.6;
       wFoam=in_*pa_*max(wide_,thin_)*(.5+.5*fi)*smoothstep(.02,.6,W.z)*.8;}
-     // water leaving the foredeck: narrow, uneven streaks down the bow plating, as strong as the flow that leaves the deck on this side just now
-     if(hp.x>18.&&hp.x<53.&&hp.y<5.55&&!sunk){float k=(hp.x-18.)/5.,id=floor(k);vec4 sc_=texelFetch(s_ws,ivec2(56+int(id),2),0);float Dx=hp.z>0.?sc_.w:sc_.z;if(Dx>.01){float tb=s_dt*2.6,dx=(k-id-.5)*5.-sc_.x+bend*.5,fall=5.4-hp.y,w_=(.12+.12*fall)*(.6+.8*wh_(vec2(id,2.))),s1=exp(-dx*dx/(w_*w_)),r_=wn_(vec2(hp.x*3.2+id*9.,(hp.y+tb)*.5))*.6+wn_(vec2(hp.x*9.,(hp.y+tb)*1.3))*.4;
-       float d_=s1*smoothstep(.62-.5*Dx,.9-.45*Dx,r_*.6+.4*s1);wFoam=max(wFoam,d_*(.4+.4*Dx)*smoothstep(0.,.25,Dx)*max(.35,sc_.y)*.6);wetl=max(wetl,smoothstep(0.,.2,Dx)*smoothstep(.04,.5,s1*max(.4,sc_.y)+.25*Dx)*smoothstep(5.5,4.1,hp.y+edgeW*.5));}}
+     // water leaving the foredeck: uneven streaks down the bow plating below each opening, as strong as the flow through that opening just now
+     if(hp.x>29.&&hp.x<49.5&&hp.y<5.6&&!sunk){int id=hp.x<${WETSHIP.CUT[0].toFixed(2)}?0:hp.x<${WETSHIP.CUT[1].toFixed(2)}?1:hp.x<${WETSHIP.CUT[2].toFixed(2)}?2:hp.x<${WETSHIP.CUT[3].toFixed(2)}?3:hp.x<${WETSHIP.CUT[4].toFixed(2)}?4:hp.x<${WETSHIP.CUT[5].toFixed(2)}?5:6;vec4 sc_=texelFetch(s_ws,ivec2(56+id,2),0);float Dx=hp.z>0.?sc_.w:sc_.z;if(Dx>.01){
+       float tb=s_dt*2.6,fall=max(5.4-hp.y,0.),dx=max(abs(hp.x-sc_.x+bend*.35*min(fall,1.))-sc_.y*.42,0.),w_=(.1+.13*fall)*(.7+.6*wh_(vec2(float(id),2.))),s1=exp(-dx*dx/(w_*w_)),r_=wn_(vec2(hp.x*3.2+float(id)*9.,(hp.y+tb)*.5))*.6+wn_(vec2(hp.x*9.,(hp.y+tb)*1.3))*.4;
+       float d_=s1*smoothstep(.62-.5*Dx,.9-.45*Dx,r_*.6+.4*s1);wFoam=max(wFoam,d_*(.4+.45*Dx)*smoothstep(0.,.25,Dx)*.75);wetl=max(wetl,smoothstep(0.,.2,Dx)*smoothstep(.04,.5,s1+.2*Dx)*smoothstep(5.6,5.1,hp.y));}}
     }
 `:''}${inside||pane?'':`    // WET SURFACES. Dampness darkens and closes the coat; water that still stands or runs lies on it as a thin, uneven film: pools on decks, threads on upright plating
     float Wd=sunk?0.:1.,Wf=0.;if(!sunk){vec2 wd=wetAt(hp,normalize(hn),ao);float up_=smoothstep(.45,.8,hn.y),fw_=length(fwidth(hp));Wd=wd.y;

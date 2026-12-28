@@ -4,13 +4,16 @@
 // wind over the deck carries aft, rain by the direction a surface faces, dense fog. WHAT DRIES IT: draining, wind over the deck, sun; in simulated time.
 //
 // Row 0 port, row 1 starboard (heights in m above the design waterline): x sea level now, y wet up to here, z strength of the running foam, w top of the running sheet.
-// Row 2, from column 56: the streaks below the foredeck. x place, y size, z and w water that leaves the deck there to port and starboard (from deckwater.js).
+// Row 2, from column 56: the streaks below the openings in the bow bulwark. x place, y width, z and w water that leaves the deck there to port and starboard (from deckwater.js).
 // Rows 3 to 26: sides, port then starboard, x standing water, y dampness. Rows 27 to 34: the same from above.
-// EST: drying and draining times are chosen by eye. The deck height (5.2 m) and bulwark (6.3 m) are read from the model; positions of the scuppers are typical, not known.
+// EST: drying and draining times are chosen by eye. The deck height (5.2 m) and bulwark (6.3 m) are read from the model.
 (function(root){
-const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),N=56,X0=-56,DECK=5.2,RAIL=6.3,D0=18,D1=53,GAP=5,SC=[];{const h=v=>{const s=Math.sin(v*127.1)*43758.5;return s-Math.floor(s)};for(let k=0;k<7;k++)SC.push([(h(k+1)-.5)*2.6,h(k+9)<.3?0:.45+.55*h(k+21)])} // scuppers: uneven spacing, some hardly run
+const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),N=56,X0=-56,DECK=5.2,RAIL=6.3;
+// THE REAL OPENINGS IN THE BOW BULWARK, each side the same, read from the model (tools/ship-model/deck.js): [place, width, height of the lower edge, height of the opening].
+// The first two are the mooring openings, two slots above each other; the others the drain openings at deck level.
+const OUT=[[31.16,1.4,5.37,.6],[33.05,1.4,5.37,.6],[36.6,.42,5.23,.13],[39.6,.42,5.23,.13],[42.4,.42,5.23,.13],[45.2,.42,5.25,.13],[47.4,.42,5.32,.13]],CUT=OUT.slice(1).map((o,i)=>(o[0]+OUT[i][0])/2);
 const NY=12,Y0=-1,NZ=8,TZ=-7,ROWS=3+2*NY+NZ; // sides: 12 rows of 2 m from 1 m below the waterline; seen from above: 8 strips of 1.75 m
-const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new Float32Array(N)],run=[new Float32Array(N),new Float32Array(N)],sheet=[new Float32Array(N),new Float32Array(N)],was=[new Float32Array(N),new Float32Array(N)],fall=new Float32Array(14),mean=[new Float32Array(N),new Float32Array(N)],pk=[new Float32Array(N),new Float32Array(N)];let first=true;SC.forEach((s,k)=>d.set([s[0],s[1],0,0],(128+N+k)*4));
+const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new Float32Array(N)],run=[new Float32Array(N),new Float32Array(N)],sheet=[new Float32Array(N),new Float32Array(N)],was=[new Float32Array(N),new Float32Array(N)],fall=new Float32Array(14),mean=[new Float32Array(N),new Float32Array(N)],pk=[new Float32Array(N),new Float32Array(N)];let first=true;OUT.forEach((o,k)=>d.set([o[0],o[1],0,0],(128+N+k)*4));
  // ---- the whole ship: f water that still runs or stands on the surface, w dampness that stays in the paint when it has run off; both 0..1 ----
  const fs=new Float32Array(2*N*NY),ws=new Float32Array(2*N*NY),ft=new Float32Array(N*NZ),wt=new Float32Array(N*NZ);
  // rain: [facing ahead, astern, starboard, port] for upright surfaces and one value for decks
@@ -51,7 +54,7 @@ const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new
   at(X){return cl((X-X0)/2,0,N-1)|0}}};
 if(typeof module!=='undefined'){module.exports={make,N,X0,DECK,RAIL,NY,NZ,ROWS};return}
 const one=make(),tex=new THREE.DataTexture(one.data,64,ROWS,THREE.RGBAFormat,THREE.FloatType);tex.minFilter=tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
-root.WETSHIP={...one,tex,uniform:{value:tex},rain:{value:new THREE.Vector4()},rainF:{value:one.rf},rainW:{value:one.rw},NY,NZ,ROWS,deck:{value:null},clock:{value:0},DECK,RAIL,D0,D1,GAP,SC,step(dt,yl){one.step(dt,yl);},
+root.WETSHIP={...one,tex,uniform:{value:tex},rain:{value:new THREE.Vector4()},rainF:{value:one.rf},rainW:{value:one.rw},NY,NZ,ROWS,deck:{value:null},clock:{value:0},DECK,RAIL,OUT,CUT,step(dt,yl){one.step(dt,yl);},
   // once a picture: everything runs off and dries by the simulated time that has passed
   draw(dt,o){Object.assign(one.weather,o);one.age(Math.min(dt,20));const w=one.weather;root.WETSHIP.rain.value.set(w.topF,w.topW,w.rain,0);tex.needsUpdate=true}};
 })(typeof window!=='undefined'?window:globalThis);
