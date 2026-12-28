@@ -4,23 +4,23 @@
 // wind over the deck carries aft, rain by the direction a surface faces, dense fog. WHAT DRIES IT: draining, wind over the deck, sun; in simulated time.
 //
 // Row 0 port, row 1 starboard (heights in m above the design waterline): x sea level now, y wet up to here, z strength of the running foam, w top of the running sheet.
-// Row 2, from column 56: the streaks below the openings in the bow bulwark. x place, y width, z and w water that leaves the deck there to port and starboard (from deckwater.js).
+// Row 2, from column 56: what pours from the openings in the bow bulwark. x place, y width, z and w water that leaves the deck there to port and starboard (from deckwater.js).
 // Rows 3 to 26: sides, port then starboard, x standing water, y dampness. Rows 27 to 34: the same from above.
 // EST: drying and draining times are chosen by eye. The deck height (5.2 m) and bulwark (6.3 m) are read from the model.
 (function(root){
 const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),N=56,X0=-56,DECK=5.2,RAIL=6.3;
-// THE REAL OPENINGS IN THE BOW BULWARK, each side the same, read from the model (tools/ship-model/deck.js): [place, width, height of the lower edge, height of the opening].
-// The first two are the mooring openings, two slots above each other; the others the drain openings at deck level.
-const OUT=[[31.16,1.4,5.37,.6],[33.05,1.4,5.37,.6],[36.6,.42,5.23,.13],[39.6,.42,5.23,.13],[42.4,.42,5.23,.13],[45.2,.42,5.25,.13],[47.4,.42,5.32,.13]],CUT=OUT.slice(1).map((o,i)=>(o[0]+OUT[i][0])/2);
+// WHERE WATER LEAVES THE FOREDECK, each side the same: [place, width, height of the lower edge, height of the opening]. The two pairs of mooring openings, two slots above each other, as in the
+// model (tools/ship-model/deck.js). Only these, by Alcon's wish (2026-12-28): the five small drain openings further forward stay shut, the water stands on deck until it has run aft to these.
+const OUT=[[31.16,1.4,5.37,.6],[33.05,1.4,5.37,.6]];
 const NY=12,Y0=-1,NZ=8,TZ=-7,ROWS=3+2*NY+NZ; // sides: 12 rows of 2 m from 1 m below the waterline; seen from above: 8 strips of 1.75 m
-const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new Float32Array(N)],run=[new Float32Array(N),new Float32Array(N)],sheet=[new Float32Array(N),new Float32Array(N)],was=[new Float32Array(N),new Float32Array(N)],fall=new Float32Array(14),mean=[new Float32Array(N),new Float32Array(N)],pk=[new Float32Array(N),new Float32Array(N)];let first=true;OUT.forEach((o,k)=>d.set([o[0],o[1],0,0],(128+N+k)*4));
+const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new Float32Array(N)],run=[new Float32Array(N),new Float32Array(N)],sheet=[new Float32Array(N),new Float32Array(N)],was=[new Float32Array(N),new Float32Array(N)],fall=new Float32Array(OUT.length*2),mean=[new Float32Array(N),new Float32Array(N)],pk=[new Float32Array(N),new Float32Array(N)];let first=true;OUT.forEach((o,k)=>d.set([o[0],o[1],0,0],(128+N+k)*4));
  // ---- the whole ship: f water that still runs or stands on the surface, w dampness that stays in the paint when it has run off; both 0..1 ----
- const fs=new Float32Array(2*N*NY),ws=new Float32Array(2*N*NY),ft=new Float32Array(N*NZ),wt=new Float32Array(N*NZ);
+ const fs=new Float32Array(2*N*NY),ws=new Float32Array(2*N*NY),ft=new Float32Array(N*NZ),wt=new Float32Array(N*NZ),hits=new Float32Array(2*N*NY); // hits: water thrown against each cell of the sides since hullfilm.js asked last
  // rain: [facing ahead, astern, starboard, port] for upright surfaces and one value for decks
  const rf=new Float32Array(4),rw=new Float32Array(4),W={rain:0,ax:0,az:0,sun:0,mist:0,topF:0,topW:0,dry:1};
  const add=(A,B,q,v)=>{A[q]=Math.min(1,A[q]+v*(1-.5*A[q]));if(B[q]<A[q])B[q]=A[q]};
  // water thrown against the side: k 0 port, 1 starboard; from height y0 up to y1; v amount
- const side=(X,k,y0,y1,v)=>{const c=cl((X-X0)/2,0,N-1),i0=Math.max(0,Math.ceil(c-1.6)),i1=Math.min(N-1,Math.floor(c+1.6)),j0=Math.max(0,Math.floor((y0-Y0)/2)),j1=Math.min(NY-1,Math.floor((y1-Y0)/2));for(let j=j0;j<=j1;j++){const y=Y0+2*j+1,g=cl(1.15-(y-y0)/Math.max(y1-y0,1));for(let i=i0;i<=i1;i++)add(fs,ws,(k*N*NY)+j*N+i,v*g*(1-Math.abs(i-c)/2))}};
+ const side=(X,k,y0,y1,v)=>{const c=cl((X-X0)/2,0,N-1),i0=Math.max(0,Math.ceil(c-1.6)),i1=Math.min(N-1,Math.floor(c+1.6)),j0=Math.max(0,Math.floor((y0-Y0)/2)),j1=Math.min(NY-1,Math.floor((y1-Y0)/2));for(let j=j0;j<=j1;j++){const y=Y0+2*j+1,g=cl(1.15-(y-y0)/Math.max(y1-y0,1));for(let i=i0;i<=i1;i++){const q=(k*N*NY)+j*N+i,w=v*g*(1-Math.abs(i-c)/2);add(fs,ws,q,w);hits[q]+=w}}};
  // water that comes down on the ship from above
  const land=(X,Z,v)=>{const c=(X-X0)/2,r=(Z-TZ)/1.75-.5,i=Math.floor(c),j=Math.floor(r),a=c-i,b=r-j;for(let q=0;q<4;q++){const I=i+(q&1),J=j+(q>>1);if(I>=0&&J>=0&&I<N&&J<NZ)add(ft,wt,J*N+I,v*(q&1?a:1-a)*(q>>1?b:1-b))}};
  // fine spray that the wind carries aft over the ship from a splash at X on side k. ah, across: wind over the deck in m/s, from ahead and towards starboard
@@ -36,7 +36,7 @@ const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new
   for(let i=0;i<4;i++){const e=r*(.10+.90*lean*Math.max(0,F[i]));rf[i]=on(rf[i],e*.3,.14);const m=r>.01?cl(e*3):0;rw[i]=m>rw[i]?rw[i]+(m-rw[i])*(1-Math.exp(-dt*(.03+e*.5))):Math.max(m,rw[i]-kw*(.45+.55*rw[i]),0);rw[i]=Math.max(rw[i],Math.min(1,rf[i]*1.4),.22*W.mist)}
   for(let k=0;k<2;k++)for(let j=0;j<NY;j++)for(let i=0;i<N;i++){const q=k*N*NY+j*N+i,p=((3+k*NY+j)*64+i)*4;d[p]=fs[q];d[p+1]=ws[q]}
   for(let j=0;j<NZ;j++)for(let i=0;i<N;i++){const p=((3+2*NY+j)*64+i)*4;d[p]=ft[j*N+i];d[p+1]=wt[j*N+i]}};
- return{data:d,fall,run,top,sheet,side,land,drift,age,weather:W,rf,rw,fs,ws,ft,wt,
+ return{data:d,fall,hits,hitAt:(k,X,y)=>hits[(k*NY+cl(Math.floor((y-Y0)/2),0,NY-1))*N+cl(Math.round((X-X0)/2),0,N-1)],run,top,sheet,side,land,drift,age,weather:W,rf,rw,fs,ws,ft,wt,
   // yl(k,i): sea level at point i of side k, in the ship's own height
   step(dt,yl){
    for(const k of[0,1])for(let i=0;i<N;i++){const y=cl(yl(k,i),-6,12);if(first){top[k][i]=sheet[k][i]=was[k][i]=mean[k][i]=pk[k][i]=y}
@@ -50,11 +50,11 @@ const make=()=>{const d=new Float32Array(64*ROWS*4),top=[new Float32Array(N),new
      for(let j=0;j<NY;j++){const c=cl((y-(Y0+2*j))/2);if(c<=0)break;const p=k*N*NY+j*N+i;if(fs[p]<c)fs[p]=c;if(ws[p]<c)ws[p]=c}
      const q=(k*64+i)*4;d[q]=y;d[q+1]=top[k][i];d[q+2]=run[k][i];d[q+3]=sheet[k][i]}
    first=false;
-   for(let k=0;k<7;k++){d[(128+N+k)*4+2]=fall[k*2];d[(128+N+k)*4+3]=fall[k*2+1]}},
+   for(let k=0;k<OUT.length;k++){d[(128+N+k)*4+2]=fall[k*2];d[(128+N+k)*4+3]=fall[k*2+1]}},
   at(X){return cl((X-X0)/2,0,N-1)|0}}};
 if(typeof module!=='undefined'){module.exports={make,N,X0,DECK,RAIL,NY,NZ,ROWS};return}
 const one=make(),tex=new THREE.DataTexture(one.data,64,ROWS,THREE.RGBAFormat,THREE.FloatType);tex.minFilter=tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
-root.WETSHIP={...one,tex,uniform:{value:tex},rain:{value:new THREE.Vector4()},rainF:{value:one.rf},rainW:{value:one.rw},NY,NZ,ROWS,deck:{value:null},clock:{value:0},DECK,RAIL,OUT,CUT,step(dt,yl){one.step(dt,yl);},
+root.WETSHIP={...one,tex,uniform:{value:tex},rain:{value:new THREE.Vector4()},rainF:{value:one.rf},rainW:{value:one.rw},NY,NZ,ROWS,deck:{value:null},film:{value:null},anchor:{value:new THREE.Vector4()},clock:{value:0},DECK,RAIL,OUT,step(dt,yl){one.step(dt,yl);},
   // once a picture: everything runs off and dries by the simulated time that has passed
   draw(dt,o){Object.assign(one.weather,o);one.age(Math.min(dt,20));const w=one.weather;root.WETSHIP.rain.value.set(w.topF,w.topW,w.rain,0);tex.needsUpdate=true}};
 })(typeof window!=='undefined'?window:globalThis);

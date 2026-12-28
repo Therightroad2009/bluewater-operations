@@ -60,7 +60,7 @@ input{vertical-align:middle;width:140px}
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
-<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/shades.js"></script><script src="ship/bridge/glow.js"></script><script src="ship/bridge/glare.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/hullfilm.js"></script><script src="ship/anchors.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/shades.js"></script><script src="ship/bridge/glow.js"></script><script src="ship/bridge/glare.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
@@ -192,7 +192,7 @@ const look=(()=>{const l=LOOK(R,U);l.glint.attach(sea);l.sea=seaWork;sea.materia
 const fog=FOG({R,U,cam,common:COMMON});look.fog=fog;let fogShip=1;
 const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf,pes}),WASH={wm:{value:new THREE.Matrix4()},ws:{value:new Float32Array(64)},wq:{value:new THREE.Vector4()},wv:{value:new THREE.Vector3()}},water=UNDER({scene,cam,U,R,height,look,wash:()=>WASH});
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
-const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);
+const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);const anchors=ANCHORS({bow,height,cam}),film=HULLFILM({R});
 const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
 steps=STEPS(audio);const shadeSound=SHADESOUND(audio);
 $('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
@@ -232,7 +232,7 @@ R.setAnimationLoop(now=>{
  for(let n=0;n<slices;n++){U.simt.value+=h_;waveUpdate(h_,waves);hs=U.sea.value*2;rudO=mate.step(h_,{speed:orders[order][1]*.5144,rud,cmd:NAV.cmd===null?null:(NAV.cmd-conv)*D,s:P});
   phys.advance(h_,{hs,tp:3.5*Math.sqrt(hs)+3,waveFrom:(Sea.from-conv)*D,speed:orders[order][1]*.5144,rudder:rudO,wind:ws_,windFrom:wd_,curE:Math.sin(cd)*cu,curN:Math.cos(cd)*cu},height);
   Q=phys.pose();const sx=Math.sin(Q.psi),sz=-Math.cos(Q.psi);
-  if(!perf.off.spray){const e={s:Q,wake,x:Q.x,z:Q.z,fx:sx,fz:sz,kn:P.u/.5144,hs,windX:wx_,windZ:wz_,tc,sway:P.v,yaw:P.r,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu};if(sdt>0)deckw.begin(h_,e);bow.step(h_,e);hullw.step(h_,e);if(sdt>0)deckw.step(h_,e)}
+  if(!perf.off.spray){const e={s:Q,wake,x:Q.x,z:Q.z,fx:sx,fz:sz,kn:P.u/.5144,hs,windX:wx_,windZ:wz_,tc,sway:P.v,yaw:P.r,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu};if(sdt>0)deckw.begin(h_,e);bow.step(h_,e);hullw.step(h_,e);if(sdt>0){deckw.step(h_,e);anchors.step(h_,e)}}
   if(terrain&&!perf.off.spray)shoreSpray.step(h_,hs);}
  perf.sec('ship, waves, spray');x=Q.x;z=Q.z;v=P.log/.5144;hd=Q.psi/D;rudA=P.delta;
  const a=Q.psi,fx=Math.sin(a),fz=-Math.cos(a),trueHdg=(hd+conv+360)%360,tk={sog:Math.hypot(P.ve,P.vn)/.5144,cog:(Math.atan2(P.ve,P.vn)/D+conv+360)%360};
@@ -249,7 +249,7 @@ R.setAnimationLoop(now=>{
  if(now-uiT>500){uiT=now;const f=document.activeElement,put=(i,v)=>{if(f!==$(i)&&$(i).value!==String(v))$(i).value=v};if(E.windAuto){put('wf',Math.round(W.from)%360);put('ws',Math.round(W.mean));if(!$('dev').hidden)draw()}if(E.swellAuto)put('wd',Math.round(Sea.swellFrom)%360);if(!$('dev').hidden)status()}
  perf.sec('sky, clock');surf.level(height,x,z,fx,fz);
  if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
- if(!perf.off.spray){bow.draw(wdt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw()}else U.bfc.value.w=0;
+ if(!perf.off.spray){bow.draw(wdt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw();film.draw(sdt,Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z)>900,P.u)}else U.bfc.value.w=0;
  const way=Math.min(1,Math.max(0,v)/24);
  U.hullp.value.set(x,z,fx,fz);U.hullt.value.set(Q.h,Q.pitch,Q.roll);U.spd.value=way;
  perf.sec('wake, hull water');const bedAt=(X,Z)=>terrain?terrain.bed(X,Z):null;
@@ -273,8 +273,8 @@ R.setAnimationLoop(now=>{
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
  dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);shadowFit();
-  const d3=n=>String(Math.round(n)%360).padStart(3,'0')+'°',side=r=>Math.abs(r)<.5?'0°':Math.round(Math.abs(r))+'° '+(r<0?'P':'S'),kl=NAV.keel(bath&&bath.grid,bath&&bath.tid,ll,VESSEL.navDraft);
- perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>CRS ORD</b>${NAV.cmd===null?'manual':d3(NAV.cmd)+'T'}<br><b>SPD</b>${v.toFixed(1)} kts<br><b>GROUND</b>${tk.sog.toFixed(1)} kts ${tk.sog<.05?'':'to '+d3(tk.cog)}<br><b>SPD LIM</b>${P.limit.toFixed(0)} kts${orders[order][1]>P.limit+.5?' ⚠ sea':''}<br><b>ENGINE</b>${orders[order][0]} (${orders[order][1]} kts)<br><b>SHAFTS</b>${Math.round(P.shaft*60)} rpm · pitch ${Math.round(P.pitchP/1.3*100)}%<br><b>RUDDER</b>${side(rudA)} / ord ${side(rudO)}${mate.auto&&NAV.cmd===null&&Math.abs(rudO)>=.5?' auto':''}<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kts<br><b>SEA</b>${ENV.stateOf(hs)} · ${hs.toFixed(1)} m from ${d3(Sea.from)}<br><b>WX</b>${E.name()}, cloud ${Math.round(E.out.cover*8)}/8`;
+  const d3=n=>String(Math.round(n)%360).padStart(3,'0')+'°',kl=NAV.keel(bath&&bath.grid,bath&&bath.tid,ll,VESSEL.navDraft);
+ perf.sec('foam');if(now-hudT>100){hudT=now;const text=`<b>HDG</b>${d3(trueHdg)}T<br><b>SPD</b>${v.toFixed(1)} kts<br><b>KEEL</b>${kl.text}${kl.warn?' ⚠':''}<br><b>POS</b>${Geo.format(ll)}<br><b>WIND</b>${d3(W.now)}T ${W.kn.toFixed(0)} kts`;
  if(text!==hudWas)$('data').innerHTML=hudWas=text;if(order!==orderWas){orderWas=order;document.querySelectorAll('#tele button').forEach((b,i)=>b.classList.toggle('on',i===order))}}
  if(!$('dev').hidden)$('dbg').textContent='Hs '+hs.toFixed(1)+' m  bow immersion '+Math.max(0,P.bow).toFixed(1)+' m\nRoll '+(P.roll*180/Math.PI).toFixed(1)+'°  Pitch '+(P.pitch*180/Math.PI).toFixed(1)+'°\nROT '+(P.r*10800/Math.PI).toFixed(0)+'°/min  Sway '+(P.v/.5144).toFixed(1)+' kts\nFPS '+fps.toFixed(0)+'\nSun '+(Math.asin(U.sun.value.y)/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.sun[0],A.sun[1])/D+360)+'\nMoon '+(Math.asin(A.moon[2])/D).toFixed(1)+'° high, bearing '+d3(Math.atan2(A.moon[0],A.moon[1])/D+360)+'\n'+ASTRO.phaseName(A.age)+', '+(A.lit*100).toFixed(0)+'% lit\nVisibility '+(E.visNow||E.cur.vis).toFixed(1)+' km'+(E.auto&&E.k>=1?'\nNext weather change in '+Math.max(0,E.left/60).toFixed(0)+' min':'')+'\nSOG '+tk.sog.toFixed(1)+' kts  COG '+d3(tk.cog)+'\nWind force ahead '+(P.wx/1e3).toFixed(1)+' kN, to starboard '+(P.wy/1e3).toFixed(1)+' kN\nWater against drift '+(P.hy/1e3).toFixed(1)+' kN\nTurning moment of wind and drift '+(P.en/1e6).toFixed(2)+' MN m\nThrough water: ahead '+(P.u/.5144).toFixed(2)+' kts, drift '+(P.vd/.5144).toFixed(2)+' kts';
  perf.sec('instruments');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;

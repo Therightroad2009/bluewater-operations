@@ -106,4 +106,5 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - Key 1: ship camera. Key 2: free camera. Key 3 is kept for the walk on the bridge and does nothing yet.
 - The group View in the bottom bar is gone (chart, camera behind the stern, reset, free camera). Tab opens the chart. The camera that follows the stern and the reset of the camera went with their buttons.
 - No hover box over the ship in the 3D picture; the islands keep theirs.
+- Since 0.19.0: none on the read-outs at the top left, which now show HDG, SPD, KEEL, POS and WIND only. The short cyan line on the hover box is gone, its border has one colour.
 - Changing between chart and 3D view keeps place and scale of the chart. Only the button Ownship, a middle click or a double click on the large chart bring it back to the ship. This replaces the older rule that closing the large chart locks it.

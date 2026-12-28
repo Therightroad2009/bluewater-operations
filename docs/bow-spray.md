@@ -19,9 +19,10 @@ Three reasons why blows were silent, all measured with `tools/audio/hull.js` (sc
 Loudness for the same force: 13 % lower (`.87` in water.js). Sea state 8 can still be louder over all, because more blows are heard.
 
 ## Drainage (game/ship/deckwater.js, wetship.js, shipmat.js)
-- `OUT` in wetship.js holds the openings that the model really has: two pairs of mooring openings and five drain openings on each side. Water on deck leaves through these, as streams, drops and
-  streaks on the plating below each. Before, it seeped out at seven invented places.
-- EST: how freely each opening lets water pass, and how long the mooring openings pour after the sea has stood against them (they lie about 15 cm above the deck). A little still seeps out between them.
+- Since 0.19.0 water on deck leaves only through the four mooring openings on each side (`OUT` in wetship.js: two pairs, each pair one entry), at Alcon's wish. The bulwark is closed everywhere else, so
+  water and foam gather on the foredeck and run aft or forward to these openings. The five small drain holes further ahead are still in the model but pass no water.
+- EST: how freely an opening lets water pass, and how long it pours after the sea has stood against it (it lies about 15 cm above the deck).
+- What runs down the plating below them: docs/hull-water.md.
 
 ## Borders around masts, rails and radars (game/atmosphere/fog.js, game/render/look.js)
 Fog is worked out at half size and averaged with its neighbours. The clear air in front of the ship was averaged into the sky beside her, so in rain and mist a border two to four pixels

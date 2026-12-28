@@ -18,9 +18,8 @@ const BED='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const bed=new Float32Array(N),IN=new Uint8Array(N);{const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',m={};for(let i=0;i<64;i++)m[A[i]]=i;for(let k=0;k<N;k++){const n=m[BED[2*k]]*64+m[BED[2*k+1]];bed[k]=n?4.5+n*.005:-9;IN[k]=n?1:0}}
 // for every column the last deck cell on each side
 const EDGE=[new Int16Array(NX).fill(-1),new Int16Array(NX).fill(-1)];for(let i=0;i<NX;i++){for(let j=0;j<NZ;j++)if(IN[j*NX+i]){EDGE[0][i]=j;break}for(let j=NZ;j--;)if(IN[j*NX+i]){EDGE[1][i]=j;break}}
-// openings in the bulwark: OUT from wetship.js, the ones the model really has. g: how freely the water leaves at each column (1: as over an open edge half a metre wide);
-// the water in front of a drain opening is drawn in from both sides, so its cell and the two beside it count. A little seeps out everywhere else. o: the opening it falls from
-const gaps=OUT=>{const g=new Float32Array(NX),o=new Uint8Array(NX);for(let i=0;i<NX;i++){const X=X0+(i+.5)*D;let b=99;OUT.forEach((a,k)=>{const d=Math.abs(X-a[0]);if(d<b){b=d;o[i]=k}});if(X<29||X>52.5)continue;const a=OUT[o[i]];g[i]=a[1]>1?(b<a[1]/2+.1?1:.15):b<.3?2.6:b<.85?1.1:.15}return{g,o}};
+// openings in the bulwark: OUT from wetship.js. g: how freely the water leaves at each column (1: as over an open edge half a metre wide). Everywhere else the bulwark is closed. o: the opening it falls from
+const gaps=OUT=>{const g=new Float32Array(NX),o=new Uint8Array(NX);for(let i=0;i<NX;i++){const X=X0+(i+.5)*D;let b=99;OUT.forEach((a,k)=>{const d=Math.abs(X-a[0]);if(d<b){b=d;o[i]=k}});if(X<29||X>52.5)continue;const a=OUT[o[i]];g[i]=b<a[1]/2+.1?1:0}return{g,o}};
 // cells that hold no water of their own but stand beside deck that does (walls, bulwark): they show the water at their foot, so no dry line is left there
 const NEAR=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,l=[];for(let r=1;r<3&&!l.length;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const I=i+a,J=j+b;if(I<0||J<0||I>=NX||J>=NZ)continue;const n=J*NX+I;if(IN[n]&&(!IN[k]||bed[k]-bed[n]>.25)&&bed[n]<9.5)l.push(n)}if(l.length)NEAR.push([k,l])}
 const MINH=3e-4; // m, a film this thin is held by the paint
@@ -105,7 +104,7 @@ root.DECKWATER=function(o){const{U,height}=o,OUT=WETSHIP.OUT,NO=OUT.length,W=mak
     {const a=flow[s],b=flow[2+s],m=(a+b)*.3;flow[s]=a*.4+m;flow[2+s]=b*.4+m} // the two mooring openings lie close together and share what reaches them
     for(let k=0;k<NO;k++){const o=OUT[k],j=k*2+s,up=sea(s,o[0])-o[2],i=Math.floor((o[0]-X0)/D),c=EDGE[s][i]*NX+i,hit=W.damp[c]>0?Math.min(1,W.h[c]*7):0;slosh[j]=Math.max(slosh[j]*Math.exp(-d_/1.5),cl(up/.5),o[1]>1?hit*.45:0);
      const lean=cl(1+sd*-e.s.roll*5,.35,1.8),Q=flow[j]=up>0?0:flow[j]+.034*o[1]*slosh[j]*lean,f=1-Math.exp(-Q/.02);T[j]+=(f-T[j])*Math.min(1,d_/.12);if(far||Q<2e-4)continue;
-     let n=(8+180*f)*f*(o[1]>1?1.5:1)*d_;n=(n|0)+(rnd()<n%1?1:0);while(n-->0){const v=rnd();pour(e,o[0]+(rnd()-.5)*o[1]*.92,sd,o[3]>.3&&v<.3*f+.1*slosh[j]?o[2]+.42:o[2]+.02,f,.25+f*(1.1+.9*rnd()))}}}},
+     let n=(8+150*f)*f*1.4*d_;n=(n|0)+(rnd()<n%1?1:0);while(n-->0){const v=rnd();pour(e,o[0]+(rnd()-.5)*o[1]*.92,sd,o[3]>.3&&v<.3*f+.1*slosh[j]?o[2]+.42:o[2]+.02,f,.25+f*(1.1+.9*rnd()))}}}},
   // once a picture, only while there is something to show
   draw(){const a=W.state.awake;if(!a&&!wasAwake)return;wasAwake=a;if(!a)W.damp.fill(0);const d=W.pack();for(let i=0;i<d.length;i++)H16[i]=d[i]===0?0:half(d[i]);tex.needsUpdate=true}};
  return api};

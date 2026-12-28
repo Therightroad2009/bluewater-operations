@@ -4,24 +4,6 @@
 window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kts',nm=v=>v.toFixed(v<10?2:1)+' nmi';
  const state=()=>ENV.stateOf(o.waves()),still=(title,text,more)=>()=>({get:()=>({title,text,...more})});
  const wind=()=>[['Wind','from '+d3(E.wind.now)+'T, '+E.wind.kn.toFixed(0)+' kts']],sea=()=>[['Sea state',state()+' '+ENV.SEA[state()][0].toLowerCase()],['Wave height',o.waves().toFixed(1)+' m']],air=()=>[['Cloud',Math.round(E.out.cover*8)+'/8'],['Visibility',(E.visNow||E.cur.vis).toFixed(0)+' km']];
- // read-outs on the left, by their label
- const DATA={
-  HDG:['Heading','Direction the bow points to, from true north.'],
-  'CRS ORD':['Ordered course','Course the helmsman holds. Manual: you steer with the rudder.',()=>({hint:'Set it under Course in the bar below'})],
-  SPD:['Speed through the water','What the ship makes against the water around her.'],
-  GROUND:['Speed and track over the ground','Includes wind, current and drift, so it can differ from heading and speed.'],
-  'SPD LIM':['Highest speed in this sea','High waves slow the ship. The limit follows the sea state.',()=>({info:sea()})],
-  ENGINE:['Engine order','Step of the engine telegraph and the speed it stands for.'],
-  SHAFTS:['Propeller shafts','Turns per minute, and the pitch of the propeller blades.'],
-  RUDDER:['Rudder','Angle now, and the ordered angle. P is port, S is starboard.'],
-  KEEL:['Water under the keel','Depth below the lowest point of the ship. From a coarse depth map, not for real navigation.'],
-  POS:['Position','Latitude and longitude of the ship.'],
-  WIND:['True wind','Direction the wind comes from, and its speed.',()=>({info:[['Mean wind',E.wind.mean.toFixed(0)+' kts'],['Set by',E.windAuto?'the conditions':'hand']]})],
-  SEA:['Sea state','State from 0 to 9, height of the larger waves and where they come from.',()=>({info:sea()})],
-  WX:['Weather','Conditions now and the share of the sky under cloud, in eighths.',()=>({info:air()})]};
- const row=(id,D)=>[D&&{id,get:()=>({title:D[0],text:D[1],...(D[2]?D[2]():{})})}][0];
- // the read-out is written anew ten times a second, so the line is found by its height and not by its element
- const dataRow=(e,x,y)=>{let b=null;for(const q of e.querySelectorAll('b')){if(q.getBoundingClientRect().top>y)break;b=q}const n=b&&row('data '+b.textContent,DATA[b.textContent]);return n&&{...n,row:b.getBoundingClientRect()}};
  const ORDER={'Back Full':'Both propellers full astern.','All Stop':'No thrust. The ship loses way by herself.','Ahead 1/3':'Slow ahead, for close waters.','Ahead 2/3':'Moderate speed ahead.','Ahead Standard':'Usual speed at sea.','Ahead Full':'High speed ahead.','Ahead Flank':'All the speed the ship has.'};
  const engine=e=>{const i=[...e.parentNode.children].indexOf(e),q=orders[i];return{id:'order '+i,get:()=>({title:q[0],text:ORDER[q[0]],info:[['Ordered speed',q[1]+' kts'],['Speed now',kn(o.speed())],q[1]>o.limit()+.5&&['Limit in this sea',o.limit().toFixed(0)+' kts',1]],hint:e.classList.contains('on')?'This order is given':'Click to order'})}};
  const rudder=e=>{const k=e.dataset.k,T={a:['Rudder to port','A','Turns the ship to the left. One click orders 5 degrees.','Hold to keep turning the rudder'],x:['Rudder midships','X','Puts the rudder straight.','Click to order'],d:['Rudder to starboard','D','Turns the ship to the right. One click orders 5 degrees.','Hold to keep turning the rudder']}[k];return{id:'rudder '+k,get:()=>({title:T[0],key:T[1],text:T[2],hint:T[3],info:NAV.cmd!==null&&[['Ordered course','given up by this']]||[]})}};
@@ -33,9 +15,8 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen
  const picture=(e,x,y)=>{if(NAV.open)return{id:'small picture',side:'left',get:()=>({title:'The sea',key:'Tab',text:'Tab shows it in the large picture again.',hint:'Drag to turn the camera'})};const k=compass.el.getBoundingClientRect();return x>k.left&&x<k.right&&y>k.top&&y<k.bottom?null:({id:'picture',at:'mouse',delay:850,stay:7000,get:()=>{const r=e.getBoundingClientRect(),q=seen((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);return q&&q.kind==='land'?land(q.key,q):null}})};
  const none=e=>e.getAttribute('aria-disabled')==='true';
  return[
-  // Alcon's wish (2026-12-28): the clock says only what a click does; compass, time compression and chart have no box
+  // Alcon's wish (2026-12-28): the clock says only what a click does; compass, time compression, chart and the read-outs at the top left have no box
   ['#clock',()=>({beside:$('pace'),get:()=>({title:UI.zulu?'Click for local time':'Click for Zulu time'})})],
-  ['#data',dataRow],
   ['#tele button',engine],['[data-k]',rudder],
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
   ['#fc [data-go=ship]',still('To the ship','Moves the free camera beside your ship.')],['#fc [data-go=sa]',still('To San Andrés','Moves the free camera to the island. The ship stays where she is.')],['#fc [data-go=pr]',still('To Providencia','Moves the free camera to the island. The ship stays where she is.')],

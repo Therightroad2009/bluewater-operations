@@ -1,0 +1,23 @@
+# Water on the sides, anchor pockets, guns, waterline (0.19.0, 2026-12-28)
+
+All of this is only seen. Ship movement, sea, hull forces and helmsman are number for number the same as in 0.18.0 (`node tests/run.js physics`).
+
+## Water running down the hull (game/ship/hullfilm.js, shown by shipmat.js)
+- Before, seven fixed openings each had a fixed set of streaks below them, 2.8 m apart, which looked like evenly spaced lines.
+- Now a small calculation on the graphics card covers both sides, 1024 x 192 cells of 11 x 13 cm. Each cell knows how much water runs there, how damp the paint is and how much of the water is white.
+- It is fed by the sea standing against that place, splashes of the bow (`WETSHIP.hits`), the mooring openings, the anchor pockets and rain.
+- Thick water runs faster than a thin film, and some lanes are faster than others, so a sheet breaks up into tongues and threads that differ after every wave. It leaves damp paint, which dries in soft patches.
+- Farther than 900 m it is not worked out. EST: speeds, thinning and drying are chosen by eye.
+
+## Anchor pockets (game/ship/anchors.js)
+- The mouth in the model: centre 44.14 m forward of midships, 3.47 to 4.71 m above the design waterline, leaning aft at the bottom.
+- A wave that reaches it throws water out again (harder when hull and sea close faster), fills it, and then pours out over the lower lip in one to three seconds. Foam and wetness inside follow the same values.
+- In a sea that does not reach 3.5 m at the bow the pocket stays dry. EST: amounts, speeds and times.
+
+## Guns
+The pools that lie on flat decks were also drawn on the slanting faces of the gun housings; their sharp edges looked like camouflage paint. Slanting and upright faces now carry a thin film with threads that run down, and dry evenly.
+
+## Waterline
+Measured mean sea level at the hull against the design waterline, in nine combinations (sea 0 at 0, 14 and 27 kn; sea 2 at 14; sea 4 at 0 and 27; sea 5 at 20 from the side; sea 6 at 14 from ahead and from astern):
+0.00 to 0.07 m. So the ship floats where she should. The black boot topping reached 0.55 m above that line and was therefore in sight 67 to 100 % of the time. Its upper edge is now 0.10 m above it (`WL_` in shipmat.js).
+In sea state 4 to 6 the plating below is still bared in wave troughs and when the bow lifts, 18 to 32 % of the time half a metre deep; that is real movement of the ship. EST: the height of the paint edge on the real ship is not known.

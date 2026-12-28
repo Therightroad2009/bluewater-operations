@@ -10,9 +10,9 @@ window.HINTS=function(texts){const box=document.createElement('div');box.classNa
  // beside its panel and never on it, so no control is covered; on the chart and in the picture of the sea beside the mouse
  const place=()=>{const W=innerWidth,H=innerHeight,w=box.offsetWidth,h=box.offsetHeight,M=8,fit=(v,s,S)=>Math.max(M,Math.min(S-s-M,v));let x,y,up=false;
   if(now.at==='mouse'){x=mx+22;y=my+20;if(x+w>W-M)x=mx-w-14;if(y+h>H-M){y=my-h-12;up=true}}
-  else{const e=now.el.getBoundingClientRect(),p=(now.beside||now.el.closest('.box,#map')||now.el).getBoundingClientRect(),row=now.row||e;
+  else{const e=now.el.getBoundingClientRect(),p=(now.beside||now.el.closest('.box,#map')||now.el).getBoundingClientRect();
    if(p.width>W*.55||p.top>H*.6||p.width>p.height*6){x=e.left+e.width/2-w/2;up=p.top>H/2;y=up?p.top-h-M:p.bottom+M}
-   else{x=p.right+M;if(x+w>W-M||now.side==='left')x=p.left-w-M;y=row.top+row.height/2-18;if(x<M){x=e.left;y=p.bottom+M;if(y+h>H-M)y=p.top-h-M}}}
+   else{x=p.right+M;if(x+w>W-M||now.side==='left')x=p.left-w-M;y=e.top+e.height/2-18;if(x<M){x=e.left;y=p.bottom+M;if(y+h>H-M)y=p.top-h-M}}}
   box.classList.toggle('up',up);box.style.transform=`translate(${Math.round(fit(x,w,W))}px,${Math.round(fit(y,h,H))}px)`};
  const show=()=>{if(!now||!fill())return;place();shown=true;box.classList.add('on');clearTimeout(end);if(now.stay)end=setTimeout(stop,now.stay);clearInterval(live);live=setInterval(()=>{if(now.el&&!now.el.isConnected)return hide();const w=box.offsetWidth,h=box.offsetHeight;if(fill()&&(w!==box.offsetWidth||h!==box.offsetHeight))place()},250)};
  const hide=()=>{clearTimeout(wait);clearTimeout(end);clearInterval(live);if(shown){left=performance.now();box.classList.remove('on')}shown=false;now=null};
