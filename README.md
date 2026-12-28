@@ -4,7 +4,7 @@ Browser naval simulator around San Andres and Providencia, with the PES frigate.
 
 ## Folders
 
-- `game/`: everything the player receives. Open `game/index.html` in a browser to play. It needs internet at the moment, because three.js r149 is loaded from the web.
+- `game/`: everything the player receives. Open `game/index.html` in a browser to play. It works without internet: three.js r149 is in the folder (`three.min.js`, unchanged from the npm package, sha256 8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271).
 - `tests/original-scripts/`: the developer test scripts, as they were used so far. They contain paths of the old test machine and will become one test set in stage 3.
 - `docs/`: baseline checksums, benchmark results and notes.
 
