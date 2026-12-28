@@ -38,6 +38,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
   float gr(vec2 u,float n,float k){vec2 p=u*n,i=floor(p),f=p-i;float m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=i+g;float a=h1(c,n),b=h1(c+17.3,n),r=h1(c+41.7,n);if(r>k)continue;vec2 d=g+vec2(a,b)*.8+.1-f;m=max(m,(1.-smoothstep(.0,.55,length(d)))*(.45+.55*r/k));}return m;}`;
  const slope=(k)=>`void main(){float e=1./1024.;float a=hgt(q),x=hgt(q+vec2(e,0.)),y=hgt(q+vec2(0.,e));vec2 g=clamp(vec2(a-x,a-y)*${k},-1.,1.);gl_FragColor=vec4(g*.5+.5,rgh(q,a),tnt(q,a));}`;
  const paint=target(1024,true,8),grit=target(1024,true,8);
+ const tile=(fs,k)=>{const t=target(1024,true,16);pass(t,{},noise+fs+slope(k.toFixed(3)));return t.texture}; // one more repeating surface, for the inside of the bridge
  // sprayed and rolled paint: soft ripple of 3 to 6 mm, long roller laps, a few dust nibs, hairline marks that only change the shine
  pass(paint,{},noise+`float hgt(vec2 u){return vn(u,150.)*.5+vn(u,290.)*.28+vn(u,22.)*1.1+gr(u,60.,.05)*.9;}
   float rgh(vec2 u,float a){float s=smoothstep(.8,.96,an(u,vec2(5.,480.)))*.22+smoothstep(.86,.98,an(u.yx,vec2(7.,430.)))*.16;return clamp(.32+vn(u,9.)*.2+vn(u,37.)*.14+vn(u,310.)*.12+s,0.,1.);}
@@ -50,9 +51,10 @@ window.SHIPMAT=function(o){const{R,U}=o;
 
  // ---- surface map: four grey pictures joined on the graphics card ----
  const bin=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));let mapped=false;
- const load=async()=>{const u={};for(const k of'rgba'){const bm=await createImageBitmap(new Blob([bin(SHIPMAP[k])],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
-   const t=new THREE.Texture(bm);t.format=THREE.RedFormat;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.flipY=false;t.unpackAlignment=1;t.needsUpdate=true;u[k]={value:t}}
-  const m=target(4096,false,4);pass(m,u,'varying vec2 q;uniform sampler2D r,g,b,a;void main(){gl_FragColor=vec4(texture2D(r,q).r,texture2D(g,q).r,texture2D(b,q).r,texture2D(a,q).r);}');for(const k in u){u[k].value.dispose();u[k].value.image.close&&u[k].value.image.close()}S.s_map.value=m.texture;for(const k of'rgba')delete SHIPMAP[k];mapped=true};
+ // up to four grey pictures (webp) become the channels of one texture
+ const join=async(L,n,an)=>{const u={};for(let i=0;i<4;i++){const bm=await createImageBitmap(new Blob([bin(L[i]||L[0])],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(bm);t.format=THREE.RedFormat;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.flipY=false;t.unpackAlignment=1;t.needsUpdate=true;u['rgba'[i]]={value:t}}
+  const m=target(n,false,an);pass(m,u,'varying vec2 q;uniform sampler2D r,g,b,a;void main(){gl_FragColor=vec4(texture2D(r,q).r,texture2D(g,q).r,texture2D(b,q).r,texture2D(a,q).r);}');for(const k in u){u[k].value.dispose();u[k].value.image.close&&u[k].value.image.close()}return m.texture};
+ const load=async()=>{S.s_map.value=await join([...'rgba'].map(k=>SHIPMAP[k]),4096,4);for(const k of'rgba')delete SHIPMAP[k];mapped=true};
  const loaded=load().catch(e=>console.error('Ship surface map failed',e));
 
  // ---- water on the bridge windows. q: place on the pane in metres from its middle, id: number of the pane (panes.js) ----
@@ -87,7 +89,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
   'ssm_launchers|weapon_grey':[.5,0,.93],'ssm_launchers|metal_dark':[.55,.1,1.1],'boat_davits|weapon_grey':[.45,0,.95],'rhibs|weapon_grey':[.36,0,.95],'rhibs|panel_grey':[.3,0,.9],'pole_mast|weapon_grey':[.45,0,.92],'liferafts|radome_white':[.32,0,.97],'searchlights|weapon_grey':[.36,0,.95],'hangar_door|panel_grey':[.42,0,.97],
   'panels|steel':[.5,0,1.12],'doors|steel':[.48,.1,1.1],'vents|steel':[.5,0,1.1],'side_doors|steel':[.5,0,1.1],'conduits|steel':[.5,.1,1.1],'gun_76mm|steel':[.5,.1,1.15],'coamings|steel':[.5,0,1.1],
   'rhibs|rubber_black':[.62,0,1.25],'windows|rubber_black':[.6,0,1],'railings|panel_grey':[.42,.1,1],'flight_deck_nets|panel_grey':[.45,.2,.9],'flight_deck_nets|steel':[.5,.6,.8],'lashing_points|steel':[.55,.6,.7]};
- const BASE={hull_grey:[.47,0],panel_grey:[.44,0],weapon_grey:[.42,0],hull_black:[.55,0],deck_grey:[.86,0],louvre_dark:[.62,.2],metal_dark:[.5,.15],glass_dark:[.05,0],radome_white:[.34,0],marking:[.72,0],rubber_black:[.8,0],bronze:[.4,.86],steel:[.4,.82],window:[.04,0],interior:[.6,0]};
+ const BASE={hull_grey:[.47,0],panel_grey:[.44,0],weapon_grey:[.42,0],hull_black:[.55,0],deck_grey:[.86,0],louvre_dark:[.62,.2],metal_dark:[.5,.15],glass_dark:[.05,0],radome_white:[.34,0],marking:[.72,0],rubber_black:[.8,0],bronze:[.4,.86],steel:[.4,.82],window:[.04,0]};
  // the model's greys are a little too white in full sun for naval paint
  const TONE={hull_grey:.87,panel_grey:.95,weapon_grey:.84,radome_white:.95};
  const ROPE=/^(bollards|ground_tackle|fairlead_slots|anchors)$/,mats={};
@@ -121,9 +123,9 @@ window.SHIPMAT=function(o){const{R,U}=o;
   vec2 seam(float x,float per,float w){float d=(fract(x/per-.5)-.5)*per,f=fwidth(x)+1e-5,c=clamp(1.-(abs(d)-w)/f,0.,1.)*min(1.,2.*w/f);return vec2(-d/w*exp(-d*d/(w*w)*1.6)*min(1.,w/f),c);}
   float lineN(vec2 p){return texture2D(ntex,p).r;}
 `;
- const make=(n,Kd)=>{const lid=n=='weapon_grey'||n=='panel_grey',hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',inside=n=='interior',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
+ const make=(n,Kd)=>{const lid=n=='weapon_grey'||n=='panel_grey',hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...Kd),roughness:1,metalness:1,side:THREE.FrontSide});if(pane)Object.assign(m,{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});if(decal){m.transparent=true;m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}
-  const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,inside,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
+  const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
   // centroid: a triangle smaller than a pixel is often touched beside the pixel's middle; without it the values run far past those of its corners and the pixel flashes white
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,S,pane?PANES.uniforms:{});
    s.vertexShader=(pane?'attribute vec3 pn;centroid varying vec3 vPn;\n':'')+'attribute float thin;uniform float s_px;attribute vec2 det;attribute vec4 pk,vb;centroid varying vec4 vVb;centroid varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <normal_pars_vertex>','centroid varying vec3 vNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n/* rails and wires thinner than about a third of a pixel break into dots: they are drawn that wide, never more than ten times their size */if(thin>.5){float r_=thin*.0005;transformed+=normalize(normal)*clamp(.19*s_px*distance((modelMatrix*vec4(position,1.)).xyz,w_cam)-r_,0.,r_*9.);}\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;'+(pane?'vPn=pn;':'')+'vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
@@ -180,12 +182,6 @@ ${n=='weapon_grey'||n=='panel_grey'?`    // hands and ropes: polished edges on m
     c=mix(cn,c*(1.+(P.a-.5)*.06+(P2.a-.5)*.08)*1.02,bare);rough=mix(rough+(G.b-.5)*.2-feet*.07,.68+(P.b-.5)*.2,bare);
     vec2 w1=seam(d.y+.6,2.4,.016),w2=seam(d.x+1.1+floor((d.y+.6)/2.4)*2.7,7.2,.016);slopeN.xy+=vec2(w2.x,w1.x)*.25;c*=1.-close*vec3(.2,.2,.21);
 `:mark?`    vec4 G=texture2D(s_grit,d*1.6);slopeN.xy+=(G.rg*2.-1.)*.4;float worn=smoothstep(.56,.8,lineN(d*.11+.2)*.55+P2.a*.45);c*=.82+.2*G.a+(P2.a-.5)*.1;c=mix(c,vec3(.45,.46,.46),worn*.28*smoothstep(.2,.75,1.-G.a+.2));
-`:inside?`    // the wheelhouse: one material, colours by number (tools/ship-model/bridge.js)
-    {int t_=int(vPk.w*255.+.5);vec3 k_=t_==1?vec3(.13,.145,.16):t_==2?vec3(.62,.64,.63):t_==3?vec3(.72,.73,.72):t_==4?vec3(.30,.325,.345):t_==5?vec3(.20,.215,.23):t_==6?vec3(.10,.105,.11):t_==7?vec3(.045,.05,.06):t_==8?vec3(.52,.53,.54):t_==9?vec3(.42,.03,.025):t_==10?vec3(.025):t_==11?vec3(.012,.03,.045):t_==12?vec3(.012,.035,.02):t_==13?vec3(.03,.032,.036):t_==14?vec3(.55):t_==15?vec3(.78):t_==17?vec3(.085,.092,.10):t_==18?vec3(.60,.62,.62):t_==19?vec3(.10,.004,.004):t_==20?vec3(.01,.02,.10):t_==21?vec3(.80,.82,.82):vec3(.30,.19,.10);
-     c=k_*(1.+(P2.a-.5)*.10+(P.a-.5)*.05);rough=t_==3?.22:t_==17?.42:t_==20||t_==21?.25:t_==1?.7:t_==7?.62:t_==8?.35:t_>10&&t_<14?.12:.5;met=t_==8?.7:0.;slopeN.xy*=.3;c*=1.-.35*close;
-     // screens: a chart or radar picture that glows faintly, as they are set on a bridge
-     if(t_>10&&t_<14){vec2 g=abs(fract(d*vec2(9.,9.))-.5);float l_=smoothstep(.47,.5,max(g.x,g.y));inGlow=(t_==11?vec3(.03,.10,.15):t_==12?vec3(.02,.11,.05):vec3(.09,.10,.11))*(.35+.9*texture2D(ntex,d*.7).r+.5*l_);}
-     if(t_==19)inGlow=vec3(.85,.05,.03);else if(t_==20)inGlow=vec3(.02,.05,.42);else if(t_==21)inGlow=vec3(.17,.18,.18);}
 `:pane?`    // window glass, tinted, two smooth faces (n = 1.52). The water on it follows panes.js: cover, running drops, sheets of water, fog inside, and what the wiper has just cleared
     detK=vPn.xy;slopeN=vec3((P2.rg*2.-1.)*.0015,1.);rough=.03;c=vec3(.75);if(!sunk)paneWet_(vPn.xy,int(mod(vPn.z+.5,32.)),P2.a);rough=mix(.03,.14,paneD*.3);
 `:glass?`    // window: dark interior behind tinted glass, rubber seal around it
@@ -212,7 +208,7 @@ ${hull||black||decal?`    // JUST OUT OF THE WATER: wet up to where the sea has 
        float tb=s_dt*2.6,fall=max(5.4-hp.y,0.),dx=max(abs(hp.x-sc_.x+bend*.35*min(fall,1.))-sc_.y*.42,0.),w_=(.1+.13*fall)*(.7+.6*wh_(vec2(float(id),2.))),s1=exp(-dx*dx/(w_*w_)),r_=wn_(vec2(hp.x*3.2+float(id)*9.,(hp.y+tb)*.5))*.6+wn_(vec2(hp.x*9.,(hp.y+tb)*1.3))*.4;
        float d_=s1*smoothstep(.62-.5*Dx,.9-.45*Dx,r_*.6+.4*s1);wFoam=max(wFoam,d_*(.4+.45*Dx)*smoothstep(0.,.25,Dx)*.75);wetl=max(wetl,smoothstep(0.,.2,Dx)*smoothstep(.04,.5,s1+.2*Dx)*smoothstep(5.6,5.1,hp.y));}}
     }
-`:''}${inside||pane?'':`    // WET SURFACES. Dampness darkens and closes the coat; water that still stands or runs lies on it as a thin, uneven film: pools on decks, threads on upright plating
+`:''}${pane?'':`    // WET SURFACES. Dampness darkens and closes the coat; water that still stands or runs lies on it as a thin, uneven film: pools on decks, threads on upright plating
     float Wd=sunk?0.:1.,Wf=0.;if(!sunk){vec2 wd=wetAt(hp,normalize(hn),ao);float up_=smoothstep(.45,.8,hn.y),fw_=length(fwidth(hp));Wd=wd.y;
      if(Wd>.004){float hx=abs(hn.z)>abs(hn.x)?hp.x:hp.z,t1=lineN(vec2(hx*1.1,hp.y*.05+ut*.012)),t2=lineN(vec2(hx*3.7+.3,hp.y*.11+ut*.03)),ru_=t1*.62+t2*.42+(P2.a-.5)*.12,po_=lineN(d*.09+.7)*.55+P2.a*.35+(1.-ao)*.25;
       Wf=mix(smoothstep(.98-.78*wd.x,1.2-.78*wd.x,ru_),smoothstep(.74-.66*wd.x,.92-.60*wd.x,po_),up_)*step(.004,wd.x);
@@ -230,7 +226,7 @@ ${deck||mark?`    c*=1.-(sunk?.3:.34*Wd+.10*Wf);rough=mix(rough,min(rough,.42),W
 `:`    c*=1.-(sunk?.15:.10*Wd+.05*Wf);rough=mix(rough,min(rough,.26),Wd*.75);rough=mix(rough,.08,Wf*.8);slopeN.xy*=1.-.45*Wf;
 `}`}
 ${hull||black||decal?`    c*=1.-.2*wetl*(sunk?0.:1.);if(!sunk)rough=mix(rough,.1,wetl*.55);c=mix(c,vec3(.86,.9,.91),wFoam*.94);rough=mix(rough,.55,wFoam);
-`:!glass&&!pane&&!inside?`    // water on the foredeck, from the depth and flow calculated in deckwater.js. The map cells are half a metre; torn edges and ripples are added here
+`:!glass&&!pane?`    // water on the foredeck, from the depth and flow calculated in deckwater.js. The map cells are half a metre; torn edges and ripples are added here
     if(hp.x>16.&&hp.x<54.&&hp.y>4.6&&hp.y<11.&&abs(hp.z)<7.&&!sunk){vec2 g_=vec2(clamp((hp.x-16.)/38.,.0066,.9934),clamp((hp.z+7.)/14.,.018,.982)*.5);vec4 D=textureLod(s_dk,g_,0.),E_=textureLod(s_dk,g_+vec2(0.,.5),0.);
      if(E_.x>.004||D.x>.0002){float up_=smoothstep(.45,.8,abs(hn.y)),
        // walls are wet only as high as the water at their foot, and a little higher where it has just struck
@@ -282,9 +278,7 @@ ${glass||pane?'':`     // The low Sun mirrored at a flat angle in a whole painte
      // light from the part of the sky the surface faces, held back in corners
      vec3 sk=textureLod(s_env,nw,5.).rgb;float dn=dot(sk,vec3(.33))/max(vAv,.02);
      reflectedLight.indirectDiffuse*=mix(1.,clamp(dn,.55,1.5),.4)*mix(vec3(ao),vec3(1.),.12*(1.-ao)+.1*diffuseColor.rgb);reflectedLight.directDiffuse*=1.-.35*close;reflectedLight.directSpecular*=1.-.6*close;
-${inside?`     // daylight that comes in through the windows and is passed on by walls and ceiling, calculated with the shape (bake.cpp). The point value is the square root of the light, and it is lifted: the eye adapts to a room, one picture for outside and inside can not
-     {float L_=vVb.x;vec3 o_=(textureLod(s_env,vec3(nw.x+.02,.2,nw.z),5.5).rgb+textureLod(s_env,vec3(1.,.25,.6),5.5).rgb+textureLod(s_env,vec3(-1.,.25,-.6),5.5).rgb)/3.;o_=mix(o_,vec3(dot(o_,vec3(.3,.5,.2))),.5);reflectedLight.indirectDiffuse=diffuseColor.rgb*o_*(L_*4.4+.11);reflectedLight.indirectSpecular*=min(L_*3.,1.);}
-`:''}     if(sunk){ // Light scattered by the water, from all sides: strong from above, weak from below, so the plating darkens towards the keel and its shape shows.
+     if(sunk){ // Light scattered by the water, from all sides: strong from above, weak from below, so the plating darkens towards the keel and its shape shows.
       // Under the flat of the bottom the ship itself shades the water. The waves overhead make the light from the bright surface flicker over the plating, also on the side away from the Sun.
       float un_=clamp(-nw.y,0.,1.),bl_=1.12-.6*smoothstep(.2,4.5,zz)*(1.-.55*un_)-.62*un_*smoothstep(.35,.95,un_);
       vec3 am_=w_amb(nw,zz)*bl_;{vec3 ng_=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix);am_*=1.+clamp(dot(nw-ng_,normalize(w_dir+vec3(0.,.7,0.)))*3.4,-.55,.75);} /* seams, welds and grain show in the scattered light too */am_+=(vec3(.20,.36,.38)*w_p.w+w_sun*.55)*(ck_-1.)*1.7*w_p.z*(1.-un_)*exp(-w_kd*zz);
@@ -293,7 +287,6 @@ ${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(u
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vec3(.05,.12,.14)*uday*.7+s_keyc*vec3(.5,.66,.66)*smoothstep(.3,.75,ca)*.09*(1.-s_g)*max(s_key.y,0.))*lo;}
 `:''}    }`);
    if(glass)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;float glassK;');
-   if(inside)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN,inGlow=vec3(0.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=inGlow;');
    // glass lets the room behind it through: only what it mirrors and what stands on it is added. Haze must count by the same share
    if(pane)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;'+PANEWATER).replace('#include <output_fragment>',`float fr_=.04+.96*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),5.);fr_=min(1.,fr_*(paneIn>.5?.25:1.8));
     float tint_=.52,al_=clamp(fr_+(1.-fr_)*tint_,0.,1.);vec3 on_=reflectedLight.directSpecular+reflectedLight.indirectSpecular+vec3(.004,.010,.012)*uday*(1.-fr_); // the tint: 52 % of the light stays in the glass, a trace of blue-green
@@ -311,4 +304,4 @@ ${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(u
  const part=(name,mt)=>{const q=PART[name+'|'+mt]||[...(BASE[mt]||[.6,0]),1];return[q[0]*255,q[1]*255,Math.min(255,q[2]*127.5),ROPE.test(name)?255:0]};
  // sea level and slope beside the ship, from the drawn waves
  const level=(height,x,z,fx,fz)=>{const a=height(x+fx*38,z+fz*38),b=height(x-fx*38,z-fz*38),c=height(x,z),l=height(x+fz*9,z-fx*9),r=height(x-fz*9,z+fx*9),f=(a-b)/76,s=(r-l)/18;S.s_wl.value.set((a+b+c)/3,fx*f-fz*s,fz*f+fx*s);S.s_wp.value.set(x,z)};
- return{level,mats,part,mark,make,loaded,env:t=>S.s_env.value=t,get ready(){return mapped}}};
+ return{level,mats,part,mark,make,loaded,tile,join,environment:S.s_env,env:t=>S.s_env.value=t,get ready(){return mapped}}};

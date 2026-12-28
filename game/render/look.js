@@ -76,6 +76,10 @@ vec3 soften(vec2 u,vec2 lim,vec3 c){vec2 a=vec2(tx.x,0.),b=vec2(0.,tx.y),uw=min(
  float t=clamp(abs(dot(l,vec4(.25))-m)/q,0.,1.);t=smoothstep(0.,1.,t);t*=t*.62;
  bool h=abs(l.z+l.w-2.*m)>abs(l.x+l.y-2.*m);vec3 o=h?(abs(l.z-m)>abs(l.w-m)?N:S):(abs(l.x-m)>abs(l.y-m)?W:E);
  vec3 r=mix(c,o,t);r=mix(r,(W+E+N+S+c)*.2,.22*smoothstep(.1,.4,q));return bad(r)>.5?c:r;}
+// MOTION BLUR of a turning head (ui/walkcam.js): mbw is the turn during the time the eye needs, in camera axes, mbt the half size of the view. Longer in the picture where the turn moves it more
+uniform vec3 mbw;uniform vec2 mbt;
+vec3 streak(vec2 u,vec2 lim,vec3 c){vec3 r=vec3((v*2.-1.)*mbt,-1.),q=r+cross(mbw,r);vec2 d=(q.xy/-q.z-r.xy)/mbt*.5;float l=length(d*vec2(1.,css.y/css.x));if(l<.0007)return c;d*=min(1.,.045/l)*uvs;
+ float j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));vec3 s=vec3(0.);float w=0.;for(int i=0;i<10;i++){vec3 g=textureLod(map,clamp(u+d*((float(i)+j)/10.-.5),tx*.5,lim),0.).rgb;if(bad(g)<.5){g=min(g,vec3(20.));s+=g;w+=1.;}}return w>0.?s/w:c;}
 void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
  // the waterline on the glass: a thin film of water climbs it and bends the picture
  vec2 wn=vec2(0.,-1.),pH=v*css/css.y;float bz=0.;
@@ -98,12 +102,13 @@ void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
    q-=c_+.5+(h_-.5)*.44;g_=q/r_;float d_=dot(g_,g_);if(fract(h_.x*7.3+h_.y*3.1)<min(1.,crs.x*1.6)*(i==0?.12:.18)*smoothstep(1.5,.7,crs.y*max(crs.z,.63))&&d_<1.){u-=g_*d_*.05*vec2(css.y/css.x,1.);bz=max(bz,.35+.65*d_*d_)*1.;bz*=g_.y>.25&&g_.x<.2&&d_<.62&&d_>.2?-1.:1.;}}}}
  if(shim>.01){float m=max(band(bA,bR.xy),band(bB,bR.zw))*shim;if(m>.003){vec2 q=v*vec2(css.x/css.y,1.);u+=(textureLod(ntex,q*.55+vec2(time*.05,-time*.21),2.).ba+textureLod(ntex,q*1.3-vec2(time*.17,time*.09),1.).ba-1.)*m*.02;}}u=(1.-abs(1.-abs(u)))*uvs;vec3 src=texture2D(map,clamp(u,tx*.5,lim)).rgb;
  if(crb.y>.004){vec3 s_=min(src,vec3(2.));float a_=6.2832*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5);for(int i=0;i<14;i++){float g_=float(i)*2.39996+a_*.15;s_+=min(textureLod(map,clamp(u+sqrt((float(i)+.5)/14.)*crb.y*.0065*vec2(cos(g_)*css.y/css.x,sin(g_))*uvs,tx*.5,lim),0.).rgb,vec3(2.));}src=mix(src,s_/15.,min(1.,crb.y*8.));} // the eye out of focus for a moment while the water runs off (under.js, CB)
+ bool turn_=mbt.x>0.;if(turn_)src=streak(u,lim,src);
  if(bad(src)>.5)src=textureLod(small,u/uvs,0.).rgb; // a broken pixel takes the colour of its surroundings
 
  if(sharp>0.&&crb.y<=.004){vec3 a=texture2D(map,min(u+vec2(tx.x,0.),lim)).rgb,b=texture2D(map,max(u-vec2(tx.x,0.),tx*.5)).rgb,e=texture2D(map,min(u+vec2(0.,tx.y),lim)).rgb,f=texture2D(map,max(u-vec2(0.,tx.y),tx*.5)).rgb;
   vec3 lo=min(src,min(min(a,b),min(e,f))),hi=max(src,max(max(a,b),max(e,f)));src=clamp(src+(src*4.-a-b-e-f)*sharp,lo,hi);}
 
- if(volk.x<.5&&shz.y>0.&&all(greaterThan(v,shr.xy))&&all(lessThan(v,shr.zw)))src=soften(min(u,lim),lim,src);
+ if(!turn_&&volk.x<.5&&shz.y>0.&&all(greaterThan(v,shr.xy))&&all(lessThan(v,shr.zw)))src=soften(min(u,lim),lim,src);
  vec3 sg_=sunsea(min(u,lim),u/uvs);if(volk.x>.5)src+=sg_;
  if(volk.x>.5){vec4 q=volume(min(u,lim));if(volk.w>.5)q=mix(vec4(0.,0.,0.,1.),q,smoothstep(-1.,1.,wt));src=max(src*q.a+q.rgb,0.);}
 
@@ -129,7 +134,7 @@ if(typeof module!=='undefined'){module.exports={FRAG};return}
 // The look is always on. 1 was the old default; the slider went to 1.4. A little below 1 keeps room before colours clip.
 const STRENGTH=.92;
 root.LOOK=function(R,U){const size=new THREE.Vector2();
- const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},crs:{value:new THREE.Vector4()},crb:{value:new THREE.Vector3()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0}};
+ const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},crs:{value:new THREE.Vector4()},crb:{value:new THREE.Vector3()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0},mbw:{value:new THREE.Vector3()},mbt:{value:new THREE.Vector2()}};
  // one smoothed buffer only: the canvas itself no longer smooths edges a second time
  let buf=null,smp=0;const make=n=>{buf&&buf.dispose();smp=n;
   // Depth only, 24 bit, WITHOUT stencil. On Windows the browser joins a smoothed picture that has a stencil part through the processor: 8 ms a picture on an RX 6600.
@@ -159,6 +164,8 @@ root.LOOK=function(R,U){const size=new THREE.Vector2();
   u.bloom.value=lo.texture;u.small.value=dn[0].texture;u.btx.value.set(1/lo.width,1/lo.height);u.glow.value=.55+.35*mist};
  const lens=LENS({R,uniforms:{amt:u.amt,day:u.day,dusk:u.dusk,storm:u.storm},finish:'uniform float amt,day,dusk,storm;\n'+FINISH});
  const gt=new THREE.Vector3(),L={lens,glint,scale:1,w:2,h:2,shimmer(a){u.shim.value=a},band(k,b,r0,r1){const R4=u.bR.value;if(!b)r0=r1=0;else u[k?'bB':'bA'].value.set(...b);if(k){R4.z=r0;R4.w=r1}else{R4.x=r0;R4.y=r1}},samples(n){if(n!==smp)make(n)},
+  // turn of the head during the blur time (x, y, z about the axes of the camera), or null
+  blur(w,c){if(!w){u.mbt.value.set(0,0);return}u.mbw.value.set(w.x,w.y,w.z);const p=c.projectionMatrix.elements;u.mbt.value.set(1/p[0],1/p[5])},
   // size of the picture this frame; the buffer keeps its full size, so a change costs nothing
   size(){R.getDrawingBufferSize(size);if(buf.width!==size.x||buf.height!==size.y)buf.setSize(size.x,size.y);L.w=Math.max(2,Math.round(size.x*L.scale));L.h=Math.max(2,Math.round(size.y*L.scale));
    buf.viewport.set(0,0,L.w,L.h);buf.scissor.set(0,0,L.w,L.h);buf.scissorTest=true;u.uvs.value.set(L.w/size.x,L.h/size.y);u.tx.value.set(1/size.x,1/size.y);dn.forEach((t,i)=>{const d=4<<i,a=Math.max(2,Math.ceil(L.w/d)),b=Math.max(2,Math.ceil(L.h/d));if(t.width!==a||t.height!==b){t.setSize(a,b);up[i]&&up[i].setSize(a,b)}});u.sharp.value=L.scale<.97?.16:0;R.getSize(u.css.value)},

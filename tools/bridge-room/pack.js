@@ -1,0 +1,13 @@
+// Writes content/vessels/pes/bridge.js: node pack.js workdir out.js
+// Groups: 'room' (coarse parts, place in the light map), 'small' (light at the points), then one for every moving part, around its own axis.
+'use strict';
+const fs=require('fs'),zlib=require('zlib'),[,,dir,out]=process.argv,rd=(f,T)=>{const b=fs.readFileSync(dir+'/'+f);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))},M=JSON.parse(fs.readFileSync(dir+'/meta.json'));
+const P=rd('P2.bin',Float32Array),N=rd('N2.bin',Float32Array),D=rd('D2.bin',Float32Array),UV=rd('uv2.bin',Float32Array),C=rd('C2.bin',Int32Array),I=rd('I2.bin',Int32Array),kind=rd('kind.bin',Int32Array),group=rd('group.bin',Int32Array),lit=rd('points.raw',Uint8Array),nt=M.own[0];
+const zz=(L,v)=>{v=v<0?-2*v-1:2*v;while(v>127){L.push(v&127|128);v=Math.floor(v/128)}L.push(v)},oct=(x,y,z)=>{const s=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;let u=x/s,v=y/s;if(z<0){const a=(1-Math.abs(v))*(u<0?-1:1),b=(1-Math.abs(u))*(v<0?-1:1);u=a;v=b}return[Math.round(u*2047),Math.round(v*2047)]};
+const L={p:[],n:[],d:[],u:[],l:[],c:[],i:[]},groups=[],W=[{name:'room',is:t=>kind[t]==0},{name:'small',is:t=>kind[t]==1},...M.nodes.map(n=>{const g=M.names.indexOf('node:'+n.id);return{name:n.id,o:n.o,a:n.a,is:t=>group[t]==g}})];let np=0;const pp=[0,0,0],pn=[0,0],pd=[0,0],pu=[0,0];let pi=0;
+for(const g of W){const to=new Map(),o=g.o||[0,0,0],G={name:g.name,o:g.o,a:g.a,p:0,t:0};for(let t=0;t<nt;t++){if(!g.is(t))continue;G.t++;for(let e=0;e<3;e++){const j=I[t*3+e];let id=to.get(j);if(id===undefined){id=np++;to.set(j,id);G.p++;
+   for(let c=0;c<3;c++){const v=Math.round((P[j*3+c]-o[c])*1e4);zz(L.p,v-pp[c]);pp[c]=v}const q=oct(N[j*3],N[j*3+1],N[j*3+2]);for(let c=0;c<2;c++){zz(L.n,q[c]-pn[c]);pn[c]=q[c];const v=Math.round(D[j*2+c]*2000);zz(L.d,v-pd[c]);pd[c]=v}
+   if(g.name=='room')for(let c=0;c<2;c++){const v=Math.round(UV[j*2+c]*65535);zz(L.u,v-pu[c]);pu[c]=v}else L.l.push(lit[j*3],lit[j*3+1],lit[j*3+2]);L.c.push(C[j])}zz(L.i,id-pi);pi=id}}groups.push(G)}
+const F={};let tot=0;for(const k in L){const z=zlib.gzipSync(Buffer.from(Uint8Array.from(L[k])),{level:9});F[k]=z.toString('base64');tot+=F[k].length;console.log(k,L[k].length,z.length)}
+const light=[0,1,2].map(k=>fs.readFileSync(dir+'/l'+k+'.webp').toString('base64'));const{own,names,nodes,...rest}=M;
+fs.writeFileSync(out,'// Inside of the wheelhouse of the PES, made by tools/bridge-room. Metres: x forward of midships, y above the waterline, z to starboard.\nwindow.BRIDGE_DATA='+JSON.stringify({...rest,points:np,triangles:groups.reduce((s,g)=>s+g.t,0),groups,data:F,light})+';\n');console.log('points',np,'text',tot,'light',light.map(l=>l.length).join());

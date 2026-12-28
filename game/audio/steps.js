@@ -1,0 +1,7 @@
+// FOOTSTEPS on the bridge floor: calculated, not recorded. A soft low knock of the heel on the steel deck under the covering, then the short rub of a rubber sole. Quiet,
+// each a little different, from the left and right foot by turns. They follow the slider "Ship machinery". Nobody has listened to them yet; only the level was measured.
+window.STEPS=function(audio){let bufs=null,n=0,seed=77123;const r=()=>(seed=seed*16807%2147483647)/2147483647; // numbers of their own, the sea needs those of Math.random
+ const make=c=>Array.from({length:6},()=>{const sr=c.sampleRate,L=Math.round(sr*.19),b=c.createBuffer(1,L,sr),d=b.getChannelData(0),f0=86+r()*22,at=.045+r()*.02,g=.75+r()*.3;let lo=0,hi=0,p=0,last=0;
+  for(let i=0;i<L;i++){const t=i/sr,w=r()*2-1;p+=(f0*(1+.5*Math.exp(-t*60)))/sr;lo+=(w-lo)*.05;const u=Math.max(0,t-at),rub=t>at?Math.min(1,u/.02)*Math.exp(-u/.035):0;hi+=(w-hi)*.22;const e=hi-last;last=hi;
+   d[i]=(Math.sin(6.2832*p)*Math.exp(-t/.032)*.6+lo*1.6*Math.exp(-t/.02)+(hi*.16+e*.25)*rub*g)*Math.min(1,t/.0015)*Math.min(1,(L-i)/(sr*.02))}return b});
+ return(pace,left)=>{const c=audio.ctx,g=audio.graph;if(!c||!g||c.state!=='running')return;bufs=bufs||make(c);const s=c.createBufferSource(),a=c.createGain(),p=c.createStereoPanner();s.buffer=bufs[n=(n+1+(r()*4|0))%6];s.playbackRate.value=.94+r()*.12;a.gain.value=.10*(.45+.55*pace)*(.85+r()*.3);p.pan.value=left?-.12:.12;s.connect(a);a.connect(p);p.connect(g.cat.hull);s.start();s.onended=()=>p.disconnect()}};

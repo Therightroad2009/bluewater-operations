@@ -1,7 +1,7 @@
 // SOUNDS OF THE INTERFACE. One place decides which sound belongs to which action. Only real actions of the player count: what the game changes by
 // itself is silent. The sounds go straight to the loudspeaker, beside the sea and the ship, whose levels are never touched. Level: "Interface" under
 // Sound levels; the mute key (M) and "All sound" count here too.
-window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById(i),
+window.UI_AUDIO=function(o){const{audio,NAV,FREE,WALK}=o,$=i=>document.getElementById(i),
  // loudness of each kind; hover is the quietest
  LOUD={hover:.08,adjust:.085,click:.125,select:.115,on:.115,off:.11,back:.115,warning:.115,confirm:.125},FILE={hover:'hover/soft-tick',adjust:'adjust/detent',click:'click/contact',select:'selection/mark',on:'toggle/on',off:'toggle/off',back:'back/release',warning:'warning/unavailable',confirm:'confirm/two-tones'};
  let bank=null,out=null,ctx=null,playing=0,lastAny=-1e9;const last={},turn={},log=[];
@@ -38,6 +38,6 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
  // hover: once when the mouse comes to something that can be used, not while it stays or a button is held
  addEventListener('pointerover',e=>{if(!e.isTrusted||e.pointerType==='touch'||e.buttons)return;const t=e.target.closest&&e.target.closest(LOOKS.usable);if(t===over)return;over=t;if(t&&t.getAttribute('aria-disabled')!=='true')play('hover')},{passive:true});
  // the keys that open and close something sound like their buttons; steering and flying keys are silent
- addEventListener('keydown',e=>{if(!e.isTrusted||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,mode:audio.mode,marks:NAV.marks,paused:UI.paused};
-  setTimeout(()=>{if(e.key==='Delete'&&NAV.marks<was.marks)play('back');else if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(UI.paused!==was.paused)play(UI.paused?'off':'on');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(e.key.toLowerCase()==='m'&&audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
+ addEventListener('keydown',e=>{if(!e.isTrusted||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,walk:WALK.on,mode:audio.mode,marks:NAV.marks,paused:UI.paused};
+  setTimeout(()=>{if(e.key==='Delete'&&NAV.marks<was.marks)play('back');else if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(UI.paused!==was.paused)play(UI.paused?'off':'on');else if(WALK.on!==was.walk)play(WALK.on?'on':'off');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(e.key.toLowerCase()==='m'&&audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
  return{play,log,get ready(){return!!bank},LOUD,FILE}};

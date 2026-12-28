@@ -60,12 +60,12 @@ input{vertical-align:middle;width:140px}
 <script src="lib/three.min.js"></script>
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
-<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="ship/shipmodel.js"></script>
+<script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/room.js"></script><script src="ship/shipmodel.js"></script>
 <script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
 <script src="ui/camera.js"></script><script src="ui/compass.js"></script>
-<script src="ui/freecam.js"></script>
+<script src="ui/freecam.js"></script><script src="ui/walkcam.js"></script>
 <script src="land/reef.js"></script>
 <script src="ui/level.js"></script><script src="ui/ui.js"></script>
 <script src="atmosphere/astro.js"></script>
@@ -83,7 +83,7 @@ input{vertical-align:middle;width:140px}
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
 <script src="audio/sounds.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
-<script src="audio/audio.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
+<script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
@@ -179,6 +179,8 @@ UI.init(R,cam);loadScenario(SCENARIO);const rose=$('rose'),rc=rose.getContext('2
 const pick=e=>{if(!e.buttons&&e.type!=='pointerdown')return;$('wf').value=Math.round(Math.atan2(e.offsetX-75,75-e.offsetY)*180/Math.PI+360)%360;windSet();draw()};
 rose.onpointerdown=rose.onpointermove=pick;$('wf').oninput=()=>{windSet();draw()};draw();document.fonts.load(LOOKS.small).then(draw);
 // free camera: handlers are attached before the normal camera's, so they can take over
+// the walk on the bridge comes first of all: it lets the keys 1 and 2 through to the free camera
+let steps=()=>{};const WALK=WALKCAM({cam,canvas:R.domElement,hullRoot,walk:BRIDGE_DATA.walk,look:{blur:(w,c)=>look.blur(w,c)},free:{exit:()=>FREE.exit()},step:(v,l)=>steps(v,l)});WALK.changed=()=>release();
 const FREE=FREECAM({cam,canvas:R.domElement,
  // a click on the ship chooses her on the chart too
  pick(e){const r=R.domElement.getBoundingClientRect(),q=document.pointerLockElement?null:under_((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);if(!q||q.kind!=='ship')return false;NAV.pick();return true},
@@ -192,7 +194,13 @@ const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf,pes}),WASH={wm:{value:new 
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
 const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);
 const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
+steps=STEPS(audio);
 $('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
+// what the instruments on the bridge show: taken from the simulation when one of them needs it
+const DATE=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short',year:'numeric',hour12:false});
+const bridge=BRIDGEROOM({R,U,surf,hullRoot,scene,dl,data:BRIDGE_DATA,now:()=>{const P=phys.s,D=Math.PI/180,Q=phys.pose(),g=Geo.toGeo(x,-z),m=Geo.toLocal(g.lat,g.lon),n=nav_,t=new Date(UI.ms),l=Object.fromEntries(DATE.formatToParts(t).map(p=>[p.type,p.value])),k=NAV.keel(bath&&bath.grid,bath&&bath.tid,g,VESSEL.navDraft),deg=(v,a,b,w)=>{const q=Math.abs(v),d=Math.floor(q);return String(d).padStart(w,'0')+'°'+((q-d)*60).toFixed(2).padStart(5,'0')+"'"+(v<0?b:a)};
+ return{e:m.e,n:m.n,hdg:n.hdg,cog:n.cog,sog:n.sog,stw:v,rel:n.rel,relKn:n.kn,twd:E.wind.now,twk:E.wind.kn,rud:rudA,rudOrd:rudO,ord:orders[order][1],ordName:orders[order][0],limit:P.limit,cmd:NAV.cmd,rpm:P.shaft*60,blade:P.pitchP/1.3*100,rot:P.r*10800/Math.PI,roll:-Q.roll/D,pitch:Q.pitch/D,hs:U.sea.value*2,sea:ENV.stateOf(U.sea.value*2),depth:k.depth??null,clear:k.clear??null,vis:E.visNow||E.cur.vis,cloud:Math.round(E.out.cover*8),humid:E.out.humid*100,lat:deg(g.lat,'N','S',2),lon:deg(g.lon,'E','W',3),
+  clock:l.hour+':'+l.minute+' L',local:l.hour+':'+l.minute+':'+l.second,utc:t.toISOString().slice(11,19),date:l.day+' '+l.month+' '+l.year,sec:+l.hour*3600+ +l.minute*60+ +l.second,turn:Math.floor(U.simt.value/2.5)}}}),nav_={hdg:0,cog:0,sog:0,rel:0,kn:0};
 const phys=NavalPhysics.create(VESSEL),mate=HELM.create();let rudO=0;R.shadowMap.autoUpdate=false;
 const perf=PERF({R,U,E,sea,ship,look,terrain:()=>terrain,free:FREE,view:(la,lo,h,yw,pt)=>{const q=Geo.toLocal(la,lo),s=Geo.toLocal(Geo.AREA.start.lat,Geo.AREA.start.lon);FREE.goto(q.e-s.e,h,s.n-q.n,yw,pt)}}),skyfx=SKYFX({scene,cam,U,common:COMMON,H,shade:()=>cache.shade,perf:()=>perf});let uiT=0,hudT=0,hudWas='',orderWas=-1;const SLICE=.03; // s of simulated time
 // part of the reflection picture that holds the ship; the sea skips the lookup everywhere else
@@ -243,23 +251,23 @@ R.setAnimationLoop(now=>{
  const way=Math.min(1,Math.max(0,v)/24);
  U.hullp.value.set(x,z,fx,fz);U.hullt.value.set(Q.h,Q.pitch,Q.roll);U.spd.value=way;
  perf.sec('wake, hull water');const bedAt=(X,Z)=>terrain?terrain.bed(X,Z):null;
- if(FREE.on){FREE.update(dt,bedAt);FREE.place()}else CAM.place(cam,{x,z,hdg:hd},ship.position.y,dt);
+ if(WALK.on){WALK.update(dt);WALK.place(dt)}else if(FREE.on){FREE.update(dt,bedAt);FREE.place()}else CAM.place(cam,{x,z,hdg:hd},ship.position.y,dt);
  // the sea mesh, seabed and depth lookup follow whatever is being looked at
  const cx=FREE.on?cam.position.x:x,cz=FREE.on?cam.position.z:z;
  if(bath){const sg=Geo.toGeo(cx,-cz),h=bath.grid.header,m=111132;U.gpos.value.set(cx,cz);
   U.gref.value.set((sg.lon-h.xllcorner)/(h.ncols*h.cellsize),(h.yllcorner+h.nrows*h.cellsize-sg.lat)/(h.nrows*h.cellsize),1/(m*Math.cos(sg.lat*Math.PI/180)*h.ncols*h.cellsize),1/(m*h.nrows*h.cellsize));terrain(cx,cz);
-  terrain.detail(cam.position.x,cam.position.z,cam.position.y);const bed=bedAt(cam.position.x,cam.position.z);if(!FREE.on&&bed!==null)cam.position.y=Math.max(cam.position.y,bed+3);reef.update(cam.position,bed);
+  terrain.detail(cam.position.x,cam.position.z,cam.position.y);const bed=bedAt(cam.position.x,cam.position.z);if(!FREE.on&&!WALK.on&&bed!==null)cam.position.y=Math.max(cam.position.y,bed+3);reef.update(cam.position,bed);
   FREE.hud(now,()=>{const g=Geo.toGeo(cam.position.x,-cam.position.z),e=cam.position.y;return Geo.format(g)+' · '+(e>=0?e.toFixed(e<20?1:0)+' m above sea':(-e).toFixed(1)+' m deep')+(bed===null?'':' · '+(cam.position.y-bed).toFixed(cam.position.y-bed<20?1:0)+' m above '+(bed>0?'ground':'seabed'))})}
  // near plane grows with height, so distant shoreline and sea no longer fight for the same depth value
- const nearP=water.any&&!water.all?water.LENS*.7:FREE.on?Math.max(.25,Math.min(40,Math.min(Math.abs(cam.position.y),cam.position.y-(bedAt(cam.position.x,cam.position.z)??-1e4),Math.hypot(cam.position.x-x,cam.position.y-15,cam.position.z-z)-75)*.12)):Math.max(.3,Math.min(5,Math.abs(cam.position.y-1)*.3,(CAM.range-50)*.15));if(Math.abs(nearP/cam.near-1)>.25){cam.near=nearP;cam.updateProjectionMatrix()}
- if(!FREE.on)cam.lookAt(CAM.target);
+ const nearP=water.any&&!water.all?water.LENS*.7:WALK.on?.13:FREE.on?Math.max(.25,Math.min(40,Math.min(Math.abs(cam.position.y),cam.position.y-(bedAt(cam.position.x,cam.position.z)??-1e4),Math.hypot(cam.position.x-x,cam.position.y-15,cam.position.z-z)-75)*.12)):Math.max(.3,Math.min(5,Math.abs(cam.position.y-1)*.3,(CAM.range-50)*.15));if(Math.abs(nearP/cam.near-1)>.25){cam.near=nearP;cam.updateProjectionMatrix()}
+ if(!FREE.on&&!WALK.on)cam.lookAt(CAM.target);
  // under: nothing of the picture is above water; water.any: at least a part is below. In between, the waterline crosses the picture.
  water.update({dt,bedAt,spd:phys.s.u,bed:bedAt(cam.position.x,cam.position.z),hs,tp:E.sea.seaHs>E.sea.oldHs?E.sea.seaTp:E.sea.swellTp,rain:E.out.rain,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu,w:look.w,h:look.h});const under=water.all;
  if(water.any&&!water.all&&cam.near!==water.LENS*.7){cam.near=water.LENS*.7;cam.updateProjectionMatrix()}
  {const f=cam.getWorldDirection(rdir),l=Math.hypot(f.x,f.z)||1e-3,rx=-f.z/l,rz=f.x/l;look.lens.update(dt,{rain:UI.paused?0:E.out.rain,asp:cam.aspect,side:(wx_-P.ve)*rx+(wz_+P.vn)*rz,face:Math.max(-1,Math.min(1,f.y*1.2-(wx_*f.x+wz_*f.z)*.05)),room:PANES.room.value,wet:water.any,under,splash:water.cross.z<0?Math.min(1,.2+water.cross.x):0})}
  sea.material.side=under?THREE.BackSide:water.any?THREE.DoubleSide:THREE.FrontSide;sky.visible=!under;scene.fog.near=1/(U.ext.value*(1+.2*U.air.value));
  cam.updateMatrixWorld();ship.updateMatrixWorld();PANES.enter(cam.position,hullRoot);bow.show(!under);drive.update(wdt,{s:P,delta:Q.delta*D,under:water.any,height,h:look.h,vx:P.ve,vz:-P.vn});sky.position.copy(cam.position);
- pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
+ bridge.update(dt,sdt,.52/Math.tan(cam.fov*Math.PI/360));pes.update(Math.hypot(cam.position.x-x,cam.position.y-12,cam.position.z-z),.52/Math.tan(cam.fov*Math.PI/360));perf.sec('camera, seabed');if(terrain)terrain.islands.update(cx,cz,cam,now);trees.update();towns.update();perf.sec('islands, trees');
  {const o=Math.abs(water.depth)<3?1:0;sea.position.set(cx+1.7*o,0,cz+2.3*o)} // near the waterline no grid point may lie exactly above the eye: its triangles would turn into one flat patch of colour
  {const eq=Math.sqrt(E.sea.seaHs/.0214)/.5144;seaNear(cam);caps.high=cam.position.y;caps.update(sdt,cx,cz,Math.min(Math.max(U.wind.value,U.wind.value*.25+.75*eq),eq*1.25+3),E.sea.seaTp)} // a sea that is still calm does not break, whatever the wind
  dl.target.position.set(x,0,z);dl.position.copy(U.key.value).multiplyScalar(200);if(y<.02)dl.position.y=4;dl.position.add(dl.target.position);shadowFit();
@@ -272,8 +280,9 @@ R.setAnimationLoop(now=>{
  scene.updateMatrixWorld();rbox();for(let n=perf.loop();n--;){R.shadowMap.needsUpdate=!perf.off.shadow&&shipNear(); // drawn more than once only inside the benchmark
  R.setRenderTarget(rt);R.setClearColor(0,0);R.clippingPlanes=above;R.clear();{const b=U.rbox.value;if(!perf.off.reflect&&!under&&b.x<1&&b.y<1&&b.z>0&&b.w>0){shaderSet(0);R.render(scene,rcam);shaderSet(1)}} // only while the ship's mirror image can be in the picture
  perf.sec('draw mirror');R.clippingPlanes=[];U.rmap.value=rt.texture;cache.update(R.domElement.width,R.domElement.height,under);perf.sec('draw clouds');
- look.render(scene,cam,perf.info,water)}perf.sec('draw picture');if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
+ look.render(scene,cam,perf.info,water)}perf.sec('draw picture');bridge.after();if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
+ Object.assign(nav_,{hdg:trueHdg,cog:tk.cog,sog:tk.sog,rel:((rel/D)%360+360)%360,kn});
  if(!perf.off.fx)fx_.post(dt,wdt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
  audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}),UI.paused);perf.sec('flag, sound');
  {const m=cam.matrixWorld.elements,view=Math.atan2(m[2],m[0])/D+conv;compass.update(dt,view,trueHdg,NAV.cmd,!NAV.open&&!UI.hidden,FREE.on);
@@ -281,7 +290,7 @@ R.setAnimationLoop(now=>{
 });
 LOOKS.fit();
 const compass=COMPASS();
-const uiSound=UI_AUDIO({audio,NAV,FREE});
+const uiSound=UI_AUDIO({audio,NAV,FREE,WALK});
 // what the music asks when it needs a new piece: the time of day by the height of the sun, sky, wind, islands near, and whether the ship is on her way back
 const musicNow=(()=>{let out=0;return()=>{const D=Math.PI/180,q=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},s=Math.asin(U.sun.value.y)/D,e=U.sun.value.x>0,low=q(-14,-6,s)*(1-q(9,18,s)),c=E.out.cover,storm=Math.max(q(.15,.5,E.out.rain),q(24,34,E.wind.kn));
  const L=[[-5.6,-.5],[30.5,88.3],[20.8,-12.8],[-22.8,-42.8],[170.4,110.6]].map(([X,Y])=>[X*1000,Y*1000]).map(([X,Y])=>[Math.hypot(X-x,Y+z)/1852,Math.atan2(X-x,Y+z)/D]).sort((a,b)=>a[0]-b[0]),n=L[0]||[99,0],off=Math.abs(((n[1]-NAV.heading+540)%360)-180);out=Math.max(out,n[0]);const home=out>14&&n[0]<out*.75&&off<40?1:0;if(n[0]<4)out=n[0];

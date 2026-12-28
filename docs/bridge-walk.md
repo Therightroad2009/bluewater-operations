@@ -1,0 +1,32 @@
+# The inside of the bridge and the walk on it (0.16.0, 2026-12-28)
+
+Keys: 3 walk on the bridge, 1 ship camera, 2 free camera. W A S D or arrows walk, the mouse looks (drag, or click once). While walking, the ship does not get these keys.
+
+## Files
+
+- `tools/bridge-room/`: `room.js` builds the room, `tones.js` lists its surfaces, `bake.cpp` calculates the light, `make.sh` runs everything and writes `game/content/vessels/pes/bridge.js`. It needs `ship.json` from `tools/ship-model/build.js`, because the ship around the room keeps the daylight out. The old, simple interior is gone from `tools/ship-model/` and from `model.js`.
+- `game/ship/bridge/room.js`: unpacks the model, turns dials, clock, wheel and engine levers, sets the light. `surfaces.js`: the shader and its repeating textures (1024 points each, made at the start). `prints.js`: dial faces, legends, papers on one sheet of 4096 points. `screens.js`: the displays.
+- `game/ui/walkcam.js`: the walking person. `game/audio/steps.js`: footsteps. Motion blur: `streak` in `game/render/look.js`.
+
+## Displays, prepared for later systems
+
+Every display is a mesh and a page (canvas) of its own; the five red read-outs share one. The pages only show what the simulation knows. Nothing can be operated yet.
+
+- A new page: change or add an entry in `PAGES` in `screens.js`. `draw(w, h, s)` paints it, `every` is the time between two pictures, `px` its width in points. Values come from `now` in `index.html`.
+- `bridge.screens.hit(o, d)` tells which display a ray meets and where on it (0 to 1). Start and direction in ship axes; the eye is `bridge.look.S.b_eye`.
+- Only one page is painted in one picture of the game, and only while the camera is near.
+- Wheel, levers, hands and needles are separate parts (`bridge.nodes`) with their own axis.
+
+## Light
+
+Three kinds of light were calculated with the shape and are kept apart: daylight through the windows, ceiling lamps, glow of the displays (`light` in `bridge.js`, 2048 points, about 1.5 cm each; small parts keep it at their corners). `room.js` mixes them. When it gets dark, the displays are dimmed and the ceiling lamps change to a weak red. The Sun through the windows comes from the shadow map of the ship. Mirrored surfaces follow the ray to a simple room of the same size, they do not show the furniture.
+
+## Walking
+
+1.3 m/s ahead, 0.95 sideways, 0.8 backwards, about 0.2 s to start and to stop, uphill slower. Eyes 1.68 m above the floor, field of view 60 degrees. The body leans against the roll of the ship, a moment late and not completely. The person is a circle of 0.28 m that slides along walls and furniture (`walk` in the model). No running, crouching or jumping. The blur comes only from turning the head, as long as 1/80 s.
+
+## Known, and not known
+
+- Front half of the room: after Alcon's photograph, sizes estimated from it. Back half (tactical table, chart table, racks, door, rails): common practice, not from a picture.
+- Texts on buttons and labels are general words, not the real labels.
+- Walking figures, brightness, colours and the change to red light are estimates. Nobody has listened to the footsteps, only their level was measured.

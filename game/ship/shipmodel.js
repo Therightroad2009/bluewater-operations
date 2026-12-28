@@ -14,8 +14,8 @@ window.SHIPMODEL=function(o){const{surf,hullRoot}=o,FAR=340,fine=[],flags=[];let
   {const r=reader(q.i);let a=0;for(let i=0;i<I.length;i++)I[i]=a+=r()}
   for(let i=0;i<n;i++)N[i*4+3]=q.r[i]; // radius of thin rods and wires in half millimetres, 0 for everything else
   // values that belong to a whole part
-  const ra=reader(q.a),B=q.b;let ua=0,va=0,p=0,t=0,bi=0,ci=0;const runs=[];
-  for(const[layer,mt,name,map,np,nt]of M.seg){const k=surf.part(name,mt),dec=mt=='decal';for(let e=p+np;p<e;p++){const j=p*4;K[j]=k[0];K[j+1]=k[1];K[j+2]=k[2];K[j+3]=mt=='interior'?q.c[ci++]:k[3];
+  const ra=reader(q.a),B=q.b;let ua=0,va=0,p=0,t=0,bi=0;const runs=[];
+  for(const[layer,mt,name,map,np,nt]of M.seg){const k=surf.part(name,mt),dec=mt=='decal';for(let e=p+np;p<e;p++){const j=p*4;K[j]=k[0];K[j+1]=k[1];K[j+2]=k[2];K[j+3]=k[3];
     if(map){A[p*2]=ua+=ra();A[p*2+1]=va+=ra();V[j+3]=255}else{V[j]=B[bi++];V[j+1]=B[bi++];V[j+2]=B[bi++]}
     if(dec){const m=surf.mark(D[p*2],D[p*2+1],N[j+2]);A[p*2]=m[0];A[p*2+1]=m[1]}}
    if(name=='windows'&&mt=='metal_dark')I.fill(0,t*3,(t+nt)*3); // the wipers of the model do not move; panes.js draws them

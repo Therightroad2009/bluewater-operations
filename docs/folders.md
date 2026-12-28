@@ -12,10 +12,10 @@ Files were only moved. The program code is unchanged except for the paths in `in
 | `atmosphere/` | light and rain, clouds, cloud pictures, fog, Sun, Moon and stars |
 | `weather/` | the one source of wind, waves, cloud and rain |
 | `land/` | terrain, islands, reefs, shore spray, trees, towns |
-| `ship/` | physics, helmsman, propulsion, mesh, surfaces, wetness, deck water, bow spray, flag |
+| `ship/` | physics, helmsman, propulsion, mesh, surfaces, wetness, deck water, bow spray, flag; `ship/bridge/`: the inside of the bridge and its displays, see `docs/bridge-walk.md` |
 | `audio/` | calculated sounds and their mixing; `audio/water/`: the ship in the water, see `docs/hull-sound.md`; `audio/ui/`: sounds of the interface; `audio/music/`: music and its player, see `docs/music.md` |
 | `ui/` | clock and menus, tactical map, cameras; `ui/identity/`: look, fonts, cursor, hover boxes, see `docs/interface.md` |
-| `content/vessels/pes/` | data of the PES frigate: values, mesh, surface map |
+| `content/vessels/pes/` | data of the PES frigate: values, mesh, surface map, inside of the bridge |
 | `content/maps/san-andres/` | data of the area: depths, shorelines, climate, islands, towns |
 
 ## Rules
