@@ -1,0 +1,30 @@
+# Builds the Windows program on a Windows computer of GitHub and starts it once. Runs only when the branch windows-test is updated, to spare the free minutes.
+name: Windows start test
+on:
+  push:
+    branches: [windows-test]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bash desktop/build.sh out
+      # d3d11-warp: Direct3D 11 without a graphics card, the same way as on a real card but slow
+      - run: node desktop/test.js "out/Sea of Seven Colors/Sea of Seven Colors.exe" --use-angle=d3d11-warp --ignore-gpu-blocklist --disable-gpu-watchdog
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: start-test
+          path: start-test.png
+          if-no-files-found: ignore
+          retention-days: 5

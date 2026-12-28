@@ -1,0 +1,13 @@
+SEA OF SEVEN COLORS - trial as a Windows program
+
+1. Extract the whole folder first. Do not start the program inside the zip file.
+2. Start "Sea of Seven Colors.exe".
+   Windows may say "Windows protected your PC", because the program is not signed yet.
+   Choose "More info", then "Run anyway".
+3. F11 or Alt+Enter: full screen on and off. Alt+F4: quit.
+
+The program needs Windows 10 or 11 (64 bit) and no internet.
+If something goes wrong, send the file log.txt. It is in this folder:
+   %APPDATA%\Sea of Seven Colors
+(type that into the address bar of a Windows folder window).
+To remove the game, delete this folder and the folder above.
