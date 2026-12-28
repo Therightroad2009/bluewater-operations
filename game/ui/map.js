@@ -100,14 +100,15 @@ const fixed=()=>{const f=!follow&&anchor&&ppm!==goal?anchor:[W/2,H/2],m=unloc(..
 NAV.fit=()=>{const w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;if(w===W&&h===H&&d===k)return;W=w;H=h;k=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';front=back=job=null;was=''};
 let was='',eta='',wrote=0,text='';
 const soft=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},t3=v=>String(Math.round(v)%360).padStart(3,'0')+'°T';
-// what the camera sees, from above: its place, its direction and the real width of its picture, wider when it looks down
-const sight=(v,o)=>{const p=loc(v.e,v.n),far=Math.hypot(p[0]-o[0],p[1]-o[1]),M=9;
- if(p[0]<0||p[1]<0||p[0]>W||p[1]>H){const a=Math.atan2(p[1]-H/2,p[0]-W/2),q=Math.min((W/2-M)/Math.abs(Math.cos(a)||1e-9),(H/2-M)/Math.abs(Math.sin(a)||1e-9)); // outside the chart: an arrow at its edge shows where
+// what the camera sees, from above: its direction and the real width of its picture, wider when it looks down. The ship camera belongs to the ship: its cone
+// starts at her centre. Only the free camera has a place of its own, marked with a dot
+const sight=(v,o,aboard)=>{const p=aboard?o:loc(v.e,v.n),far=Math.hypot(p[0]-o[0],p[1]-o[1]),M=9;
+ if(!aboard&&(p[0]<0||p[1]<0||p[0]>W||p[1]>H)){const a=Math.atan2(p[1]-H/2,p[0]-W/2),q=Math.min((W/2-M)/Math.abs(Math.cos(a)||1e-9),(H/2-M)/Math.abs(Math.sin(a)||1e-9)); // outside the chart: an arrow at its edge shows where
   c.save();c.translate(W/2+Math.cos(a)*q,H/2+Math.sin(a)*q);c.rotate(a);c.fillStyle=LOOKS.accent;c.beginPath();c.moveTo(6,0);c.lineTo(-3,-5);c.lineTo(-3,5);c.fill();c.restore();return}
  const half=Math.min(85*D,Math.atan(Math.tan(v.fov*D/2)*v.aspect/Math.max(.02,Math.cos(v.pitch)))),R=(NAV.open?170:78)*(.5+.5*Math.cos(v.pitch)),a=v.brg*D-Math.PI/2,g=c.createRadialGradient(...p,0,...p,R),e=c.createRadialGradient(...p,0,...p,R);
  g.addColorStop(0,'rgba(108,197,226,.42)');g.addColorStop(.55,'rgba(108,197,226,.17)');g.addColorStop(1,'rgba(108,197,226,0)');e.addColorStop(0,'rgba(180,230,245,.95)');e.addColorStop(1,'rgba(180,230,245,0)');
  c.fillStyle=g;c.beginPath();c.moveTo(...p);c.arc(...p,R,a-half,a+half);c.closePath();c.fill();c.strokeStyle=e;c.beginPath();for(const q of[a-half,a+half]){c.moveTo(...p);c.lineTo(p[0]+Math.cos(q)*R,p[1]+Math.sin(q)*R)}c.stroke();
- const seen=soft(12,22,far);if(seen){c.globalAlpha=seen;c.fillStyle='#071521';c.strokeStyle='#b4e6f5';c.lineWidth=1.4;c.beginPath();c.arc(...p,3.6,0,7);c.fill();c.stroke();c.lineWidth=1;c.globalAlpha=1}};
+ const seen=aboard?0:soft(12,22,far);if(seen){c.globalAlpha=seen;c.fillStyle='#071521';c.strokeStyle='#b4e6f5';c.lineWidth=1.4;c.beginPath();c.arc(...p,3.6,0,7);c.fill();c.stroke();c.lineWidth=1;c.globalAlpha=1}};
 // own ship: the surface sign of the naval tactical display system, a circle, with a cross through it. Upright; the short line shows the heading
 const symbol=(o,hdg)=>{const r=NAV.open?8.5:7,a=hdg*D,q=r+4.5,l=5.5;c.strokeStyle=LOOKS.own;c.lineWidth=1.9;c.beginPath();c.arc(...o,r,0,7);c.moveTo(...o);c.lineTo(o[0]+Math.sin(a)*(r+8),o[1]-Math.cos(a)*(r+8));c.stroke();
  c.lineWidth=1.2;c.beginPath();c.moveTo(o[0]-r,o[1]);c.lineTo(o[0]+r,o[1]);c.moveTo(o[0],o[1]-r);c.lineTo(o[0],o[1]+r);c.stroke();
@@ -128,7 +129,7 @@ const paint=s=>{c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#061
  for(let lo=Math.ceil(a.lon/st)*st;lo<b.lon;lo+=st)seg(P({lat:a.lat,lon:lo}),P({lat:b.lat,lon:lo}),'#ffffff18');
  // operating area boundary
  const h=G.AREA.sizeNm*NM/2;c.strokeStyle=LOOKS.accent+'55';c.strokeRect(...loc(-h,h),2*h*ppm,2*h*ppm);
- if(s.cam)sight(s.cam,o);
+ if(s.cam)sight(s.cam,o,s.aboard);
  // the ordered course, when no route gives it
  const r=NAV.open?8.5:7,ray=(deg,len)=>[o[0]+Math.sin(deg*D)*len,o[1]-Math.cos(deg*D)*len];if(NAV.cmd!==null&&!go)seg(ray(NAV.cmd,r),ray(NAV.cmd,200),LOOKS.route,[7,5]);
  // the route; broken lines while the helmsman does not follow it. The lines end at the squares
@@ -150,6 +151,6 @@ NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=
  steer(sdt);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);if(NAV.open)over();lit=mine?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
  const now=performance.now();if(NAV.open&&!UI.hidden&&now-wrote>95){wrote=now;inform(s)}
  // two hundredths of a screen point, a tenth of a degree: less than that nobody can see
- const x=v=>Math.round(v*ppm*50),v=s.cam||0,key=[x(pan.e),x(pan.n),ppm,x(own.m.e),x(own.m.n),s.hdg.toFixed(1),go?'':NAV.cmd,x(v.e),x(v.n),v&&v.brg.toFixed(1),v&&v.pitch.toFixed(2),v.fov,v.aspect,sel,rev,go,lit,eta,NAV.sheets].join();
+ const x=v=>Math.round(v*ppm*50),v=s.cam||0,key=[x(pan.e),x(pan.n),ppm,x(own.m.e),x(own.m.n),s.hdg.toFixed(1),go?'':NAV.cmd,s.aboard||x(v.e)+' '+x(v.n),v&&v.brg.toFixed(1),v&&v.pitch.toFixed(2),v.fov,v.aspect,sel,rev,go,lit,eta,NAV.sheets].join();
  if(key===was)return;was=key;NAV.count=(NAV.count||0)+1;paint(s)};
 })(typeof window!=='undefined'?window:globalThis);
