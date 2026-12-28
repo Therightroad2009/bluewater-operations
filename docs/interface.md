@@ -117,5 +117,5 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - Points: ruler ends, middle and rim of a circle, and markers can be pulled with the mouse, also onto a ship or away from her. A click chooses a point, Delete removes its drawing. A circle keeps its radius when its middle moves.
 - Field of view: Shift and wheel in the ship camera and the free camera, 15 to 80 degrees of picture height, 55 as before at the start. Both cameras share it; the walk on the bridge keeps its own. The cone on the chart is calculated from the same number.
 - The bar of the free camera (speed, position, buttons to ship and islands, keys) is gone at Alcon's wish. The keys work as before.
-- Bridge: the line "F Lower sunscreen" goes away after 2 s of looking at the same window; the small mark stays, F still works, and the line comes back at the next look (`READ` in `ui/interact.js`).
+- Bridge: the line "F Lower sunscreen" goes away after 1.25 s of looking (2 s in 0.22.0) at the same window; the small mark stays, F still works, and the line comes back at the next look (`READ` in `ui/interact.js`).
 - Edges of the picture: a soft blur towards edges and corners in all cameras (`rimsoft` in `render/look.js`), 0.5 % of the picture height in the corners. The interface stays sharp. EST: strength by eye.
