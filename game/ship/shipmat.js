@@ -58,41 +58,56 @@ window.SHIPMAT=function(o){const{R,U}=o;
  const loaded=load().catch(e=>console.error('Ship surface map failed',e));
 
  // ---- water on the bridge windows. q: place on the pane in metres from its middle, id: number of the pane (panes.js) ----
+ // No edge is sharper than a pixel, and a drop smaller than a pixel only counts by its size, so nothing sparkles from afar (paneX: 0 close by, 1 far off).
  // Three sizes of standing drops, drops that run down and clear a path, sheets of water, fog inside. age_: how long ago the wiper passed here, in seconds of full rain;
  // only water that came later is there. From far away the drops melt into a thin veil in which the wiped arcs stay visible.
- const PANEWATER='\n'+PANES.glsl+`centroid varying vec3 vPn;uniform vec4 s_pa[PN_],s_pb[PN_],s_pc[PN_],s_ph[PN_*PSP];uniform float s_pt;float paneV=0.,paneD=0.,paneIn=0.,paneR=0.;vec3 paneC=vec3(0.),paneF=vec3(0.);
- void paneWet_(vec2 q,int id,float tone){vec4 A=s_pa[id],B=s_pb[id],C=s_pc[id];paneIn=step(31.5,vPn.z);float px=length(fwidth(q))*.7071,age_=1e4;
-  if(B.w>.5&&abs(q.x)<PARM*sin(PSW)){float y=C.w+.02-sqrt(PARM*PARM-q.x*q.x),w=acos(clamp(-asin(q.x/PARM)/PSW,-1.,1.))*.31830989,p=B.x;if(abs(q.y-y)<PBL+.004*sin(q.x*90.))age_=p<w?(p+w)*B.y+B.z:p<2.-w?(p-w)*B.y:(p-2.+w)*B.y;}
-  float fresh=min(1.,age_/9.),clr=1.,sec=age_*C.y;vec2 sl=vec2(0.);float D=0.;
+ const PANEWATER='\n'+PANES.glsl+`centroid varying vec3 vPn;uniform vec4 s_pa[PN_],s_pb[PN_],s_pc[PN_],s_ph[PN_*PSP];uniform float s_pt;float paneV=0.,paneD=0.,paneIn=0.,paneR=0.,paneX=0.,paneM=0.;vec3 paneC=vec3(0.),paneF=vec3(0.),paneG=vec3(0.);
+ void paneWet_(vec2 q,int id,float tone){vec4 A=s_pa[id],B=s_pb[id],C=s_pc[id];paneIn=step(31.5,vPn.z);float px=length(fwidth(q))*.7071,age_=1e4,sec=1e4;paneX=smoothstep(.0007,.0032,px);
+  if(B.w>.5&&abs(q.x)<PARM*sin(PSW)){float y=C.w+.02-sqrt(PARM*PARM-q.x*q.x),w=acos(clamp(-asin(q.x/PARM)/PSW,-1.,1.))*.31830989,p=B.x;if(abs(q.y-y)<PBL+.004*sin(q.x*90.)){float t_=p<w?p+w:p<2.-w?p-w:p-2.+w;age_=t_*B.y+(p<w?B.z:0.);sec=t_*B.y*C.y+(p<w?B.w-1.:0.);}}
+  float fresh=min(1.,age_/9.),clr=1.;vec2 sl=vec2(0.);float D=0.;
   // running drops: columns 34 mm wide, each with its own pace. They stick and slip, and leave a wet path with a few small beads
   float vr=1.-smoothstep(.0015,.005,px);
   if(A.y>.01&&vr>0.){float g=q.x*29.,ix=floor(g);for(int k=-1;k<=1;k++){float c=ix+float(k),h=wh_(vec2(c,float(id)+3.)),v=.05+.16*h*h+.1*A.y,len=2.*C.w+.34,t=s_pt*v/len+h*7.,n=floor(t);t-=n;if(wh_(vec2(c*1.7+n,float(id)))>A.y*.95)continue;
     float yh=C.w+.02-len*(t+.035*sin(t*31.+h*20.)*(1.-t)),dy=q.y-yh,o_=wh_(vec2(c*2.3,n+4.)),wob=(.35*sin(q.y*(11.+9.*o_)+h*30.)+.16*sin(q.y*43.+n*2.))/29.,cx=(c+.5+(wh_(vec2(c,n))-.5)*.5)/29.+wob,dx=q.x-cx,r=.0013+.0042*o_*o_+.0008*h;
-    vec2 e=vec2(dx/(r*(1.+.18*sin(dy*700.+h*40.))),dy/(r*(dy>0.?1.5+1.6*h:1.15)));float l=length(e);if(l<1.){sl=e*.95;paneR=l;D=max(D,vr*(1.-smoothstep(.86,1.,l)));}
+    vec2 e=vec2(dx/(r*(1.+.18*sin(dy*700.+h*40.))),dy/(r*(dy>0.?1.5+1.6*h:1.15)));float l=length(e);float w_=px/r;if(l<1.+.5*w_){sl=e*.95*min(1.,1./max(l,.01));paneR=min(l,1.);D=max(D,vr*(1.-smoothstep(1.-max(.14,w_),1.+.5*w_,l))/(1.+.6*w_*w_));}
     float tr=smoothstep(.26,.0,dy)*step(0.,dy)*step(dy/v,sec),tw=r*(.55+.3*sin(q.y*120.+h*9.))*smoothstep(-.35,.25,sin(q.y*(60.+50.*o_)+h*21.)+.5*sin(q.y*173.+n));if(tr>0.&&abs(dx)<r*2.4){clr=min(clr,1.-tr*(1.-smoothstep(r*1.2,r*2.4,abs(dx))));if(abs(dx)<tw){sl+=vec2(dx/tw*.45,0.)*tr*vr;D=max(D,vr*tr*.35*(1.-abs(dx)/tw));}}}}
   // splashes of the bow spray, each with its place, age and strength: a burst with torn edges and drops round it, a thick sheet that runs down in fingers, holes that open, drops that stay
   float loc=0.,shD=0.,wht=0.;vec2 shS=vec2(0.);
-  for(int k=0;k<PSP;k++){vec4 P=s_ph[id*PSP+k];if(P.w<=0.||P.z>=age_)continue;vec2 d=q-P.xy;float sd_=float(id)*7.3+float(k)*3.1+P.x*31.,e=1.-exp(-P.z*8.),R=(.09+.24*P.w)*(.35+.65*e);if(abs(d.x)>R*2.1||d.y>R*2.1||d.y<-R*2.1-.7)continue;
+  for(int k=0;k<PSP;k++){vec4 P=s_ph[id*PSP+k];if(P.w<=0.||P.z>=sec)continue;vec2 d=q-P.xy;float sd_=float(id)*7.3+float(k)*3.1+P.x*31.,in_=1.-exp(-P.z*P.z*9.),out_=smoothstep(.0,.26,P.w),e=1.-exp(-P.z*3.6),R=(.09+.24*max(P.w,.3))*(.22+.78*e);if(abs(d.x)>R*2.1||d.y>R*2.1||d.y<-R*2.1-.7)continue;
     float cl_=wn_(vec2(q.x*31.+sd_,sd_));if(d.y<0.)d.y/=1.+cl_*cl_*min(P.z,3.)*1.5;float f1=wn_(q*vec2(21.,13.)+sd_+vec2(0.,P.z*1.1)),f2=wn_(q*vec2(63.,37.)+f1*2.+vec2(sd_,P.z*2.3)),an=atan(d.y,d.x),ray_=wn_(vec2(an*4.2+sd_,sd_*2.))*.5+wn_(vec2(an*11.,sd_))*.3,rr=length(d)/R*(1.35-.6*ray_)+(f1-.5)*.55+(f2-.5)*.3;
-    float wt=P.w*exp(-P.z/1.5),body=1.-smoothstep(.72,1.,rr),sh=body*smoothstep(.86-wt*1.5,1.12-wt*1.3,f1*.55+f2*.45);loc=max(loc,(1.-smoothstep(.75,1.9,rr))*min(1.,.35+P.w*1.3)*min(1.,.3+P.z*4.));
-    if(sh>shD){shD=sh;shS=vec2(f1-.5+.5*(cl_-.5),f2-.5)*1.7+normalize(d+1e-5)*smoothstep(.6,.95,rr)*.7;}wht=max(wht,body*exp(-P.z*3.2)*(.35+.65*f2)*min(1.,.4+P.w));}
+    float wt=P.w*exp(-P.z/1.9),body=1.-smoothstep(.72,1.,rr),sh=in_*body*smoothstep(.86-wt*1.5,1.16-wt*1.3,f1*.55+f2*.45);loc=max(loc,(1.-smoothstep(.75,1.9,rr))*min(1.,.35+P.w*1.3)*out_*in_);
+    if(sh>shD){shD=sh;shS=vec2(f1-.5+.5*(cl_-.5),f2-.5)*1.7+normalize(d+1e-5)*smoothstep(.6,.95,rr)*.7;}wht=max(wht,in_*body*exp(-P.z*2.4)*(.35+.65*f2)*min(1.,.4+P.w));}
   // standing drops: of every size, thinly and thickly spread, many run together into odd shapes; larger ones sag
   float cv_=max(A.x,loc);if(D<.5&&cv_>.004){float cr_=wn_(q*9.+float(id)*2.9),dn=.45+1.1*cr_*cr_*(1.+.4*A.y);
-   for(int k=0;k<4;k++){float g_=k==0?38.:k==1?79.:k==2?151.:300.,vis=1.-smoothstep(.22,.75,px*g_);if(vis<=0.)continue;float sk=float(k);vec2 g=mat2(.93,.37,-.37,.93)*q*g_;g=k==1||k==3?q.yx*g_:g;g+=sk*vec2(5.3,9.1)+float(id)*3.7;vec2 i=floor(g);float h=wh_(i+.5),per=7.+11.*h,t=C.x/per+wh_(i+17.3)*9.,n=floor(t),a=(t-n)*per,s=wh_(i*1.31+n*2.17+sk);
+   for(int k=0;k<4;k++){float g_=k==0?38.:k==1?79.:k==2?151.:300.,vis=1.-smoothstep(.16,.52,px*g_);if(vis<=0.)continue;float sk=float(k);vec2 g=mat2(.93,.37,-.37,.93)*q*g_;g=k==1||k==3?q.yx*g_:g;g+=sk*vec2(5.3,9.1)+float(id)*3.7;vec2 i=floor(g);float h=wh_(i+.5),per=7.+11.*h,t=C.x/per+wh_(i+17.3)*9.,n=floor(t),a=(t-n)*per,s=wh_(i*1.31+n*2.17+sk);
     if(s>max(A.x,loc*1.15)*dn*(k==0?.42:k==1?.7:k==2?.85:.95)||a>age_)continue;float u=wh_(i+n*3.1+7.7),u2=wh_(i*1.7-n+3.3),r=(.09+.34*u*u)*(.55+.45*min(1.,a*2.5));vec2 of=(vec2(wh_(i+n+5.),wh_(i-n+9.))-.5)*(1.-2.*r)*.8,o=fract(g)-.5-of;
     // back to upright axes, so that sagging points down whatever way the grid lies
     o=k==1||k==3?o.yx:vec2(.93*o.x-.37*o.y,.37*o.x+.93*o.y);float big=r*(k==0?1.:k==1?.6:.2);
     o.x*=1.+smoothstep(0.,r,o.y)*big*1.6;o.y*=mix(1.12,.72,clamp(big*2.6,0.,1.)*step(0.,o.y)+.35*u2);
-    float an=u2*6.2832;vec2 e2=vec2(cos(an),sin(an))*r*(.75+.35*u);float l=length(o)/r,l2=length(o-e2)/(r*(.35+.4*u2));if(u2>.42)l=-log2(exp2(-7.*l)+exp2(-7.*l2))/7.;l+=(wn_(o/r*1.7+i)-.5)*.42;l=max(l,0.);
-    if(l<1.){float cv=vis*(1.-smoothstep(.84,1.,l))*mix(clr,1.,k==0?.35:0.);if(cv>D){D=cv;sl=o/r*(.45+.5*l);paneR=l;}}}}
+    float an=u2*6.2832;vec2 e2=vec2(cos(an),sin(an))*r*(.75+.35*u);float l=length(o)/r,l2=length(o-e2)/(r*(.35+.4*u2));if(u2>.42)l=-log2(exp2(-7.*l)+exp2(-7.*l2))/7.;l+=(wn_(o/r*1.7+i)-.5)*.42;l=max(l,0.);float w_=px*g_/r;
+    if(l<1.+.5*w_){float cv=vis*(1.-smoothstep(1.-max(.16,w_),1.+.5*w_,l))/(1.+.7*w_*w_)*mix(clr,1.,k==0?.35:0.);if(cv>D){D=cv;l=min(l,1.);sl=o/r*(.45+.5*l)*(1.-.45*min(w_,1.));paneR=l;}}}}
   if(shD>0.){sl=mix(sl,shS,shD*.85);D=max(D,shD*.42);}
   // a sheet of water after a hit: it slides down in waves and is torn open again within seconds. Close behind the blade a thin film shows for a moment
   float fm=A.z*smoothstep(0.,.25,sec);if(fm>.01){float f1=wn_(vec2(q.x*15.+.8*sin(q.y*6.),q.y*2.2+s_pt*2.6)),f2=wn_(vec2(q.x*37.+f1*2.,q.y*4.+s_pt*3.7)),sh=smoothstep(.95-fm*1.1,1.6-fm*1.1,f1*.6+f2*.4);sl=mix(sl,vec2(f1-.5,f2-.5)*1.3,sh);D=max(D,sh*.34);}
   if(sec<.35&&A.x>.05){float s_=(1.-sec/.35)*vr;sl+=vec2(0.,(wn_(vec2(q.y*260.,q.x*9.))-.5)*.35)*s_;D=max(D,.10*s_);}
   slopeN.xy+=sl*.8;paneD=D;
-  float far=smoothstep(.0006,.004,px);paneV=A.x*fresh*(.04+.24*far)*(.8+.4*tone);
+  float far=smoothstep(.0006,.004,px);paneV=max(A.x*fresh,loc*.8)*(.04+.24*far)*(.8+.4*tone);
   // fog inside: thick at the edges and corners, thinner where the warm air of the window heating rises, never an even layer
-  vec2 ed=vec2(C.z,C.w)-abs(q);float fe=1.-smoothstep(0.,.30,min(ed.x,ed.y*1.3)),fb=A.w*(.28+.95*fe+.5*smoothstep(-.3,.33,q.y))*(.75+.5*wn_(q*7.+float(id)*4.1));paneV=max(paneV,min(.82,fb));paneV=max(paneV,wht*.72);paneD*=1.-.6*paneIn*min(1.,fb);}
+  vec2 ed=vec2(C.z,C.w)-abs(q);float fe=1.-smoothstep(0.,.30,min(ed.x,ed.y*1.3)),fb=A.w*(.28+.95*fe+.5*smoothstep(-.3,.33,q.y))*(.75+.5*wn_(q*7.+float(id)*4.1));paneV=max(paneV,min(.82,fb));paneV=max(paneV,wht*.72);paneD*=1.-.6*paneIn*min(1.,fb);
+  // TRACES OF USE on dry glass, seen mostly against the light: dust and salt, thicker towards the frame and outside the arc of the wiper; spots of dried drops with a rim;
+  // runs that dried on their way down; fine scratches of the blade, which follow its arc; the line of dirt where the blade ends
+  {float i_=float(id)*3.31,n1=wn_(q*vec2(5.,7.)+i_),n2=wn_(q*23.+i_*2.),n3=wn_(q*vec2(131.,117.)+i_),in_=0.,sc=0.,ln=0.;
+   if(B.w>.5&&abs(q.x)<PARM*sin(PSW)+.03){float x_=clamp(q.x,-PARM*.995*sin(PSW),PARM*.995*sin(PSW)),o=q.y-(C.w+.02-sqrt(PARM*PARM-x_*x_)),e_=smoothstep(.028,-.004,abs(q.x)-PARM*sin(PSW));in_=smoothstep(PBL+.004,PBL-.006,abs(o))*e_;
+    ln=exp(-sqr((abs(o)-PBL)/(.0035+px)))*e_*(.35+.65*n2)*.0035/(.0035+px*.6);
+    // each scratch is a line at its own place along the blade, seen for a part of the arc only
+    float a_=q.x*5.,s1=wn_(vec2(o*640.,i_)),s2=wn_(vec2(o*210.+7.,i_));sc=in_*(1.-smoothstep(.0006,.0021,px))*(smoothstep(.80,.93,s1)*smoothstep(.45,.7,wn_(vec2(a_+s2*9.,floor(o*640.)*1.7+i_)))+.5*smoothstep(.72,.95,s2)*smoothstep(.3,.8,wn_(vec2(a_*.7,floor(o*210.)))));}
+   float dust=(.16+.5*fe+.25*smoothstep(.05,-.32,q.y))*(.45+.9*n1*n1+.35*n2)*(.8+.4*n3)*(1.-.62*in_),sp=0.;
+   for(int k=0;k<2;k++){float g_=k==0?47.:103.,w_=px*g_;if(w_>.6)continue;vec2 g=k==0?q*g_:mat2(.8,.6,-.6,.8)*q*g_;g+=i_+float(k)*4.3;vec2 i=floor(g);float h=wh_(i+2.7);if(h>(.10+.42*n1*n1)*(k==0?1.:1.3))continue;float u=wh_(i*1.3+5.1),r=.10+.27*u*u;vec2 o=fract(g)-.5-(vec2(wh_(i+8.),wh_(i+3.))-.5)*(1.-2.*r)*.9;
+    float l=length(o)/r+(wn_(o/r*2.2+i)-.5)*.5,b_=.13+w_/r;sp=max(sp,(1.-smoothstep(.45,.6,w_))*(.55+.45*u)*(exp(-sqr((l-.82)/b_))*.13/b_*1.7+.28*(1.-smoothstep(.85-w_/r*.5,1.+w_/r*.5,l))));}
+   float cx=q.x*34.+1.3*wn_(vec2(q.y*5.,i_)),ci=floor(cx),hr=wh_(vec2(ci,i_)),run=0.;if(hr>.66){float dx=abs(fract(cx)-.5-.3*(wh_(vec2(ci,i_+3.))-.5))/34.,top=.28-.5*wh_(vec2(ci+.5,i_)),w=.0011+.0022*hr*wn_(vec2(q.y*40.,ci)),e_=max(px,.0009);
+     run=smoothstep(top+.02,top-.03,q.y)*(1.-smoothstep(w-e_*.5,w+e_,dx))*(w/(w+px))*(.35+.65*wn_(vec2(q.y*21.,ci*3.)))*(1.-.75*in_);}
+   paneM=(dust*.55+sp*.62*(1.-.45*in_)+run*.55+sc*.55+ln*.45)*(1.-.75*min(1.,cv_*1.2))*(1.-paneD)*mix(.3,1.,paneIn);}
+ }
  `;
  // ---- materials ----
  // rough, metal, brightness for each part that differs from its paint. Metal is only set where the real thing is bare or thinly coated metal.
@@ -105,9 +120,9 @@ window.SHIPMAT=function(o){const{R,U}=o;
  // the model's greys are a little too white in full sun for naval paint
  const TONE={hull_grey:.87,panel_grey:.95,weapon_grey:.84,radome_white:.95};
  const ROPE=/^(bollards|ground_tackle|fairlead_slots|anchors)$/,mats={};
- const common='#define W_P hw\n#define WL_ .10\n'+WATERCORE+`varying float vAv;centroid varying vec3 hp,hn,hw,hr;uniform vec2 s_c64;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk,vVb;uniform vec4 s_rn,s_rf,s_rw;uniform float s_ud,ut,uday,s_g;uniform sampler2D ftex,ntex,s_map,s_paint,s_grit,s_envt;uniform samplerCube s_env;uniform vec3 s_key,s_keyc,s_wl;uniform vec2 s_wp;
+ const common='#define W_P hw\n#define WL_ .10\n#define BT_ -.28\n'+WATERCORE+`varying float vAv;centroid varying vec3 hp,hn,hw,hr;uniform vec2 s_c64;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk,vVb;uniform vec4 s_rn,s_rf,s_rw;uniform float s_ud,ut,uday,s_g;uniform sampler2D ftex,ntex,s_map,s_paint,s_grit,s_envt;uniform samplerCube s_env;uniform vec3 s_key,s_keyc,s_wl;uniform vec2 s_wp;
   uniform sampler2D s_ws,s_hf;vec4 ws_(float x,int r){float k=clamp((x+56.)*.5,0.,55.),i=floor(k);return mix(texelFetch(s_ws,ivec2(int(i),r),0),texelFetch(s_ws,ivec2(int(min(i+1.,55.)),r),0),k-i);} // wetship.js
-  float wh_(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float wn_(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(wh_(i),wh_(i+vec2(1.,0.)),f.x),mix(wh_(i+vec2(0.,1.)),wh_(i+1.),f.x),f.y);} // smooth noise without repeats, for running water
+  float sqr(float x){return x*x;}float wh_(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float wn_(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(wh_(i),wh_(i+vec2(1.,0.)),f.x),mix(wh_(i+vec2(0.,1.)),wh_(i+1.),f.x),f.y);} // smooth noise without repeats, for running water
   uniform sampler2D s_dk;uniform float s_dt;float dk_(vec2 p){float b=wn_(p*.9),l1=1.-abs(2.*wn_(p*2.1+b*1.3)-1.),l2=1.-abs(2.*wn_(p*5.3+l1*.8+9.)-1.);return b*.42+l1*l1*.36+l2*l2*.22;} // pattern of thin running water, 0..1
   // LIGHT PATTERNS ON THE HULL UNDER WATER, calculated for every pixel from its place in the water, so their lines stay sharp from any distance and are never stretched,
   // whichever way the plating faces. Two layers of cells drift in opposite directions; the light gathers on the walls between cells. Approximation: real patterns follow every single ripple.
@@ -166,16 +181,27 @@ ${hull||black?`    vec2 w1=seam(d.y+.35,2.35,.014),w2=seam(d.x+floor((d.y+.35)/2
      // fine grain of the coat: orange peel and dust, 1 to 8 mm, seen from close by. Under water the coat is rougher
      vec4 g1=texture2D(s_paint,d*3.7+.13),g2=texture2D(s_paint,d.yx*.62+.4);float uw=1.-smoothstep(-.75,-.45,hp.y);slopeN.xy+=(g1.rg*2.-1.)*mix(.05,.16,uw)+(g2.rg*2.-1.)*mix(.03,.10,uw);c*=1.+(g1.a-.5)*mix(.03,.10,uw)+(g2.a-.5)*mix(.02,.10,uw);slopeN.xy+=vec2(w2.x,w1.x)*.45*uw;}`:''}
     // runs of rain and salt below louvres, doors and fittings: thin, broken, pale at the edges
-    // underwater paint: smooth matt coating. Water running past leaves long, faint differences in tone and shine along the ship, no growth and no rust
-    {float uw=1.-smoothstep(-.75,-.45,hp.y);vec4 F=texture2D(s_paint,vec2(d.x*.035,d.y*.31)+.17),F2=texture2D(s_paint,vec2(d.x*.21,d.y*1.1)+.6);float wear=smoothstep(.5,.78,F.a*.6+big*.4);
-     c=mix(c,c*vec3(1.5,1.56,1.6)*(.80+.44*F.a+.2*(F2.a-.5))+vec3(.018,.022,.025)*wear,uw);rough=mix(rough,.62-.12*wear+(F2.b-.5)*.12,uw);
-     c=mix(c,c*1.35+.018,uw*smoothstep(.93,.99,edge)*.5);}
-    vec2 th=texture2D(ntex,vec2(d.x*1.3,d.y*.045)).rg;float rn=run*smoothstep(.42,.68,th.x*.75+big*.25);
+${hull||black?`    // BELOW THE WATERLINE: a thin black boot topping from WL_ down to BT_, then red anti-fouling paint. The boot topping ends 10 cm above the waterline at which the ship really floats
+    // (measured: mean sea level at the hull 0.00 to 0.07 m in all seas and speeds). Signs of use: laps of the roller, long streaks where the water runs past, older and darker coats showing through,
+    // chalky places, a film of slime under the waterline, scratches down to the primer, prints of the docking blocks. No growth and no rust. EST: shades and widths.
+    float bt=${hull?'(1.-smoothstep(-.5,.5,(hp.y-WL_)/(fwidth(hp.y)+1e-4)))*step(abs(hn.y),.9)':'1.'};
+    if(bt>0.){vec4 F=texture2D(s_paint,vec2(d.x*.035,d.y*.31)+.17),F2=texture2D(s_paint,vec2(d.x*.21,d.y*1.1)+.6),F3=texture2D(s_paint,d*.47+.23);float l1=lineN(vec2(d.x*1.1,d.y*.06)),l2=lineN(vec2(d.x*.043,d.y*.9)+.3),
+      rd=1.-smoothstep(-.5,.5,(hp.y-BT_-(lineN(vec2(d.x*.9,.37))-.5)*.016)/(fwidth(hp.y)+1e-4)),fw_=max(fwidth(d.x),fwidth(d.y));
+     // boot topping: rubbed grey by the waves and by boats, with small chips
+     vec3 k_=vec3(.052,.055,.060)*(.80+.40*F2.a+.5*(P2.a-.5));k_=mix(k_,vec3(.150,.155,.155),.55*smoothstep(.50,.74,F2.a*.45+l1*.35+big*.2));k_=mix(k_,vec3(.30,.31,.31),.6*smoothstep(.80,.88,P.a*.6+F3.a*.4)*smoothstep(.5,.65,big));
+     // anti-fouling: laid with a roller in lanes of 0.9 m, every lane a little different and darker where two overlap
+     vec2 lp=vec2(d.x/5.2,d.y/.92);lp.x+=.37*floor(lp.y);float la=fract(sin(dot(floor(lp),vec2(12.7,39.1)))*731.),lb=abs(fract(lp.y)-.5)*.92;vec3 r_=vec3(.225,.046,.034)*(.80+.10*la+.34*F.a+.20*(F2.a-.5)+.16*(P2.a-.5)+.10*(P.a-.5));r_*=1.-.08*smoothstep(.40,.455,lb+.03*(F3.a-.5))*(1.-smoothstep(.1,.5,fw_));
+     float wo=smoothstep(.50,.72,F.a*.40+big*.35+l2*.25);r_=mix(r_,vec3(.112,.030,.026)*(.85+.3*F3.a),wo*.55);r_=mix(r_,vec3(.30,.105,.082),.38*smoothstep(.56,.80,F2.a*.55+F3.a*.45)*(1.-wo));
+     float sl=smoothstep(-2.3,-.35,hp.y)*smoothstep(.36,.70,l1*.55+P2.a*.30+big*.15);r_=mix(r_,vec3(.060,.052,.028)*(.8+.4*F3.a),sl*.60);
+     float sc_=smoothstep(.66,.76,texture2D(s_paint,vec2(d.x*.26+d.y*.55,d.y*.07-d.x*.02)).a)*smoothstep(.52,.66,big)*smoothstep(.50,.62,F3.a);r_=mix(r_,vec3(.26,.235,.215),sc_*.45);
+     if(hn.y<-.86){vec2 b_=vec2(abs(fract(hp.x/1.5)-.5)*1.5-.20,min(abs(hp.z),abs(abs(hp.z)-3.1))-.42);float e_=max(b_.x,b_.y)+.05*(F3.a-.5);r_=mix(r_,vec3(.135,.036,.030),.55*(1.-smoothstep(-.02-fw_,.02+fw_,e_)));}
+     r_=mix(r_,r_*1.3+vec3(.03,.026,.024),smoothstep(.93,.99,edge)*.45);
+     if(sunk)r_*=vec3(5.6,2.3,2.); // water takes the red out of the light within a few metres and the paint would look black; eyes used to blue light still see it as a dull red close by
+     c=mix(c,mix(k_,r_,rd),bt);rough=mix(rough,mix(.50-.10*wo,.66-.10*wo-.12*sl,rd)+(F2.b-.5)*.12+(P.b-.5)*.10,bt);}
+`:''}    vec2 th=texture2D(ntex,vec2(d.x*1.3,d.y*.045)).rg;float rn=run*smoothstep(.42,.68,th.x*.75+big*.25);
     c*=1.-rn*vec3(.1,.115,.14);rough+=rn*.14;
     float salt=smoothstep(.55,.78,th.y)*smoothstep(5.5,.8,hp.y)*(.35+.65*P2.a);
-${hull?`    // the black paint ends 10 cm above the waterline at which the ship really floats (measured: mean sea level at the hull 0.00 to 0.07 m in all seas and speeds)
-    float bt=(1.-smoothstep(-.5,.5,(hp.y-WL_)/(fwidth(hp.y)+1e-4)))*step(abs(hn.y),.9);c=mix(c,vec3(.115,.12,.128)*(.9+.2*P2.a),bt);rough+=bt*.08;
-    // hull side: dried spray low down, scuffs where tugs and fenders lie, a little soot by the uptakes
+${hull?`    // hull side: dried spray low down, scuffs where tugs and fenders lie, a little soot by the uptakes
     float low=smoothstep(3.6,.4,wl),Dm_=sunk?1.:max(wetAt(hp,normalize(hn),ao).y,HF.g*hfk);// dried salt: a pale bloom where spray lands and dries, thicker towards the waterline and the bow, washed into thin vertical runs
     {float bw_=smoothstep(8.,46.,hp.x),hi_=smoothstep(mix(3.4,6.6,bw_),.7,hp.y),cl_=smoothstep(.38,.75,P2.a*.45+big*.35+lineN(vec2(d.x*.43,d.y*.021))*.35),st_=smoothstep(.45,.72,lineN(vec2(d.x*2.3,d.y*.03)+.2));
      float sa_=clamp(salt*.20+hi_*(.05+.17*cl_)*(.55+.6*st_)+low*.07*P2.a,0.,.34)*(1.-wetl)*(1.-Dm_)*(1.-bt);c=mix(c,vec3(.77,.775,.765),sa_);rough+=sa_*.55;}
@@ -207,7 +233,7 @@ ${n=='weapon_grey'||n=='panel_grey'?`    // hands and ropes: polished edges on m
 `:dome?'    c*=1.+(P2.a-.5)*.035+(P.a-.5)*.02;slopeN.xy*=.5;float rn=run*smoothstep(.45,.7,lineN(vec2(d.x*1.7,d.y*.045)));c*=1.-rn*vec3(.05,.06,.08);c*=1.-close*.12;\n'
  :rub?'    c*=1.+(P2.a-.5)*.3+(P.a-.5)*.14;c=mix(c,vec3(.2,.2,.195),smoothstep(.55,.85,P2.a*.6+big*.4)*.1);slopeN.xy*=1.4;c*=1.-close*.2;\n'
  :`    c*=1.+(P2.a-.5)*.16+(P.a-.5)*.1;c*=1.-close*.22;rough+=(P2.b-.5)*.15;{float ed=smoothstep(.88,.98,edge+(P.a-.5)*.1);c=mix(c,c*1.5+.03,ed*met*.6);}
-`}${decal?'    c=mix(vec3(.07,.075,.08),vec3(.55,.56,.55),step(hp.y,WL_))*(.9+.2*P2.a);float A=texture2D(s_dec,vAt).r;A*=.9-.35*smoothstep(.5,.85,P2.a*.5+lineN(d*.7)*.5);diffuseColor.a=A;\n':''}
+`}${decal?'    c=mix(vec3(.07,.075,.08),vec3(.60,.60,.575),step(hp.y,WL_))*(.9+.2*P2.a);float A=texture2D(s_dec,vAt).r;A*=.9-.35*smoothstep(.5,.85,P2.a*.5+lineN(d*.7)*.5);diffuseColor.a=A;\n':''}
 ${hull||black||decal?`    // WATER RUNNING DOWN THE SIDE. The calculation has cells of 11 x 13 cm; threads, ripples and torn foam finer than that are added here and ride down with the water
     float wFoam=0.,hf_=0.;if(hfk>0.&&HF.r+HF.b>.01){float px_=length(fwidth(hp.xy)),x_=hp.x+(wn_(vec2(hp.x*.8,hp.y*.7))-.5)*.5+(wn_(vec2(hp.x*4.,hp.y*2.6))-.5)*.10,
       n1=wn_(vec2(x_*6.5,(hp.y+s_dt*1.05)*1.25)),n2=wn_(vec2(x_*17.,(hp.y+s_dt*1.5)*3.1)),fi=mix(.5,n1*.62+n2*.38,smoothstep(.25,.05,px_)),h_=HF.r*hfk;
@@ -223,7 +249,7 @@ ${hull||black||decal?`    // WATER RUNNING DOWN THE SIDE. The calculation has ce
       // it dries in patches: thin places first, corners and seams last. Soft and faint, so that wet paint never looks like a painted pattern
       Wd=smoothstep(0.,mix(.9,.62,${lid?'0.':'up_'}),Wd*1.3-mix(.14,.42,${lid?'0.':'up_'})*(1.-Wd)*mix(ru_,1.-po_,up_)*1.4+close*.15*Wd);
       // rings where drops fall into standing water
-      if(s_rn.z>.03&&up_>.5&&fw_<.02&&Wf>.05){vec2 g=hp.xz*6.5,i=floor(g);float h=wh_(i),tt=ut*1.7+h*9.,k_=floor(tt);tt-=k_;vec2 o=fract(g)-.5-(vec2(wh_(i+k_),wh_(i-k_))-.5)*.5;float l=length(o),r_=tt*.45,on_=step(wh_(i+k_*3.1),s_rn.z*.9)*(1.-tt)*exp(-pow((l-r_)*16.,2.));slopeN.xy+=o/max(l,.03)*sin((l-r_)*60.)*on_*.35*(1.-fw_/.02)*Wf;}
+      if(s_rn.z>.03&&up_>.5&&fw_<.02&&Wf>.05){vec2 g=hp.xz*6.5,i=floor(g);float h=wh_(i),tt=ut*1.7+h*9.,k_=floor(tt);tt-=k_;vec2 o=fract(g)-.5-(vec2(wh_(i+k_),wh_(i-k_))-.5)*.5;float l=length(o),r_=tt*.45,on_=step(wh_(i+k_*3.1),s_rn.z*.9)*(1.-tt)*exp(-sqr((l-r_)*16.));slopeN.xy+=o/max(l,.03)*sin((l-r_)*60.)*on_*.35*(1.-fw_/.02)*Wf;}
      }}
 ${lid?`    Wf*=1.-.85*smoothstep(.45,.8,hn.y); // hatches, lids and gun housings stand proud of the deck: water runs off them and leaves them damp, it does not lie there as a pool
 `:''}    ${hull||black||decal?'Wd=max(Wd,HF.g*hfk);Wf=max(Wf*(1.-hfk*.6),hf_*.85);':''}Wd=max(Wd,sunk?0.:wetl);Wf=max(Wf,sunk?0.:wetl*.7);
@@ -279,7 +305,9 @@ ${glass||pane?'     if(r<.2)rad=textureLod(s_envt,vec2(atan(rw.z,rw.x)*.15915494
       vec3 n0=inverseTransformDirection(normalize(vNormal),viewMatrix),rd=-inverseTransformDirection(geometry.viewDir,viewMatrix);bool in_=paneIn>.5;
       vec3 rr=normalize(rd-(nw-n0)*1.5+vec3(0.,.05,0.)),sk_=textureLod(s_envt,vec2(atan(rr.z,rr.x)*.15915494+.5,sqrt(abs(rr.y))),1.).rgb*mix(vec3(.3,.42,.5),vec3(1.),smoothstep(-.06,.05,rr.y)),av_=textureLod(s_env,vec3(0.,.35,0.)+(in_?rd:n0)*.6,5.).rgb;
       // dark rim, where the light leaves sideways, and a bright spot of sky low in the drop
-      float rim_=1.-.62*smoothstep(.55,1.,paneR),sp_=pow(saturate(dot(normalize(nw-n0+vec3(0.,1e-4,0.)),vec3(0.,-1.,0.))),3.)*smoothstep(.25,.6,paneR)*smoothstep(1.,.8,paneR);paneC=in_?sk_*rim_*1.1+av_*sp_*1.3:sk_*.30*rim_+av_*(.14+.6*sp_);paneF=av_*(in_?.8:.3);if(in_){reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.1;}}`:''}
+      float rim_=1.-.62*smoothstep(.55,1.,paneR),sp_=pow(saturate(dot(normalize(nw-n0+vec3(0.,1e-4,0.)),vec3(0.,-1.,0.))),3.)*smoothstep(.25,.6,paneR)*smoothstep(1.,.8,paneR);paneC=in_?sk_*rim_*1.1+av_*sp_*1.3:sk_*.30*rim_+av_*(.14+.6*sp_);if(in_)paneC=mix(paneC,av_*.86,.6*paneX);
+      // dust and salt scatter light forwards: hardly seen under an even sky, bright near the Sun
+      {float f_=max(dot(rd,s_key),0.);f_*=f_;paneG=av_*(in_?.62:.35)+s_keyc*(1.-s_g)*smoothstep(-.01,.05,s_key.y)*(in_?.10+.55*pow(f_,3.)+1.3*pow(f_,24.):.12);paneM*=.26+.34*pow(f_,3.);}paneF=av_*(in_?.8:.3);if(in_){reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.1;}}`:''}
 ${glass||pane?'':`     // The low Sun mirrored at a flat angle in a whole painted plate: far brighter than white, so the plate became an evenly white area with a hard outline and a square glow.
      // The brightness above that of a sunlit wall is compressed, so the sheen keeps its shades from one part of the plate to the other. Wet places may shine more.
      {float x_=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b)),c_=mix(.3,.9,filmK);reflectedLight.directSpecular*=pow(1.+x_/c_,-.75);}
@@ -299,7 +327,7 @@ ${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(u
    // glass lets the room behind it through: only what it mirrors and what stands on it is added. Haze must count by the same share
    if(pane)s.fragmentShader=s.fragmentShader.replace('vec3 slopeN;','vec3 slopeN;'+PANEWATER).replace('#include <output_fragment>',`float fr_=.04+.96*pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),5.);fr_=min(1.,fr_*(paneIn>.5?.25:1.8));
     float tint_=paneIn>.5?.03:.64,al_=clamp(fr_+(1.-fr_)*tint_,0.,1.);vec3 on_=reflectedLight.directSpecular+reflectedLight.indirectSpecular+vec3(.004,.010,.012)*uday*(1.-fr_)*(paneIn>.5?.15:1.); // clear glass from inside, as ships' rules ask; from outside it looks dark, 64 % of the light from the room stays behind it
-    al_=mix(al_,1.,paneV);on_=mix(on_,paneF,paneV);al_=mix(al_,1.,paneD*.93);on_=mix(on_,paneC*(paneIn>.5?1.-tint_*.6:1.)+(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*(paneIn>.5?.3:1.),paneD*.93);gl_FragColor=vec4(on_,al_);`).replace('#include <fog_fragment>','gl_FragColor.rgb/=al_;\n#include <fog_fragment>\ngl_FragColor.rgb*=al_;')};
+    al_=mix(al_,1.,paneM);on_=mix(on_,paneG,paneM);al_=mix(al_,1.,paneV);on_=mix(on_,paneF,paneV);al_=mix(al_,1.,paneD*.93);on_=mix(on_,paneC*(paneIn>.5?1.-tint_*.6:1.)+(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*(paneIn>.5?.3:1.),paneD*.93);gl_FragColor=vec4(on_,al_);`).replace('#include <fog_fragment>','gl_FragColor.rgb/=al_;\n#include <fog_fragment>\ngl_FragColor.rgb*=al_;')};
   return m};
  for(const[k,v]of Object.entries(MODEL.mats))mats[k]=/flag/.test(k)?new THREE.MeshPhongMaterial({color:new THREE.Color(...v.Kd),specular:new THREE.Color(.03,.03,.03),shininess:10,side:THREE.DoubleSide}):make(k,v.Kd.map(c=>c*(TONE[k]||1)));
 

@@ -83,7 +83,7 @@ input{vertical-align:middle;width:140px}
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
 <script src="audio/sounds.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
-<script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/shade.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
+<script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/shade.js"></script><script src="audio/glasshit.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
@@ -194,7 +194,8 @@ const fx_=FX({R,scene,cam,ship,hullRoot,U,height,surf,pes}),WASH={wm:{value:new 
 const drive=PROPULSION({scene,cam,U,hullRoot,common:COMMON,waterlight:WATERLIGHT,look,wash:WASH});
 const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,flow,height,bow}),deckw=DECKWATER({cam,U,height}),trees=TREES({scene,U,cam,islands:()=>terrain&&terrain.islands}),towns=TOWNS({scene,U,cam,islands:()=>terrain&&terrain.islands}),shoreSpray=SHORESPRAY({U,cam,bow,islands:()=>terrain&&terrain.islands});deckw.bind(bow);bow.deck(deckw);const anchors=ANCHORS({bow,height,cam}),film=HULLFILM({R});
 const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
-steps=STEPS(audio);const shadeSound=SHADESOUND(audio);
+steps=STEPS(audio);const shadeSound=SHADESOUND(audio),glassSound=GLASSHIT(audio);
+PANES.heard=(i,u,v,k)=>{if(!WALK.on||PANES.room.value<.5)return;const q=PANES.L[i].p,dx=q[0]-WALK.pos[0],dz=q[2]-WALK.pos[1];glassSound(k,Math.sin(Math.atan2(dz,dx)-WALK.yaw),Math.hypot(dx,dz))};
 $('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
 // what the instruments on the bridge show: taken from the simulation when one of them needs it
 const DATE=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short',year:'numeric',hour12:false});

@@ -2,7 +2,7 @@
 // The film takes away most of the light and nearly all glare, and one still sees the sea through it. Rolled out, it also stops the sunshine that would fall into the room, through the shadow map.
 // The housings and guides belong to the model (tools/bridge-room/room.js); film and bar are drawn here: one mesh each for all windows, moved in the shader.
 // EST: how much light the film lets through (24 %), size of housing and bar, how fast a hand pulls it. Fitted to every navigation window, as Alcon found for ships of this kind.
-window.BRIDGESHADES=function({look,group,sound}){const N=15,TOP=.283,END=-.338,IN=.128,V3=THREE.Vector3,L=PANES.L.slice(0,N),pull=new Float32Array(N),sway=new Float32Array(N),S=look.S,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+window.BRIDGESHADES=function({look,group,sound}){const N=15,TOP=.283,END=-.338,IN=.128,REACH=2.1,V3=THREE.Vector3,L=PANES.L.slice(0,N),pull=new Float32Array(N),sway=new Float32Array(N),S=look.S,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const st=L.map(()=>({want:0,x:0,v:0,s:0,sv:0,on:false})),U_={...S,b_sh:{value:pull},b_sw:{value:sway}};
  // film: 6 x 14 points a window. bar: a flat round-edged rod with a grip in the middle. at: place across and down (0..1), or place around the bar in metres
  const build=bar=>{const P=[],X=[],Y=[],M=[],A=[],I=[];L.forEach((q,i)=>{const w=q.w+.026,add=(a,b,c,nu,nv,nn)=>{P.push(...q.p);X.push(...q.X);Y.push(...q.Y);M.push(a,b,c,i);A.push(nu,nv,nn);return P.length/3-1};
@@ -14,7 +14,7 @@ window.BRIDGESHADES=function({look,group,sound}){const N=15,TOP=.283,END=-.338,I
   void main(){int i=int(mm.w+.5);float d=b_sh[i],l=d*${(TOP-END).toFixed(3)},w=b_sw[i];vec3 n=cross(px,py),nn;float v,h;
    ${bar?`v=${TOP}-l+mm.y;h=mm.z-w*.02;nn=px*an.x+py*an.y-n*an.z;`:`// the film hangs a little loose while it moves and is drawn flat by the bar at rest
    float t=mm.y,b=sin(3.14159*t);v=${TOP}-l*t;h=.004*b*d+w*(b*.016*sin(mm.x*5.+float(i))+-.02*t);nn=normalize(-n+py*(3.14159*cos(3.14159*t)*(.004*d+w*.016*sin(mm.x*5.+float(i)))/max(l,.08))-px*b*w*.08*cos(mm.x*5.+float(i)));`}
-   vec4 p=modelMatrix*vec4(position+px*mm.x+py*v-n*(${IN}+h),1.);vP=(b_to*p).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*nn);vF=vec2(mm.x,l*mm.y);vec4 m=viewMatrix*p;vFogDepth=-m.z;gl_Position=projectionMatrix*m;${bar?'':`if(d<.004)gl_Position=vec4(2.,2.,2.,1.);`}}`;
+   vec4 l_=vec4(position+px*mm.x+py*v-n*(${IN}+h),1.),p=modelMatrix*l_;vP=(b_to*p).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*nn);vF=vec2(mm.x,l*mm.y);vec4 m=modelViewMatrix*l_;vFogDepth=-m.z;gl_Position=projectionMatrix*m;${bar?'':`if(d<.004)gl_Position=vec4(2.,2.,2.,1.);`}}`;
  const film=new THREE.ShaderMaterial({uniforms:U_,vertexShader:VS(false),side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,fragmentShader:`uniform vec3 b_sun,b_sunc;varying vec3 vP,vN;varying vec2 vF;${look.FOG}${look.ROOM}
   void main(){vec3 v=normalize(b_eye-vP),n=normalize(vN);bool in_=dot(vP-b_eye,vN)<0.;n=in_?n:-n;float nv=max(dot(n,v),.05);
    // embossed in fine diagonal lines, seen only close by
@@ -33,8 +33,8 @@ window.BRIDGESHADES=function({look,group,sound}){const N=15,TOP=.283,END=-.338,I
   use(i){const q=st[i];q.want=q.want?0:1;q.t=0;sound&&sound(i,q.want)},
   // the way from o along d (ship axes): the window it meets, for the hand and for the Sun
   pane(o,d,m=0){for(let i=0;i<N;i++){const q=L[i],k=dot(d,q.n);if(k<.05)continue;const t=dot([q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]],q.n)/k;if(t<0)continue;const p=[o[0]+d[0]*t-q.p[0],o[1]+d[1]*t-q.p[1],o[2]+d[2]*t-q.p[2]],u=dot(p,q.X),v=dot(p,q.Y);if(Math.abs(u)<q.w+.02+m&&Math.abs(v)<.35+m)return{i,u,v,dist:t,edge:Math.min(q.w+.012-Math.abs(u),.33-Math.abs(v))}}return null},
-  // what the hand can reach, for interact.js
-  find(o,d){const h=api.pane(o,d,.02);return h&&h.dist<2.7?{id:'shade'+h.i,dist:h.dist,label:st[h.i].want?'Raise sunscreen':'Lower sunscreen',use:()=>api.use(h.i)}:null},
+  // what the hand can reach, for interact.js: the window must be within REACH metres of the eye
+  find(o,d){const h=api.pane(o,d,.02);return h&&h.dist<REACH?{id:'shade'+h.i,dist:h.dist,label:st[h.i].want?'Raise sunscreen':'Lower sunscreen',use:()=>api.use(h.i)}:null},
   update(dt,near,inside){area=0;let any=false;for(let i=0;i<N;i++){const q=st[i];
     if(q.x!==q.want||q.v!==0||Math.abs(q.s)+Math.abs(q.sv)>1e-4){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){q.t+=h;
       // the hand: takes hold, draws evenly, slows down before the end. Upwards the spring of the roll does it, held back by its brake

@@ -28,15 +28,23 @@ Three kinds of light were calculated with the shape and are kept apart: daylight
 
 ## Sunscreens (0.18.0)
 
-One on each of the 15 windows of the wheelhouse, within 2.7 m of the eye. Housing and guides are part of the room model; film and bar are drawn by `shades.js` with the same measures. `state[i]`: `want` 0 or 1, `x` how far it is down, `s` how much the film swings. The hand takes about 1.2 s, slows down before the end and can be turned back at any moment. A closed screen lets 24 % of the light through, stops the sunshine in the room by the shadow map, darkens the room a little and takes most of the glare away. The rear door of the model has a round window with a cover, there are no doors to the wings, so there are no door screens yet.
+One on each of the 15 windows of the wheelhouse, within 2.1 m of the eye, measured along the view (`REACH` in `shades.js`; before 0.21.0 2.7 m). Housing and guides are part of the room model; film and bar are drawn by `shades.js` with the same measures. `state[i]`: `want` 0 or 1, `x` how far it is down, `s` how much the film swings. The hand takes about 1.2 s, slows down before the end and can be turned back at any moment. A closed screen lets 24 % of the light through, stops the sunshine in the room by the shadow map, darkens the room a little and takes most of the glare away. The rear door of the model has a round window with a cover, there are no doors to the wings, so there are no door screens yet.
 
 ## The Sun in the eyes (0.18.0)
 
 A soft veil of light towards the Sun, only while its light reaches the eye through a pane: not behind frames, the roof, a sunscreen, clouds or the horizon. The mast and the gun in front of the Sun are not asked. Strongest at a low Sun.
 
+Since 0.21.0 it really hinders: the veil is more than twice as strong and wider, it covers the sea near the Sun and the instruments below the window, and the eye closes itself down (`squint` in `look.js`), so the room falls dark by up to 42 %. With a low Sun hidden by the edge of the roof, its glitter on the sea blinds about half as strongly. A lowered sunscreen takes 86 % of it away; the eye opens again within a second or two. Estimated by eye.
+
 ## Walking
 
-1.56 m/s ahead, 1.14 sideways, 0.96 backwards (20 % faster since 0.17.0, Alcon's wish), about 0.2 s to start and to stop, uphill slower. Eyes 1.68 m above the floor, field of view 60 degrees. The body leans against the roll of the ship, a moment late and not completely. The person is a circle of 0.28 m that slides along walls and furniture (`walk` in the model). No running, crouching or jumping. The blur comes only from turning the head, as long as 1/80 s.
+1.79 m/s ahead, 1.31 sideways, 1.10 backwards (15 % faster since 0.21.0, 20 % since 0.17.0, Alcon's wish), about 0.2 s to start and to stop, uphill slower. Eyes 1.68 m above the floor, field of view 60 degrees. The body leans against the roll of the ship, a moment late and not completely. The person is a circle of 0.28 m that slides along walls and furniture (`walk` in the model). No running, crouching or jumping. The blur comes only from turning the head, as long as 1/80 s.
+
+Since 0.21.0 the walker feels the sea a little more: the body evens out 54 % of the roll and pitch instead of 68 %, a little later; when the deck starts to tip, the head swings up to 7 cm to the low side; the knees give up to 4.5 cm; uphill costs more speed. The head never comes nearer than 24 cm to a wall or furniture, so nothing is cut open by the view.
+
+## Flicker of displays, dials and labels, corrected in 0.21.0
+
+Labels, louvres, dials and displays lie 1 to 3 mm in front of their panels. The shaders of the room worked out positions in the world first and then moved them to the camera. The world is measured from a fixed point, the ship is 20 km and more away from it, and the graphics card keeps about 7 digits: positions jumped by 2 mm and front and back changed places. The room now uses the position relative to the camera (`modelViewMatrix`), which JavaScript works out with 15 digits. Rule for every new shader on the ship: `projectionMatrix * modelViewMatrix * position`, never `viewMatrix * modelMatrix`.
 
 ## Binoculars (0.17.0)
 

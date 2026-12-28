@@ -8,7 +8,10 @@ module.exports=(K,H)=>{const F=H.F,sym=L=>L.concat(L.slice().reverse().map(p=>[p
  const optic=(n,r,d=.03)=>{P(n,'metal_dark');K.lathe([[r*1.28,0],[r*1.28,d*.8],[r*1.2,d],[r*1.04,d],[r,d*.7],[r,.004]],24,[0,0,0],[0,0,1]);P(n,'glass_dark');K.lathe([[r*1.02,.004],[r*.6,.004+r*.1],[0,.004+r*.14]].map(p=>p),20,[0,0,0],[0,0,1])};
  // ---------------- 76 mm gun: base ring, faceted shield, barrel slot with mantlet, stepped barrel
  {const n='gun_76mm';at(T.move(36.67,0,0),()=>{P(n,'metal_dark');K.lathe([[1.78,5.73],[1.78,5.8],[1.72,5.83],[1.62,5.86],[1.62,6.0],[1.5,6.05]],56,[0,0,0],[0,1,0]);bolts(n,1.71,32,5.81,.026);P(n,'rubber_black');K.lathe([[1.52,5.98],[1.46,6.07]],48,[0,0,0],[0,1,0])});
-  const r0=[[34.83,.99],[35.12,1.42],[37.77,1.42],[38.71,.62]],r1=[[34.88,.94],[35.17,1.38],[37.66,1.33],[38.61,.6]],r2=[[35.22,.71],[35.42,.99],[37.22,.97],[37.86,.45]],r3=[[35.47,.55],[35.62,.78],[36.97,.76],[37.41,.35]];
+  // every wall is one flat plate: its edges run in the same direction at every height. Otherwise the wall is bent, and light shows the bend as a slanting line across it.
+  // xr, xf: rear and front end; x1, x2: ends of the side wall; z: half width
+  const plan=(xr,x1,x2,xf,z)=>[[xr,z-(x1-xr)*1.483],[x1,z],[x2,z],[xf,z-(xf-x2)*.851]];
+  const r0=plan(34.83,35.12,37.77,38.71,1.42),r1=plan(34.88,35.17,37.66,38.61,1.36),r2=plan(35.22,35.42,37.22,37.86,.98),r3=plan(35.47,35.62,36.97,37.41,.77);
   K.part(n,'weapon_grey',{big:1});K.tower([ring(6.05,r0),ring(7.38,r1),ring(8.38,r2),ring(8.58,r3)],.03,3);
   // barrel slot: dark opening framed by two cheeks
   P(n,'rubber_black');const S=[[38.685,6.72],[38.625,7.385],[37.88,8.33]].map(p=>[p[0]+.012,p[1]+.008]);for(let i=0;i<2;i++)K.face([[S[i][0],S[i][1],.24],[S[i][0],S[i][1],-.24],[S[i+1][0],S[i+1][1],-.24],[S[i+1][0],S[i+1][1],.24]]);

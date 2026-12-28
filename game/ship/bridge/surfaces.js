@@ -20,7 +20,7 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
   b_lp:at(data.lamps.map(q=>new V3(...q))),t_lea:at(T.leather),t_stu:at(T.studs),t_bru:at(T.brushed),t_woo:at(T.wood),t_flo:at(T.floor),t_gra:at(T.grain),fogColor:at(new THREE.Color()),fogNear:at(1),fogFar:at(1)};
  const tones=data.tones,NT=tones.length,TA=at(tones.map(t=>new THREE.Vector4(...t[0],t[1]))),TB=at(tones.map(t=>new V3(t[2],t[3],t[4])));
  const vs=`uniform mat4 b_to;uniform vec4 b_ta[${NT}];uniform vec3 b_tb[${NT}];attribute vec2 det;attribute vec3 lit;attribute vec2 lu;attribute float tone;varying vec3 vP,vN,vL;varying vec4 vD;flat varying vec4 vC;flat varying vec4 vM;varying float vFogDepth;
-  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=(b_to*w).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*normal);vL=lit;vD=vec4(det,lu);int t=int(tone+.5);vC=b_ta[t];vM=vec4(b_tb[t],tone);vec4 m=viewMatrix*w;vFogDepth=-m.z;gl_Position=projectionMatrix*m;}`;
+  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=(b_to*w).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*normal);vL=lit;vD=vec4(det,lu);int t=int(tone+.5);vC=b_ta[t];vM=vec4(b_tb[t],tone);vec4 m=modelViewMatrix*vec4(position,1.);vFogDepth=-m.z;gl_Position=projectionMatrix*m;}`;
  // what the room mirrors, seen from p in direction r; k: roughness
  const ROOM=`uniform samplerCube s_env;uniform mat3 b_rot;uniform vec3 b_day,b_lamp,b_glow,b_spot,b_eye;uniform vec3 b_lp[${data.lamps.length}];
   const float RH=12.99,RF=11.;
@@ -64,7 +64,7 @@ window.BRIDGELOOK=function({U,surf,data}){const V3=THREE.Vector3,at=v=>({value:v
    vec3 o=dif+spec;if(id>22.5&&id<23.5)o+=b_spot;
    gl_FragColor=vec4(air_(o),1.);}`;
  // a display: the picture shines by itself, the glass in front of it mirrors a little, with a matt finish
- const dv=`uniform mat4 b_to;varying vec2 q;varying vec3 vP,vN;varying float vFogDepth;void main(){q=uv;vec4 w=modelMatrix*vec4(position,1.);vP=(b_to*w).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*normal);vec4 m=viewMatrix*w;vFogDepth=-m.z;gl_Position=projectionMatrix*m;}`;
+ const dv=`uniform mat4 b_to;varying vec2 q;varying vec3 vP,vN;varying float vFogDepth;void main(){q=uv;vec4 w=modelMatrix*vec4(position,1.);vP=(b_to*w).xyz;vN=mat3(b_to)*(mat3(modelMatrix)*normal);vec4 m=modelViewMatrix*vec4(position,1.);vFogDepth=-m.z;gl_Position=projectionMatrix*m;}`;
  const df=`uniform sampler2D page;uniform float lum;varying vec2 q;varying vec3 vP,vN;${FOG}${ROOM}void main(){vec3 n=normalize(vN),v=normalize(b_eye-vP),c=pow(texture2D(page,q).rgb,vec3(2.2));float nv=max(dot(n,v),.02);
    vec3 o=(c+vec3(.0025,.003,.0035))*lum*(.45+.55*smoothstep(0.,.6,nv))+b_day*.006+room_(vP,reflect(-v,n),.02)*(.022+.7*pow(1.-nv,5.));gl_FragColor=vec4(air_(o),1.);}`;
  const solid=new THREE.ShaderMaterial({uniforms:{...S,b_ta:TA,b_tb:TB},vertexShader:vs,fragmentShader:fs,side:THREE.DoubleSide});solid.name='bridge-inside';

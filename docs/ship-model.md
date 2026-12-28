@@ -54,6 +54,10 @@ Real card: not measured yet.
 - Clouds (clouds.js): a low heap beside a tall one is now shaded from the average around it; before it looked like a pale ball in front of the dark cloud.
 - Checks: ship movement identical, 88 shaders within 16 textures, 29 changed shaders pass the Windows compiler, drawing time without a graphics card 2,734 ms (before 2,768), flicker 1,447 bright dots per picture (before 1,664). A real graphics card has not been measured.
 
+## 76 mm gun (0.21.0)
+
+The side walls of the housing were slightly bent: their upper and lower edges ran in different directions, so each wall was built from two triangles with a crease, which light showed as a slanting line. Every wall is one flat plate now (`plan` in arms.js); the sizes changed by at most 5 cm. The surface map was worked out again.
+
 ## Shadows and the low Sun on painted plates (2026-12-27, 22:30)
 
 - Before: one square shadow picture of 150 x 150 m with 2048 x 2048 points, 7 cm apart, and every shadow moved 25 cm away from its object. The points showed as a staircase.

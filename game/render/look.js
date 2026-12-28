@@ -56,7 +56,7 @@ float tong(vec2 a,float B){float q=a.y/B;return .30+.34*sin(a.x*3.1-time*.8+1.1)
 
 // THE SUN IN THE EYES, while standing on the bridge (ship/bridge/glare.js): a soft, wide veil of light around the direction of the Sun, sd in camera axes, sd.w its strength.
 // It has no edge and no shape of its own; the frames of the windows stand dark against it.
-uniform vec4 sd;uniform vec3 sdc;vec3 dazzle(){float a=2.-2.*dot(normalize(vec3((v*2.-1.)*wet.yz,-1.)),sd.xyz),k=.42*exp(-a*22.)+.30/(1.+a*14.)+.16*exp(-a*1.6);return max(sdc*sd.w*k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.004,0.);}
+uniform vec4 sd;uniform vec3 sdc;uniform float sq_;vec3 dazzle(){float a=2.-2.*dot(normalize(vec3((v*2.-1.)*wet.yz,-1.)),sd.xyz),k=.46*exp(-a*22.)+.34/(1.+a*10.)+.20*exp(-a*1.5);return max(sdc*sd.w*k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.004,0.);}
 uniform float camy;bool land_(vec2 u,float d){float e=dot(hzn,vec3(u/uvs*2.-1.,1.));return d<52000.&&camy+e*d>1.2+d*.00006;}
 vec3 farsoft(vec2 u,vec2 lim,vec3 c){float e=dot(hzn,vec3(v*2.-1.,1.)),k=exp(-e*e/.0006);if(k<.04)return c;float d=ld(u);if(d<1800.||land_(u,d))return c;
  vec4 s=vec4(c,1.);float st=max(tx.y,1./950.)*1.5;for(int i=0;i<8;i++){float a=float(i<4?i-4:i-3);vec2 q=clamp(u+vec2(a*(i-i/2*2==0?.5:-.5)*st*uvs.x/css.x*css.y,a*st),tx*.5,lim);float dq_=ld(q);if(dq_<1500.||land_(q,dq_))continue;vec3 g=textureLod(map,q,0.).rgb;if(bad(g)<.5&&min(g.r,min(g.g,g.b))>=0.)s+=vec4(g,1.)*exp(-a*a*.11);}
@@ -121,7 +121,7 @@ void main(){vec2 u=v,lim=uvs-tx*.5;float wt=1.;
   // Light much brighter than the rest pales towards white, as on film and in the eye, instead of turning into a pure cyan.
   vec3 s=src+glare(u/uvs);float l=dot(s,vec3(.12,.56,.32));s=mix(s,vec3(.93,1.,1.02)*max(l,.86*max(s.g,s.b)),.88*smoothstep(.55,1.4,l));s=max(mix(vec3(dot(s,vec3(.2,.5,.3))),s,1.04),0.);
   float m=max(1.,max(s.r,max(s.g,s.b))),wk=volk.w>.5?1.-smoothstep(-3.,3.,wt):0.;c=clamp(shoulder(mix(s,grade(s/m)*m,amt*(.25+.75*wk))),0.,1.);
- }else{vec3 s=src+glare(u/uvs);if(sd.w>.0005)s+=dazzle();c=finish(s);}
+ }else{vec3 s=src+glare(u/uvs);s*=1.-sq_;if(sd.w>.0005)s+=dazzle();c=finish(s);}
  if(volk.w>.5){float a=abs(wt);c*=1.-.45*exp(-wt*wt/18.);c=mix(c,finish(textureLod(small,clamp(v+wn*.03,.002,.998),0.).rgb)*.5,.85*exp(-wt*wt/1.4));c+=vec3(.16,.2,.2)*day*exp(-(wt-5.)*(wt-5.)/5.);}
  if(volk.x>.5)c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/170.; // breaks up bands in smooth water
  if(bz!=0.)c=bz<0.?c+(.18+.3*c)*day:c*mix(1.08,.62,bz*bz);
@@ -137,7 +137,7 @@ if(typeof module!=='undefined'){module.exports={FRAG};return}
 // The look is always on. 1 was the old default; the slider went to 1.4. A little below 1 keeps room before colours clip.
 const STRENGTH=.92;
 root.LOOK=function(R,U){const size=new THREE.Vector2();
- const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},crs:{value:new THREE.Vector4()},crb:{value:new THREE.Vector3()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0},mbw:{value:new THREE.Vector3()},mbt:{value:new THREE.Vector2()},sd:{value:new THREE.Vector4()},sdc:{value:new THREE.Vector3()}};
+ const u={map:{value:null},amt:{value:STRENGTH},day:U.day,dusk:U.dusk,storm:U.storm,sharp:{value:0},uvs:{value:new THREE.Vector2(1,1)},tx:{value:new THREE.Vector2()},css:{value:new THREE.Vector2()},bloom:{value:null},small:{value:null},btx:{value:new THREE.Vector2()},glow:{value:0},shim:{value:0},time:U.t,ntex:U.ntex,bA:{value:new THREE.Vector4()},bB:{value:new THREE.Vector4()},bR:{value:new THREE.Vector4()},vol:{value:null},dep:{value:null},volk:{value:new THREE.Vector4(0,1,2,0)},wln:U.w_line,gtint:{value:null},gavg:{value:null},gnow:{value:null},skyt:U.skyt,fogt:{value:null},fogk:{value:0},shr:{value:new THREE.Vector4()},shz:{value:new THREE.Vector2()},crs:{value:new THREE.Vector4()},crb:{value:new THREE.Vector3()},over:U.over,rip:U.rip,wet:{value:new THREE.Vector4()},lean:{value:0},hy:{value:.5},veil:{value:new THREE.Vector3()},hzn:{value:new THREE.Vector3(0,0,9)},camy:{value:0},mbw:{value:new THREE.Vector3()},mbt:{value:new THREE.Vector2()},sd:{value:new THREE.Vector4()},sq_:{value:0},sdc:{value:new THREE.Vector3()}};
  // one smoothed buffer only: the canvas itself no longer smooths edges a second time
  let buf=null,smp=0;const make=n=>{buf&&buf.dispose();smp=n;
   // Depth only, 24 bit, WITHOUT stencil. On Windows the browser joins a smoothed picture that has a stencil part through the processor: 8 ms a picture on an RX 6600.
@@ -168,6 +168,7 @@ root.LOOK=function(R,U){const size=new THREE.Vector2();
  const lens=LENS({R,uniforms:{amt:u.amt,day:u.day,dusk:u.dusk,storm:u.storm},finish:'uniform float amt,day,dusk,storm;\n'+FINISH});
  const gt=new THREE.Vector3(),L={lens,glint,scale:1,w:2,h:2,shimmer(a){u.shim.value=a},band(k,b,r0,r1){const R4=u.bR.value;if(!b)r0=r1=0;else u[k?'bB':'bA'].value.set(...b);if(k){R4.z=r0;R4.w=r1}else{R4.x=r0;R4.y=r1}},samples(n){if(n!==smp)make(n)},
   // the Sun in the eyes: direction in camera axes, colour, strength
+  squint(k){u.sq_.value=k},
   dazzle(d,c,k){u.sd.value.set(d.x,d.y,d.z,k);u.sdc.value.copy(c)},
   // turn of the head during the blur time (x, y, z about the axes of the camera), or null
   blur(w,c){if(!w){u.mbt.value.set(0,0);return}u.mbw.value.set(w.x,w.y,w.z);const p=c.projectionMatrix.elements;u.mbt.value.set(1/p[0],1/p[5])},

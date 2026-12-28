@@ -21,3 +21,7 @@ The pools that lie on flat decks were also drawn on the slanting faces of the gu
 Measured mean sea level at the hull against the design waterline, in nine combinations (sea 0 at 0, 14 and 27 kn; sea 2 at 14; sea 4 at 0 and 27; sea 5 at 20 from the side; sea 6 at 14 from ahead and from astern):
 0.00 to 0.07 m. So the ship floats where she should. The black boot topping reached 0.55 m above that line and was therefore in sight 67 to 100 % of the time. Its upper edge is now 0.10 m above it (`WL_` in shipmat.js).
 In sea state 4 to 6 the plating below is still bared in wave troughs and when the bow lifts, 18 to 32 % of the time half a metre deep; that is real movement of the ship. EST: the height of the paint edge on the real ship is not known.
+
+## Paint below the waterline (0.21.0)
+
+Alcon's wish: red anti-fouling paint below the waterline, parted from the grey hull by a thin black stripe. The stripe reaches from 0.10 m above to 0.28 m below the design waterline (`WL_`, `BT_` in shipmat.js), everything below is red. Signs of use, all calculated at any distance: lanes of the roller, long streaks along the flow, older and darker coats, chalky places, slime under the waterline, scratches down to the primer, prints of the docking blocks on the flat bottom. EST: shade, width of the stripe and all wear; no photograph of this ship in dock is known.
