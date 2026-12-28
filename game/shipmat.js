@@ -15,7 +15,7 @@ K[k]=K[k].slice(0,i)+`uniform vec3 s_sm;
   vec3 f=s_sm.x>0.?s_sm:vec3(.02,.01,440.);vec2 g=abs(D)>1e-14?vec2(py.y*zx-px.y*zy,px.x*zy-py.x*zx)/D:vec2(0.);g=clamp(g*f.xy*f.z,-4.,4.)/f.z; // slope of the lit surface itself, per metre
   ivec2 n=ivec2(shadowMapSize);float b=0.,h=0.;
   for(int i=0;i<12;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/12.)*.13;vec2 o=vec2(cos(a),sin(a))*r;float d=s_at(shadowMap,ivec2((c.xy+o*f.xy)*shadowMapSize),n),z=c.z+dot(g,o)-r*.25/f.z;if(d<z){b+=z-d;h++;}}
-  if(h<.5)return 1.;float w=clamp(b/h*f.z*.0047,.034,.13),s=0.;
+  if(h<.5)return 1.;if(h>11.5)return 0.;float w=clamp(b/h*f.z*.0047,.034,.13),s=0.;
   for(int i=0;i<20;i++){float a=float(i)*2.39996+1.,r=sqrt((float(i)+.5)/20.)*w;vec2 o=vec2(cos(a),sin(a))*r,p=(c.xy+o*f.xy)*shadowMapSize-.5,t=fract(p);ivec2 q=ivec2(floor(p));float z=c.z+dot(g,o)-r*.25/f.z;
    vec4 v=step(vec4(z),vec4(s_at(shadowMap,q,n),s_at(shadowMap,q+ivec2(1,0),n),s_at(shadowMap,q+ivec2(0,1),n),s_at(shadowMap,q+ivec2(1),n)));s+=mix(mix(v.x,v.y,t.x),mix(v.z,v.w,t.x),t.y);}
   return s/20.;}

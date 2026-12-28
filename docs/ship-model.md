@@ -61,3 +61,4 @@ Real card: not measured yet.
 - The edge is calculated from the real size of the Sun (half a degree): sharp near the object, up to 13 cm soft farther away (`getShadow` in `shipmat.js`). The full average is only taken near an edge.
 - The shadow of the ship on the sea uses 15 points in a circle instead of 9 in a square.
 - The low Sun mirrored at a flat angle in a painted plate was far brighter than white: an evenly white plate with a hard outline and a square glow. The part of the reflection above the brightness of a sunlit wall is now compressed. Glass is unchanged, wet places may still shine more.
+- Cost: drawing time without a graphics card 1,565 ms against 1,412 ms per picture at full speed ahead (+10.9 %, just above the limit of the speed test). It comes from the edge work on the ship's surface; the size of the shadow picture makes no measurable difference. Not measured on a real card yet.
