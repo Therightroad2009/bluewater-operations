@@ -12,9 +12,12 @@ const look = async () => {
   const get = async u => { try { return (await fetch(u)).status; } catch (e) { return 'blocked'; } };
   const n0 = R.info.render.frame, t0 = performance.now(); await until(() => R.info.render.frame > n0 + 200, 60);
   localStorage.setItem('start-test', '1');
+  // one piece of music, silent: read, jump to its middle, play on from there
+  const tune = await new Promise(done => { const a = new Audio('audio/music/Homeward.mp3'); a.muted = true; setTimeout(() => done('no answer'), 15000); a.onerror = () => done('cannot be read'); a.onloadedmetadata = () => { a.currentTime = 100; a.play().catch(e => done(String(e))); }; a.ontimeupdate = () => { if (a.currentTime > 100.4) { a.pause(); done(Math.round(a.duration)); } }; });
+  getSelection().selectAllChildren(document.body); const marked = getSelection().toString().trim().length;
   return {ready, card: info ? g.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?', error: g.getError(), lost: g.isContextLost(), drawn: R.info.render.frame - n0, bad: R.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length,
     programs: R.info.programs.length, page: [innerWidth, innerHeight, devicePixelRatio], canvas: [R.domElement.width, R.domElement.height], node: typeof require, saved: localStorage.getItem('start-test'),
-    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/core/geo.js'), sound: typeof audio,
+    internet: await get('https://example.com'), outside: await get('game://app/..%5cmain.js'), own: await get('game://app/core/geo.js'), sound: typeof audio, tune, marked,
     look: {cursor: /^image-set/.test(getComputedStyle(document.body).cursor), fonts: [...document.fonts].filter(f => f.status === 'loaded').length, lists: CSS.supports('appearance', 'base-select'), sounds: uiSound.ready, panel: getComputedStyle(document.querySelector('.box')).backgroundColor}};
 };
 (async () => {
@@ -34,6 +37,7 @@ const look = async () => {
       say(r.internet === 'blocked' && r.own === 200, 'game files load, internet is ' + r.internet); say(r.outside === 404 && r.node === 'undefined', 'files outside the game are not reachable'); say(r.saved === '1' && r.sound === 'object', 'settings can be saved, sound is there');
       say(r.look.cursor && r.look.fonts === 2 && r.look.sounds && r.look.panel !== 'rgba(0, 0, 0, 0)', 'interface: ' + JSON.stringify(r.look));
     }
+    if (r) say(r.tune === 207, 'music plays, length ' + r.tune + ' s'), say(r.marked === 0, 'text of the game cannot be marked');
     const s = await ask('Page.captureScreenshot', {format: 'png'}); if (s.result) fs.writeFileSync('start-test.png', Buffer.from(s.result.data, 'base64')); else say(false, 'no picture');
     ask('Browser.close'); for (let i = 0; i < 240 && ended === null; i++) await wait(250); say(ended === 0, 'closes by itself, code ' + ended);
   }

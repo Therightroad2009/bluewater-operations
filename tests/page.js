@@ -1,9 +1,9 @@
 // Opens the game in a test browser with a clock and random numbers that are the same every time. Used by run.js.
 const http=require('http'),fs=require('fs'),path=require('path');
 let chromium;try{({chromium}=require('playwright'))}catch(e){console.error('The tests need Playwright: npm install playwright, then npx playwright install chromium');process.exit(2)}
-const MIME={'.js':'text/javascript','.html':'text/html','.txt':'text/plain','.css':'text/css'};
+const MIME={'.js':'text/javascript','.html':'text/html','.txt':'text/plain','.css':'text/css','.mp3':'audio/mpeg'};
 const launch=()=>chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
-const serve=dir=>new Promise(ok=>{const s=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0]==='/'?'index.html':path.normalize(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0,'127.0.0.1',()=>ok({url:'http://127.0.0.1:'+s.address().port+'/',close:()=>s.close()}))});
+const serve=dir=>new Promise(ok=>{const s=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0]==='/'?'index.html':path.normalize(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const d=fs.readFileSync(f),h={'content-type':MIME[path.extname(f)]||'application/octet-stream','accept-ranges':'bytes'},g=/^bytes=(\d+)-(\d*)/.exec(q.headers.range||'');if(g){const e=g[2]?+g[2]:d.length-1;r.writeHead(206,{...h,'content-range':`bytes ${g[1]}-${e}/${d.length}`});return r.end(d.subarray(+g[1],e+1))}r.writeHead(200,h);r.end(d)}).listen(0,'127.0.0.1',()=>ok({url:'http://127.0.0.1:'+s.address().port+'/',close:()=>s.close()}))});
 // runs in the page before the game: seeded random numbers, and time that only moves when a test says so
 const still=()=>{let s=12345;window.__seed=v=>{s=v};Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const real=performance.now.bind(performance);window.__real=real;let T=1000,q=[];performance.now=()=>T;const D0=1798221600000;Date.now=()=>D0+T;

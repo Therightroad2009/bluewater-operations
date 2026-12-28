@@ -14,7 +14,7 @@ app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
-protocol.registerSchemesAsPrivileged([{scheme: 'game', privileges: {standard: true, secure: true, supportFetchAPI: true}}]);
+protocol.registerSchemesAsPrivileged([{scheme: 'game', privileges: {standard: true, secure: true, supportFetchAPI: true, stream: true}}]);
 
 // log.txt in the program's data folder: versions, graphics card, errors. Written fresh at every start.
 let log = () => {};
@@ -25,12 +25,21 @@ const openLog = () => {
   log = text => { if (lines++ < 500) fs.appendFile(file, new Date().toISOString() + ' ' + text + '\n', () => {}); };
 };
 
-const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain'};
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.mp3': 'audio/mpeg'};
 const serve = async request => {
   const url = new URL(request.url), name = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
   const file = path.resolve(GAME, name), inside = path.relative(GAME, file);
   if (url.host !== 'app' || !inside || inside.startsWith('..') || path.isAbsolute(inside)) return new Response('Not found', {status: 404});
-  try { return new Response(await fs.promises.readFile(file), {headers: {'content-type': TYPES[path.extname(file)] || 'application/octet-stream'}}); }
+  try {
+    const data = await fs.promises.readFile(file), headers = {'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'accept-ranges': 'bytes'};
+    // music players ask for a part of a file
+    const part = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || '');
+    if (part && +part[1] < data.length) {
+      const from = +part[1], to = Math.min(part[2] ? +part[2] : data.length - 1, data.length - 1);
+      return new Response(data.subarray(from, to + 1), {status: 206, headers: {...headers, 'content-range': `bytes ${from}-${to}/${data.length}`, 'content-length': String(to - from + 1)}});
+    }
+    return new Response(data, {headers});
+  }
   catch (e) { log('Missing file: ' + name); return new Response('Not found', {status: 404}); }
 };
 

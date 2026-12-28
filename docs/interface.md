@@ -50,3 +50,4 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - It follows the camera with a spring without overshoot, is drawn again only when something has moved (0.1 ms without a graphics card), hides while the chart is large, and moves below the bar of the free camera.
 - Clock: 1630L local, 2130Z Zulu. Knots are written "kts" everywhere.
 - Map at the top right: up to 420 points wide (before 340). Its width stands in `--inset` in `index.html` and in `inset()` in `ui/ui.js`; both must stay the same.
+- Since 0.7.0 no text of the game can be marked, copied or dragged; fields for typing work as usual, and the result of the benchmark can still be copied (`theme.css`).

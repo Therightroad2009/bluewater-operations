@@ -17,7 +17,7 @@ html,body{background:#061019;color:var(--ink)}
 
 /* text levels */
 /* the boxes themselves keep the technical font, because the empty space between two parts is a letter too */
-.keep,#fckeys,.grp>span,#data b,#msg{font-family:var(--interface)}
+.keep,#music,#fckeys,.grp>span,#data b,#msg{font-family:var(--interface)}
 button{font-weight:500}
 [data-tc] .keep,#zi .keep,#zo .keep{font-family:var(--technical)}
 .grp>span{font-weight:600;letter-spacing:.07em;color:var(--ink-2)}
@@ -106,3 +106,7 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
  option:checked{background:var(--chosen);color:#f3fafd}
 }
 option{color:var(--ink);background:var(--panel-solid)}
+
+/* Labels and read-outs are instruments, not text: they cannot be marked or dragged. Fields for typing still work as usual, and the result of the benchmark can be copied. */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+body input:not([type=range]):not([type=checkbox]),body textarea,body #report{-webkit-user-select:text;user-select:text}

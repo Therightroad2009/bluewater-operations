@@ -82,7 +82,7 @@ input{vertical-align:middle;width:140px}
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
 <script src="audio/sounds.js"></script>
-<script src="audio/audio.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script>
+<script src="audio/audio.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const R=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); // edges are smoothed in look.js
@@ -277,7 +277,12 @@ R.setAnimationLoop(now=>{
 LOOKS.fit();
 const compass=COMPASS();
 const uiSound=UI_AUDIO({audio,NAV,FREE});
+// what the music asks when it needs a new piece: the time of day by the height of the sun, sky, wind, islands near, and whether the ship is on her way back
+const musicNow=(()=>{let out=0;return()=>{const D=Math.PI/180,q=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},s=Math.asin(U.sun.value.y)/D,e=U.sun.value.x>0,low=q(-14,-6,s)*(1-q(9,18,s)),c=E.out.cover,storm=Math.max(q(.15,.5,E.out.rain),q(24,34,E.wind.kn));
+ const L=[[-5.6,-.5],[30.5,88.3],[20.8,-12.8],[-22.8,-42.8],[170.4,110.6]].map(([X,Y])=>[X*1000,Y*1000]).map(([X,Y])=>[Math.hypot(X-x,Y+z)/1852,Math.atan2(X-x,Y+z)/D]).sort((a,b)=>a[0]-b[0]),n=L[0]||[99,0],off=Math.abs(((n[1]-NAV.heading+540)%360)-180);out=Math.max(out,n[0]);const home=out>14&&n[0]<out*.75&&off<40?1:0;if(n[0]<4)out=n[0];
+ return{day:q(8,16,s)*(1-.7*q(.6,.9,c)),dawn:e?low:0,dusk:e?0:low,night:(1-q(-12,-5,s))*(e?1-low:1),grey:q(.6,.85,c)*(1-storm)*q(-8,2,s),storm,coast:(1-q(6,12,n[0]))*(.3+.7*q(8,16,s)*(1-Math.max(storm,q(.6,.85,c)))),sea:q(12,25,n[0]),home}}})();
+const music=MUSIC({audio,now:musicNow});
 // hover boxes: hints.js shows them, hint-texts.js says what stands in them, seen.js finds what lies under the mouse. They only read
-const hints=HINTS(HINT_TEXTS({compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
+const hints=HINTS(HINT_TEXTS({piece:()=>music.piece,compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
  seen:SEEN({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null,visible:()=>E.visNow||E.cur.vis,at:()=>({x,z}),inverse:(a,b)=>Geo.inverse(Geo.toGeo(a.x,-a.z),Geo.toGeo(b.x,-b.z))})}));
 </script></body></html>

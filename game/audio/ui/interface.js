@@ -19,7 +19,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
 
  // what a click on this element means, asked after the game has reacted to it
  const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],['#snd',()=>'on'],['#swap',()=>NAV.open?'select':'back'],['#follow',e=>/Stern/.test(e.textContent)?'on':'off'],['#freeb',()=>FREE.on?'on':'off'],
-  ['#bench,#steer,#mixer button',()=>'confirm'],['#del',()=>'back'],['#tele button,[data-tc],[data-m]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
+  ['#bench,#steer,#mixer button,#music button',()=>'confirm'],['#del',()=>'back'],['#tele button,[data-tc],[data-m]',()=>'select'],['#clock',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,pressed=null,over=null,step=null;
  addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{open:NAV.open,marks:NAV.marks,chosen:NAV.chosen,x:e.clientX,y:e.clientY,tool:$('map').dataset.tool}:null},true);
