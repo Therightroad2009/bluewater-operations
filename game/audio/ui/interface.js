@@ -8,7 +8,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE}=o,$=i=>document.getElementById
  // unpacked once, in a quiet moment after the start
  const unpack=()=>{if(bank||!window.UI_SOUNDS)return;const b={};for(const k in UI_SOUNDS)b[k]=UI_SOUNDS[k].map(s=>{const r=atob(s),n=r.length>>1,a=new AudioBuffer({length:n,numberOfChannels:1,sampleRate:48000}),d=a.getChannelData(0);for(let i=0;i<n;i++){const v=r.charCodeAt(i*2)|r.charCodeAt(i*2+1)<<8;d[i]=(v>32767?v-65536:v)/32768}return a});bank=b;window.UI_SOUNDS=null};
  (window.requestIdleCallback||(f=>setTimeout(f,1500)))(unpack,{timeout:4000});
- const start=(kind)=>{unpack();if(!bank)return;if(ctx!==audio.ctx){ctx=audio.ctx;out=ctx.createGain();out.connect(ctx.destination)}const v=audio.vol;out.gain.value=v.ui*v.ui*v.master*v.master;if(out.gain.value<1e-4)return;
+ const start=(kind)=>{unpack();if(!bank)return;if(ctx!==audio.ctx){ctx=audio.ctx;out=ctx.createGain();out.connect(ctx.destination)}const v=audio.vol;out.gain.value=v.ui*v.ui*v.master*v.master*audio.ALL;if(out.gain.value<1e-4)return;
   const L=bank[FILE[kind]],i=turn[kind]=((turn[kind]??-1)+1)%L.length,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=L[i];s.playbackRate.value=.985+.03*Math.random();g.gain.value=LOUD[kind]*(.92+.16*Math.random());s.connect(g);g.connect(out);playing++;s.onended=()=>{playing--;g.disconnect()};s.start()};
  const play=kind=>{const t=performance.now();
   // never a pile of sounds: at most four at once, the same one not twice within 45 thousandths of a second, and no hover tick right after a click

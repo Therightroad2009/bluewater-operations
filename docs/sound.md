@@ -21,9 +21,24 @@ Alcon confirmed the correction under water and reported a similar effect in the 
 
 `tools/audio/beat.py` prints the beat, `SOLO=engine` before `rec.js` records one group alone.
 
+## No steady hum any more (0.11.1, 2026-12-28)
+
+Alcon still heard the interference outside after 0.9.0 (screen recording, Ahead Flank). Measured in the recording: steady narrow lines at 82.8, 249 and 332.5 Hz, up to 17 dB above their surroundings.
+They are the firing rate of the engine and its overtones. Every firing came at its exact moment, so the rumble held a clean note, much like electric mains hum. 0.9.0 had only removed the slow beating.
+
+- Every firing now strays a little from its exact moment (`loose` in audio/sounds.js), so the energy stays in the same range but forms a broad rumble without a note.
+- The generator uses the medium engine loop instead of the idle loop played fast, the electric tones in the ship's hum are weaker, and the turbocharger is a soft breath instead of a whistle.
+- Measured again at stop and all five orders ahead, beside the ship, aft and on deck: see the numbers with `tools/audio/hull.js` scenes idle, third, twothirds, standard, full, flank, deck, aft.
+
+## Rain and thunder (0.11.1)
+
+- The rain sound follows its strength in level and in character: a drizzle is thin and dull, steady rain a soft hiss, and only from about 35 % a deeper rush of a downpour joins in.
+- It changes slowly (about 2.5 s) and unevenly, as showers do. Thunder is about 5 dB softer.
+
 ## Levels (0.10.0, 2026-12-28)
 
 - `ui/level.js` makes one line: name, box for the exact per cent, slider. It knows nothing about sound and can be put into the later settings menu as it is.
-- The scale ends at 100 % (before: 150 %). 100 % is as loud as 100 % was before. Defaults: All sound 75 %, every group and the interface 100 %, music 75 %.
+- The scale ends at 100 % (before: 150 %). 100 % is as loud as 100 % was before. Defaults: every level 100 %, music 75 % (before 0.11.1 All sound was 75 %).
+- Since 0.11.1, 100 % means what Alcon had chosen by ear: All sound 75, Engine 85, Sea and hull water 85 and Wind 50 of the former scale (last numbers of `CATS` and `ALL` in audio/audio.js).
 - Loudness goes with the square of the value: 75 % is 5 dB below 100 %.
-- Levels saved before 0.10.0 are not taken over; the game starts once with the new defaults. The mute state and the music switch are kept.
+- Levels saved before 0.11.1 are not taken over; the game starts once with the new defaults. The mute state and the music switch are kept.

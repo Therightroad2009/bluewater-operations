@@ -18,12 +18,17 @@ const bubble=(x,at,f,a,sr,wrap)=>{const d=9+f*.028,n=Math.min(sr*.12,sr*5.5/d)|0
 // behind, which gives the uneven beat of the exhaust. Cylinders differ a little and no two firings are the same;
 // v is how much. At idle that gives the calm lope of a large diesel. At speed the same unevenness returns 8 times a second and faster, which is heard as
 // a flutter, as if the sound were disturbed: a fast engine runs smooth. Channel 0 is the body, 1 the combustion rattle.
-const engine=function*(rpm,sr,v=1){const ri_=(m,d)=>ri(m-d*v,m+d*v),cycles=Math.round(rpm/120*6.3),per=Math.round(sr*120/rpm),n=cycles*per,A=new Float32Array(n),B=new Float32Array(n),L=Math.round(sr*.06);
+// loose: how far each firing strays from its exact moment, in parts of the time between two of one bank. A diesel heard from outside through funnel, water
+// and wind has no clean note: exact firings at 83 a second stand out as a steady line with overtones at 249 and 332 Hz, and that is heard as electric mains hum.
+// The straying uses its own numbers, not Math.random: the sea draws from that one, and its waves would change.
+const engine=function*(rpm,sr,v=1,loose=0){
+ let seed=rpm;const own=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},stray=()=>(own()+own()+own()+own()-2)*.173*loose;
+ const ri_=(m,d)=>ri(m-d*v,m+d*v),cycles=Math.round(rpm/120*6.3),per=Math.round(sr*120/rpm),n=cycles*per,A=new Float32Array(n),B=new Float32Array(n),L=Math.round(sr*.06);
  const cyl=Array.from({length:20},(_,i)=>{const bank=i>=10,t=new Float32Array(L),f=ri_(65,7),g=ri_(123,11),h=ri_(214,18),p=[0,1,2].map(()=>ri_(.2,.2));
   for(let j=0;j<L;j++){const s=j/sr,on=Math.min(1,j/(sr*.0016));t[j]=on*(Math.sin(TAU*f*s+p[0])*Math.exp(-s*62)+.55*Math.sin(TAU*g*s+p[1])*Math.exp(-s*85)+.3*Math.sin(TAU*h*s+p[2])*Math.exp(-s*120))*(1-j/L)}
   return{t,a:ri_(1,.14)*(bank?1-.07*v:1+.05*v),at:((bank?52:0)+(i%10)*72+ri_(0,.7))/720}});
  const K=Math.round(sr*.016),k1=bq('bp',1050,.8,sr),k2=bq('bp',2500,1.4,sr),kn=new Float32Array(sr);for(let i=0;i<sr;i++){const w=rnd()*2-1;kn[i]=k1(w)+.35*k2(w)}
- for(let c=0;c<cycles;c++){for(const q of cyl){const at=Math.round((c+q.at)*per+ri_(0,1)*sr*.00012),a=q.a*ri_(1,.07);for(let j=0;j<L;j++)A[(at+j+n)%n]+=q.t[j]*a;
+ for(let c=0;c<cycles;c++){for(const q of cyl){const at=Math.round((c+q.at+stray())*per+ri_(0,1)*sr*.00012),a=q.a*ri_(1,.07);for(let j=0;j<L;j++)A[(at+j+n)%n]+=q.t[j]*a;
    const o=(rnd()*(sr-K))|0,b=q.a*ri_(.93,.32);for(let j=0;j<K;j++)B[(at+j+n)%n]+=kn[o+j]*b*Math.exp(-j/sr*330)*Math.min(1,j/8)}yield}
  return[level(A,.2),level(B,.12)]};
 
@@ -32,11 +37,11 @@ const list={
  // running water: uneven hiss with thousands of small bubbles in it
  water:[32000,function*(sr){const p=pinker(),h=bq('hp',240,.7,sr),l=bq('lp',5200,.6,sr);let e=.5,to=.5;const x=yield*loop(Math.round(sr*11.3),sr*.4|0,i=>{if(i%900===0)to=.25+rnd()*.75;e+=(to-e)*.0009;return l(h(p()))*(.35+.65*e)});level(x,.13);
   for(let i=0;i<11.3*230;i++){const f=340*Math.pow(11,rnd());bubble(x,(rnd()*x.length)|0,f,.14*Math.pow(340/f,.75)*Math.pow(rnd(),1.6),sr,true);if(i%60===0)yield}return level(x,.2)}],
- idle:[24000,sr=>engine(420,sr)],mid:[24000,sr=>engine(690,sr,.3)],high:[24000,sr=>engine(1000,sr,.2)],
+ idle:[24000,sr=>engine(420,sr,1,.24)],mid:[24000,sr=>engine(690,sr,.3,.36)],high:[24000,sr=>engine(1000,sr,.2,.42)],
  // one turn of the shaft in one second: five blades, not quite equal, each passing the disturbed water under the hull
  blade:[8000,function*(sr){const x=new Float32Array(sr),a=[1,.8,.93,.72,.88];let m=0;for(let i=0;i<sr;i++){const q=i/sr*5,j=q|0,c=.5-.5*Math.cos((q-j)*TAU);x[i]=a[j]*c*c;m+=x[i]}m/=sr;for(let i=0;i<sr;i++)x[i]=(x[i]-m)*1.6;return x}],
  hum:[16000,function*(sr){const n=sr*5,p=pinker(),f=bq('bp',420,.7,sr),x=yield*loop(n,sr*.3|0,()=>f(p()));level(x,.07);
-  for(const[k,a]of[[60,.2],[120,1],[180,.25],[240,.4],[360,.18],[480,.08],[147.4,.3],[294.8,.12]]){const c=Math.round(k*5),am=1+(rnd()*3|0),ph=rnd()*TAU,pm=rnd()*TAU;for(let i=0;i<n;i++)x[i]+=.09*a*Math.sin(TAU*c*i/n+ph)*(1+.22*Math.sin(TAU*am*i/n+pm));yield}return level(x,.16)}],
+  for(const[k,a]of[[60,.2],[120,1],[180,.25],[240,.4],[360,.18],[480,.08],[147.4,.3],[294.8,.12]]){const c=Math.round(k*5),am=1+(rnd()*3|0),ph=rnd()*TAU,pm=rnd()*TAU;for(let i=0;i<n;i++)x[i]+=.03*a*Math.sin(TAU*c*i/n+ph)*(1+.22*Math.sin(TAU*am*i/n+pm));yield}return level(x,.16)}],
  rainsea:[32000,function*(sr){const h=bq('hp',900,.6,sr),l=bq('lp',7000,.55,sr);const x=yield*loop(Math.round(sr*9.1),sr*.3|0,()=>l(h(rnd()*2-1)));level(x,.12);
   for(let i=0;i<9.1*420;i++){const at=(rnd()*x.length)|0,f=ri(2200,7200),a=.3*Math.pow(rnd(),3);for(let j=0;j<150;j++)x[(at+j)%x.length]+=Math.sin(TAU*f*j/sr)*a*Math.exp(-j/34);if(i%300===0)yield}return level(x,.16)}],
  raindeck:[32000,function*(sr){const n=Math.round(sr*8.3),x=new Float32Array(n);for(let i=0;i<8.3*150;i++){const at=(rnd()*n)|0,a=Math.pow(rnd(),2.6),f=ri(700,2600),d=ri(28,95);for(let j=0;j<640;j++)x[(at+j)%n]+=a*((rnd()*2-1)*.7*Math.exp(-j/42)+Math.sin(TAU*f*j/sr)*.5*Math.exp(-j/d))*Math.min(1,j/5);if(i%60===0)yield}
