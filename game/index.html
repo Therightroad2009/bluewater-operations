@@ -168,7 +168,7 @@ $('wa').onchange=e=>{E.windAuto=e.target.checked};$('ws').oninput=windSet;
 $('wd').oninput=e=>{E.swellAuto=false;E.sea.swellFrom=((+e.target.value%360)+360)%360};
 // the automatic choices say what is really there now
 const status=()=>{const put=(i,t)=>{const o=$(i).options[0];if(o.text!==t)o.text=t},o=E.out;put('wx','Dynamic: now '+E.name().toLowerCase()+(E.k<1?' (changing)':''));if(E.coverFix===undefined&&document.activeElement!==$('cc'))$('cc').value=Math.round(o.cover*100);{const f=E.coverFix??o.cover,t=Math.round(f*100)+' %, '+Math.round(f*8)+'/8 '+ENV.cloudName(f).toLowerCase();if($('cco').textContent!==t)$('cco').textContent=t}put('sea','From the wind: now '+ENV.stateOf(U.sea.value*2)+' '+ENV.SEA[ENV.stateOf(U.sea.value*2)][0].toLowerCase())};
-// SCENARIO. Loading one sets sea state 4, few to scattered cloud and 12 kn of wind, unless it brings its own weather (see E.begin in env.js).
+// SCENARIO. Loading one sets sea state 4, few to scattered cloud and 12 kts of wind, unless it brings its own weather (see E.begin in env.js).
 const SCENARIO=window.SCENARIO||{name:'Off San Andres'};
 const loadScenario=s=>{E.begin(s.weather,UI.ms);$('wx').value=E.auto?'auto':E.kind;$('ca').checked=true;$('cf').value='';$('sea').value=E.seaAuto?'auto':E.seaState;$('wa').checked=E.windAuto;$('wf').value=Math.round(E.wind.from)%360;$('ws').value=Math.round(E.wind.mean);$('wd').value=Math.round(E.sea.swellFrom)%360;status()};
 UI.init(R,cam);loadScenario(SCENARIO);const rose=$('rose'),rc=rose.getContext('2d'),draw=()=>{const a=(+$('wf').value||0)*Math.PI/180;rc.clearRect(0,0,150,150);rc.strokeStyle=LOOKS.accent;rc.fillStyle=LOOKS.ink;rc.lineWidth=1;rc.font=LOOKS.small;rc.textAlign='center';rc.textBaseline='middle';
