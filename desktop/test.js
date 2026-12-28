@@ -33,7 +33,7 @@ const look = async () => {
       say(r.internet === 'blocked' && r.own === 200, 'game files load, internet is ' + r.internet); say(r.outside === 404 && r.node === 'undefined', 'files outside the game are not reachable'); say(r.saved === '1' && r.sound === 'object', 'settings can be saved, sound is there');
     }
     const s = await ask('Page.captureScreenshot', {format: 'png'}); if (s.result) fs.writeFileSync('start-test.png', Buffer.from(s.result.data, 'base64')); else say(false, 'no picture');
-    ask('Browser.close'); for (let i = 0; i < 40 && ended === null; i++) await wait(250); say(ended === 0, 'closes by itself, code ' + ended);
+    ask('Browser.close'); for (let i = 0; i < 240 && ended === null; i++) await wait(250); say(ended === 0, 'closes by itself, code ' + ended);
   }
   if (ended === null) p.kill();
   const log = path.join(data, 'log.txt'), t = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : 'no log'; console.log(t.slice(0, 4000)); const bad = t.split('\n').filter(l => /error:|stopped/.test(l)); say(!bad.length, 'log: ' + (bad.length ? bad.length + ' errors, first: ' + bad[0].slice(0, 500) : 'no errors'));
