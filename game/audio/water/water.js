@@ -23,7 +23,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
  // a short sound at a place. k: strength; the same recipe under water gives the dull push and the cloud of air instead
  const say=(name,x,z,k,rate,late=0,cap=16000,y=0)=>{if(q.under)return;const h=ear.hear(x,y,z,reach*.75,.95);shot(name,'ocean',h,k*h.g,rate*blow*(.93+.14*rnd()),late,cap)};
  const deep=(x,z,a,late=0)=>{const h=kit.wet(x,-1.5,z,reach*1.3);shot('udeep','ocean',h,a*h.g,mix(1.5,.72,cl(a))*blow*(.9+.2*rnd()),late,1400,true)};
- const steel=(x,a)=>{if(ear.inside>.02){const h=ear.steel(x);shot('thud','ocean',h,1.0*Math.pow(a,1.2)*h.g,mix(1.12,.8,a)*Math.sqrt(blow),0,240)}};
+ const steel=(x,a)=>{if(ear.inside>.02){const h=ear.steel(x);shot('thud','ocean',h,1.2*Math.pow(a,1.1)*h.g,mix(1.12,.8,a)*Math.sqrt(blow),0,240)}};
  // ONE BLOW of water against a stretch of plating. v: m/s, x: where, s: side
  const strike=(c,x,v)=>{if(v<touchy*(1+1.3*speedy))return;const a=cl((v-touchy*.6)/(3.4*Math.pow(ship.size,.3))),s=c.s,z=s*Math.max(1,half(x)),n=c.n,soft=q.fast>5?.6:1;if(budget<1&&a<.5||budget<.2)return;budget-=1;st.n++;if(st.tell)st.tell({t,zone:n,side:s,v:+v.toFixed(2)});
   if(q.under){deep(x,z,(.12+.8*a)*soft);return}
@@ -37,16 +37,18 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
  const plunge=(v,off,side,lean)=>{const near=ear.at.z>=0?1:-1,share=.5+.5*lean*near,s=share>.08?near:-near,a=cl((v-.3)/5.6),k=.87*(s===near?Math.sqrt(cl(2*share)):1)*(off?1.12:.92)*(q.fast>5?.6:1),x=.43*L,z=s*3,b=cl((a-.1)/.9);st.n++;if(st.tell)st.tell({t,zone:'fall',side,v:+v.toFixed(2),out:off});surge.push({x:.4*L,e:.35+.9*a,s:0});stress=Math.max(stress,a*(off?1:.7));steel(x,cl(.15+a));
   if(q.under){deep(x,z,(.3+a)*k);return}
   const big=(n,x,y,z,g,r,late,cap)=>{const h=ear.hear(x,y,z,reach*(1.6+1.7*a),.85);fall(n,'ocean',h,g*h.g*k,r*blow*(.94+.12*rnd()),late,cap)};
-  big('plunge',x,.5,z,.10+1.45*Math.pow(a,.85),mix(1.15,.78,Math.sqrt(a)),0,1200+4200*a);
-  if(b>0){big('bowburst',x-2,1.5,s*4,.10+1.35*Math.pow(b,.85),mix(1.2,.88,b),.04+.05*b,2200+6500*b);big('bowslap',x+1,2,z,(.05+1.7*Math.pow(b,1.05))*(off?1.1:.6),mix(1.15,.85,b),0,2500+9000*b);
-   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);fall('bowhit','hull',h,(.3+2.2*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
+  big('plunge',x,.5,z,.10+1.45*Math.pow(a,.85),mix(1.15,.78,Math.sqrt(a)),0,2600+9000*Math.sqrt(a));
+  if(b>0){big('bowburst',x-2,1.5,s*4,.10+1.35*Math.pow(b,.85),mix(1.2,.88,b),.04+.05*b,5000+11000*b);big('bowslap',x+1,2,z,(.05+1.7*Math.pow(b,1.05))*(off?1.1:.6),mix(1.15,.85,b),0,6000+10000*b);
+   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);fall('bowhit','ocean',h,(.2+1.5*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
   if(a>.3)say('drain',x-8,-s*5,.5*a*k,.9,.7+.6*rnd());if(a>.62)big('bowburst',x-9,2,-s*5,.8*a,mix(1.05,.72,a),.16+.12*rnd(),7000)};
  let q=null;
+ // Between two waves the water along the hull is nearly silent; the sound comes with the wave. A rush that never stops is heard as a hiss (Alcon, 2026-12-28)
+ const gushOf=(now,mean)=>.06+.94*ss(1,1.75,now/Math.max(.12,mean)),gush=(...c)=>c.reduce((a,b)=>Math.max(a,b.gush||.06),0);
  const feel=()=>{for(const n in C)for(const c of C[n]){c.p=c.w=c.r=c.k=0;c.hit=null}
   for(const list of q.stations)for(const s of list){const c=C[zoneOf(s.x)][s.side>0?1:0],w=s.wet===undefined?1:s.wet;c.k++;c.p+=Math.max(0,s.sn||0)*w;c.w+=(s.src||0)*w;c.r+=s.wr||0;
    // the simulation has just found a blow here
    const armed=s.arm!==false,was=seen.get(s);if(was!==undefined&&was&&!armed&&s.pk>touchy&&(!c.hit||s.pk>c.hit.v))c.hit={x:s.x,v:s.pk};seen.set(s,armed)}
-  const f=1-Math.exp(-q.dt/.28);for(const n in C)for(const c of C[n])if(c.k){c.push+=(c.p/c.k-c.push)*f;c.white+=(cl(c.w/c.k)-c.white)*f;c.rise+=(c.r/c.k-c.rise)*f}};
+  const f=1-Math.exp(-q.dt/.28);for(const n in C)for(const c of C[n])if(c.k){c.push+=(c.p/c.k-c.push)*f;c.mean=c.mean===undefined?c.push:c.mean+(c.push-c.mean)*(1-Math.exp(-q.dt/6));c.gush=gushOf(c.push,c.mean);c.white+=(cl(c.w/c.k)-c.white)*f;c.rise+=(c.r/c.k-c.rise)*f}};
  return{state:st,sound,get stress(){const s=stress;stress=0;return s},
  step(q_){q=q_;const{P,dt,fast,under,hs}=q;t=q.t;feel();
   const U=Math.abs(P.u),F=Math.pow(U/14.4,1.5);speedy=cl(F);const flow=ss(.15,2.2,U),sea=1-Math.exp(-hs/2.6),v=V.map(f=>f()),X=ear.at.x,lag=(k,to,tc)=>k+(to-k)*(q.snap?1:1-Math.exp(-dt*Math.min(fast,8)/tc));
@@ -68,16 +70,17 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,
   const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.78*k*h.g,.18);set(s.f.frequency,Math.min(cap,h.lp),.18);set(s.p.pan,h.pan,.18);G.forEach((g,i)=>set(s.part[i].gain,g,.22))};
   if(!under||q.wetK<1){
    const s0=stir(.42*L,0);
-   play(sound.bow,.44*L,.4,near_*1.6,reach*1.1,.95,v[0],[weight*(.72*ss(.3,2.8,bp)*flow+.18*F+.36*s0),spark*(.62*Math.pow(ss(.6,3.3,bp),1.2)*flow+.3*bw*flow),.42*F+.28*ss(.2,1.6,bp)*flow+.18*s0],1000+1700*Math.sqrt(U/14.4)+1500*bw);
+   play(sound.bow,.44*L,.4,near_*1.6,reach*1.1,.95,v[0]*gush(b[0],b[1]),[weight*(.72*ss(.3,2.8,bp)*flow+.18*F+.36*s0),spark*(.62*Math.pow(ss(.6,3.3,bp),1.2)*flow+.3*bw*flow),.42*F+.28*ss(.2,1.6,bp)*flow+.18*s0],1500+2800*Math.sqrt(U/14.4)+2600*bw);
    SIDES.forEach((s,i)=>{const c=C.fore[i],m=C.mid[i],x=near(zone.fore),y=near([zone.aft[0],zone.mid[1]]),e=stir(x,s),d=stir(y,s);
-    play(sound.fore[i],x,.2,s*half(x),reach,.95,v[1+i],[.3*F+.32*ss(.25,2.2,c.push)*(.25+.75*flow)+.32*e+.004,spark*(.10*ss(.8,3,c.push)*flow+.14*c.white*flow+.03*F)],850+1700*Math.sqrt(U/14.4)+1400*c.white+900*e);
-    play(sound.mid[i],y,.2,s*half(y),reach*.9,.95,v[3+i],[.4*F+.1*flow+.2*ss(.1,1.3,m.push)+.22*d+.014,.08*F+.24*m.white*(.2+.8*flow)+.22*d],750+1300*Math.sqrt(U/14.4)+1300*m.white+800*d)});
-   play(sound.stern,-.5*L,.1,near_*2.2,reach*1.25,.85,v[5],[weight*(.72*way+.18*sea*heave+.2*stir(-.5*L,0)),.22*way*way+.25*(C.stern[0].white+C.stern[1].white)*flow*.5],520+1150*way);
-   {const x=cl(X,-.5*L-trail,-.5*L-.2*trail),far=1-.55*cl((-.5*L-x)/trail);play(sound.wake,x,.1,cl(ear.at.z,-.05*L,.05*L),reach*1.1,.9,v[6]*trailE*far,[.20*spark,.40*weight],1200+1900*trailE)}
-   play(sound.mass,cl(X,-.4*L,.4*L),-.5,near_*2,reach*1.8,.8,v[7],[weight*(.22*F+.34*heave*(.3+.7*sea)+.25*stir(cl(X,-.4*L,.4*L),0))],900);
+    play(sound.fore[i],x,.2,s*half(x),reach,.95,.75*v[1+i]*Math.max(gush(c),.6*e),[.3*F+.32*ss(.25,2.2,c.push)*(.25+.75*flow)+.32*e+.004,spark*(.10*ss(.8,3,c.push)*flow+.14*c.white*flow+.03*F)],1200+2500*Math.sqrt(U/14.4)+2400*c.white+1500*e);
+    play(sound.mid[i],y,.2,s*half(y),reach*.9,.95,.75*v[3+i]*Math.max(gush(m),.6*d),[.4*F+.1*flow+.2*ss(.1,1.3,m.push)+.22*d+.014,.08*F+.24*m.white*(.2+.8*flow)+.22*d],750+1300*Math.sqrt(U/14.4)+1300*m.white+800*d)});
+   play(sound.stern,-.5*L,.1,near_*2.2,reach*1.25,.85,v[5]*(.25+.75*gush(...C.stern,...C.aft)),[weight*(.72*way+.18*sea*heave+.2*stir(-.5*L,0)),.22*way*way+.25*(C.stern[0].white+C.stern[1].white)*flow*.5],520+1150*way);
+   {const x=cl(X,-.5*L-trail,-.5*L-.2*trail),far=1-.55*cl((-.5*L-x)/trail);play(sound.wake,x,.1,cl(ear.at.z,-.05*L,.05*L),reach*1.1,.9,.45*v[6]*(.4+.6*gush(...C.stern,...C.aft))*trailE*far,[.20*spark,.40*weight],1200+1900*trailE)}
+   play(sound.mass,cl(X,-.4*L,.4*L),-.5,near_*2,reach*1.8,.8,.5*v[7],[weight*(.22*F+.34*heave*(.3+.7*sea)+.25*stir(cl(X,-.4*L,.4*L),0))],900);
    // water thrown up by the bow, and its fall back into the sea: measured by bowspray.js
-   const soft=fast>5?.6:1,up=st.up=lag(st.up||0,(1-Math.exp(-q.impact/1.5))*1.08*soft,.09),dn=st.dn=lag(st.dn||0,1-Math.exp(-q.land/140),.12);
-   play(sound.sheet,.37*L,2,near_*4,reach*1.45,.9,.87*up,[.42*spark,.6*weight],1900+4200*Math.min(1,up));play(sound.fall,.23*L,0,near_*10,reach*1.25,.9,.95*dn,[.85],3000+3200*dn);
+   const soft=fast>5?.6:1,up=st.up=lag(st.up||0,(1-Math.exp(-q.impact/1.5))*1.08*soft,.09),dn=st.dn=lag(st.dn||0,1-Math.exp(-q.land/140),.12);st.upM=lag(st.upM===undefined?up:st.upM,up,5);st.dnM=lag(st.dnM===undefined?dn:st.dnM,dn,5);
+   const ug=gushOf(up,st.upM),dg=gushOf(dn,st.dnM); // spray is loud when it is thrown up and when it comes down, not all the time
+   play(sound.sheet,.37*L,2,near_*4,reach*1.45,.9,.87*up*ug,[.42*spark,.6*weight],2400+7000*Math.min(1,up));play(sound.fall,.23*L,0,near_*10,reach*1.25,.9,.85*dn*dg,[.85],4200+5600*dn);
   }
   // UNDER WATER: no hiss of foam, but the air that the bow and the wake take down, and the water rubbing along the plating
   if(q.wetK>0){const w=(s,x,y,z,ref,k,G,cap)=>{const h=kit.wet(x,y,z,ref);lv(s,k*h.g);set(s.f.frequency,Math.min(cap,h.lp));set(s.p.pan,h.pan);G.forEach((g,i)=>set(s.part[i].gain,g,.14))},x=cl(X,-.45*L,.4*L);

@@ -1,3 +1,12 @@
+# Sharper, without hiss (0.23.1, 2026-12-28)
+
+After 0.23.0 Alcon found all sounds too deep, above all the bow spray, still heard a hiss outside (recording at Ahead Flank, near the bow), and heard nothing but music inside the bridge.
+
+- **The hiss** was steady noise: water along the hull, falling spray and the open sea ran all the time, also between two waves. Now every part of the hull is heard when a wave meets it (`gushOf` in water.js) and the sea rolls (`roll` in audio.js). In the quiet moments near the bow at Flank: 1,000 to 2,000 Hz from -41 to -49 dB, 2,000 to 4,000 Hz from -44 to -56 dB.
+- **Bow spray:** the bright sounds of 0.22.2 are back, about a third shorter, with a few early echoes left and right and a tail of about half a second. Loud moments at 4,000 to 8,000 Hz are 6 dB stronger than in the recording.
+- **Bass:** the engine outside is about 4 dB quieter with a weaker lowest note; 125 to 250 Hz fell by 6 dB.
+- **Bridge:** calm -45 dBA, Flank -44, storm with rain -41 (0.23.0: -55, -54, -48).
+
 # Sound overhaul (0.23.0, 2026-12-28)
 
 Alcon sent four recordings: interference in "Sea and hull water" that grows with speed, a turbulent engine, engine and storm far too loud inside the bridge. Asked for as well: spray on the windows much quieter,
