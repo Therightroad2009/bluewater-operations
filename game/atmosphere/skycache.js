@@ -2,7 +2,7 @@
 //  the view of the sky (two thirds of the screen size, a quarter of its points new each frame, the rest found again from the frame before),
 //  the whole sky by direction (for reflections and haze), the cloud shadows on the sea and the land, and the weather map all of them read.
 //  The last three are refreshed a strip at a time, so no single frame pays for all of it. The shader code of the clouds is in clouds.js.
-window.SKYCACHE=function(o){const{R,U,scene,cam,common}=o,C=CLOUDS,gl=R.getContext(),EW=512,EH=256,SH=512,SPAN=64000,STRIPS=8,ROWS=8,MW=1024,MROWS=16,SCALE=2/3;
+window.SKYCACHE=function(o){const{R,U,scene,cam,common}=o,C=CLOUDS,gl=R.getContext(),EW=512,EH=256,SH=512,SPAN=64000,STRIPS=8,ROWS=8,MW=1024,MROWS=16;let SCALE=2/3; // size of the clouds in the picture, set by the graphics settings
  const rt=(w,h,type)=>new THREE.WebGLRenderTarget(w,h,{type,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),HF=THREE.HalfFloatType,B8=THREE.UnsignedByteType;
  let view=rt(2,2,HF),hist=rt(2,2,HF);const part=rt(2,2,HF),env=rt(EW,EH,HF);env.texture.generateMipmaps=true;env.texture.minFilter=THREE.LinearMipmapLinearFilter; /* smaller copies: soft reflections in calm water (ocean.js) */env.texture.wrapS=THREE.RepeatWrapping;let front=rt(SH,SH,B8),back=rt(SH,SH,B8),mapA=rt(MW,MW,HF),mapB=rt(MW,MW,HF);
  const V2=(x=0,y=0)=>new THREE.Vector2(x,y),V4=()=>({value:new THREE.Vector4()}),tri=new THREE.BufferGeometry();
@@ -55,7 +55,7 @@ window.SKYCACHE=function(o){const{R,U,scene,cam,common}=o,C=CLOUDS,gl=R.getConte
  // a sudden change (weather picked by hand at once, a new place, a new time of day) cannot be blended in from the last picture
  const was=new Float32Array(16).fill(1e9),now=new Float32Array(16),oldP=new THREE.Vector3(),oldC=V2(),vp=new THREE.Matrix4(),old=new THREE.Matrix4(),mv=new THREE.Matrix4(),ORD=[[0,0],[1,1],[1,0],[0,1]];
  const jumped=()=>{const p=U.cp.value,q=U.cq.value,b=U.cb_.value;now.set([p.x,p.y,p.z,p.w,Math.max(q.x,.26),q.y,q.z,U.high.value,U.alto.value,b.x/1500,b.y/1500,b.z/2000,U.key.value.y*2.5,U.gloom.value,U.shaft.value,U.mist.value]);let d=0;for(let i=0;i<16;i++)d=Math.max(d,Math.abs(now[i]-was[i]));was.set(now);moved=d;return d>.12};
- return{env,get view(){return view},get shade(){return shade},get map(){return mapA},get shadows(){return front},ship:null,
+ return{env,get view(){return view},get shade(){return shade},get map(){return mapA},set size(v){SCALE=v},get shadows(){return front},ship:null,
   // w, h: size of the canvas in pixels
   update(w,h,under){cam.updateMatrixWorld();if(!U.n3.value){U.n3.value=volume(128,C.SHAPE);U.d3.value=volume(32,C.DETAIL)}
    const c=cam.position,cut=!filled||jumped()||Math.abs(c.x-oldP.x)+Math.abs(c.y-oldP.y)+Math.abs(c.z-oldP.z)>900,n=EW/STRIPS,any=U.cover.value>.005,sky=any||U.high.value>.01||U.alto.value>.01;answer();

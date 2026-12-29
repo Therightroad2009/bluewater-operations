@@ -173,5 +173,5 @@ window.UNDER=function(o){const{scene,cam,U,R,height}=o,cl=(v,l=0,h=1)=>Math.max(
    const B=dust.map(q=>q.B);dust.forEach((q,i)=>{q.m.onBeforeRender=()=>{const f=v=>((-v%B[i])+B[i])%B[i];pu.off.value.set(f(c.x),f(c.y),f(c.z));q.m.material.uniformsNeedUpdate=true}})}
   S.beam=S.any?1:0;return S};
  // after the scene is drawn: dep is its depth picture
- S.volume=(dep,w,h)=>{const W=Math.max(2,w>>1),H=Math.max(2,h>>1);if(rt.width!==W||rt.height!==H)rt.setSize(W,H);vu.dep.value=dep;vu.nf.value.set(cam.near,cam.far);vu.full.value.set(w,h);vu.beam.value=U.w_p.value.z>.01?.35+.65*U.day.value:0;R.setRenderTarget(rt);R.render(vs,cam);return rt.texture};
+ S.part=2;S.volume=(dep,w,h)=>{const W=Math.max(2,Math.floor(w/S.part)),H=Math.max(2,Math.floor(h/S.part));if(rt.width!==W||rt.height!==H)rt.setSize(W,H);vu.dep.value=dep;vu.nf.value.set(cam.near,cam.far);vu.full.value.set(w,h);vu.beam.value=U.w_p.value.z>.01?.35+.65*U.day.value:0;R.setRenderTarget(rt);R.render(vs,cam);return rt.texture};
  return S};

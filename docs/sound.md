@@ -90,6 +90,8 @@ They are the firing rate of the engine and its overtones. Every firing came at i
 
 ## Levels (0.10.0, 2026-12-28)
 
+Since 0.25.0 the levels stand in Settings, Sound, and no longer in the developer menu. See `docs/menu.md`, also for loudspeakers, surround and night mode.
+
 - `ui/level.js` makes one line: name, box for the exact per cent, slider. It knows nothing about sound and can be put into the later settings menu as it is.
 - The scale ends at 100 % (before: 150 %). 100 % is as loud as 100 % was before. Defaults: every level 100 %, music 75 % (before 0.11.1 All sound was 75 %).
 - Since 0.11.1, 100 % means what Alcon had chosen by ear: All sound 75, Engine 85, Sea and hull water 85 and Wind 50 of the former scale (last numbers of `CATS` and `ALL` in audio/audio.js).

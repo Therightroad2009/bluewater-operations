@@ -1,6 +1,6 @@
 // SOUNDS OF THE INTERFACE. One place decides which sound belongs to which action. Only real actions of the player count: what the game changes by
-// itself is silent. The sounds go straight to the loudspeaker, beside the sea and the ship, whose levels are never touched. Level: "Interface" under
-// Sound levels; the mute key (M) and "All sound" count here too.
+// itself is silent. The sounds go straight to the loudspeaker, beside the sea and the ship, whose levels are never touched. Level: "Interface" in the
+// settings; the mute key and "All sound" count here too.
 window.UI_AUDIO=function(o){const{audio,NAV,FREE,WALK}=o,$=i=>document.getElementById(i),
  // loudness of each kind; hover is the quietest
  LOUD={hover:.08,adjust:.085,click:.125,select:.115,on:.115,off:.11,back:.115,warning:.115,confirm:.125},FILE={hover:'hover/soft-tick',adjust:'adjust/detent',click:'click/contact',select:'selection/mark',on:'toggle/on',off:'toggle/off',back:'back/release',warning:'warning/unavailable',confirm:'confirm/two-tones'};
@@ -19,7 +19,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE,WALK}=o,$=i=>document.getElemen
 
  // what a click on this element means, asked after the game has reacted to it
  const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],
-  ['#bench,#mixer button,#music button',()=>'confirm'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#pause',()=>UI.paused?'off':'on'],['#pen button',e=>e.classList.contains('on')?'on':'off'],['#wpmenu button',e=>e.getAttribute('aria-checked')==='true'?'on':'off'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
+  ['#bench',()=>'confirm'],['#pm [data-back]',()=>'back'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#pause',()=>UI.paused?'off':'on'],['#pen button',e=>e.classList.contains('on')?'on':'off'],['#wpmenu button',e=>e.getAttribute('aria-checked')==='true'?'on':'off'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,pressed=null,over=null,step=null;
  addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{chosen:NAV.chosen,drawn:NAV.drawn}:null},true);
@@ -38,6 +38,6 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE,WALK}=o,$=i=>document.getElemen
  // hover: once when the mouse comes to something that can be used, not while it stays or a button is held
  addEventListener('pointerover',e=>{if(!e.isTrusted||e.pointerType==='touch'||e.buttons)return;const t=e.target.closest&&e.target.closest(LOOKS.usable);if(t===over)return;over=t;if(t&&t.getAttribute('aria-disabled')!=='true')play('hover')},{passive:true});
  // the keys that open and close something sound like their buttons; steering and flying keys are silent
- addEventListener('keydown',e=>{if(!e.isTrusted||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,walk:WALK.on,mode:audio.mode,marks:NAV.marks,paused:UI.paused};
-  setTimeout(()=>{if(e.key==='Delete'&&NAV.marks<was.marks)play('back');else if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(UI.paused!==was.paused)play(UI.paused?'off':'on');else if(WALK.on!==was.walk)play(WALK.on?'on':'off');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(e.key.toLowerCase()==='m'&&audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
+ addEventListener('keydown',e=>{if(!e.isTrusted&&!/^Mouse/.test(e.code)||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;const was={nav:NAV.open,dev:$('dev').hidden,free:FREE.on,walk:WALK.on,mode:audio.mode,marks:NAV.marks,paused:UI.paused};
+  setTimeout(()=>{if(NAV.marks<was.marks)play('back');else if(NAV.open!==was.nav)play(NAV.open?'select':'back');else if($('dev').hidden!==was.dev)play($('dev').hidden?'back':'select');else if(UI.paused!==was.paused)play(UI.paused?'off':'on');else if(WALK.on!==was.walk)play(WALK.on?'on':'off');else if(FREE.on!==was.free)play(FREE.on?'on':'off');else if(audio.mode==='on'&&was.mode==='off')play('on')},0)},true);
  return{play,log,get ready(){return!!bank},LOUD,FILE}};

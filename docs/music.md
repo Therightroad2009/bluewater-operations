@@ -59,7 +59,7 @@ Notes for a musician or a studio: `docs/music/midi/` holds all notes, one track 
 
 - Two players take turns. A piece fades out during its last 6 seconds while the next one comes in. Files are read while they play; nothing is asked while a picture is drawn.
 - Choice: chance, weighted by the hour (height of the sun), cloud, storm, distance to the islands, and coming home. Looked at only when a new piece is needed. Never the same piece twice in a row; the last six are remembered between sessions and become likely again step by step.
-- Settings under "Music" below "Sound levels" in the developer menu (key 0): switch, level, current piece, next piece. Kept between sessions (`cw-music`). "All sound" does not change the music; the key M silences both. The hover box of the mute button names the current piece.
+- Since 0.25.0 there is no player to be seen: the music chooses its pieces itself, and only its level stands in Settings, Sound (0 = no music). Kept between sessions (`cw-music`). "All sound" does not change the music; the key M silences both. The pause menu fades the music out and it goes on at the same place.
 - Since 0.10.0 the level ends at 100 % and starts at 75 % (5 dB below 100 %). Level at 100 %: -28 LUFS. The game itself was measured beside the ship at -23.7 (sea state 1), -21.0 (sea state 4) and -17.1 (storm). The other sounds and their levels were not touched.
 
 ## Checked

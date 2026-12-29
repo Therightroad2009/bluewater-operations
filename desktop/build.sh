@@ -10,7 +10,7 @@ echo "$SUM  $Z" | sha256sum -c --quiet
 rm -rf "$D"; mkdir "$D"; if command -v unzip >/dev/null; then unzip -q "$Z" -d "$D"; else 7z x -y -bso0 -bsp0 "-o$D" "$Z"; fi
 mv "$D/electron.exe" "$D/$NAME.exe"; mv "$D/LICENSE" "$D/LICENSE.electron.txt"; rm -f "$D/resources/default_app.asar"
 find "$D/locales" -type f ! -name 'en-US.pak' ! -name 'es*.pak' -delete # texts of the browser engine itself in other languages, never shown
-mkdir "$D/resources/app"; cp desktop/main.js desktop/package.json "$D/resources/app/"; cp -r game "$D/resources/app/game"
+mkdir "$D/resources/app"; cp desktop/main.js desktop/preload.js desktop/package.json "$D/resources/app/"; cp -r game "$D/resources/app/game"
 cp desktop/READ-ME-FIRST.txt "$D/"
 diff -r game "$D/resources/app/game"
 rm -f "$OUT/sea-of-seven-colors-windows.zip"; if command -v zip >/dev/null; then (cd "$OUT" && zip -qr9 sea-of-seven-colors-windows.zip "$NAME"); fi

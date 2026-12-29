@@ -17,7 +17,7 @@ html,body{background:#061019;color:var(--ink)}
 
 /* text levels */
 /* the boxes themselves keep the technical font, because the empty space between two parts is a letter too */
-.keep,#music,.grp>span,#data b,#msg{font-family:var(--interface)}
+.keep,.grp>span,#data b,#msg{font-family:var(--interface)}
 button{font-weight:500}
 .grp>span{font-weight:600;letter-spacing:.07em;color:var(--ink-2)}
 .grp.id b{font-weight:600}

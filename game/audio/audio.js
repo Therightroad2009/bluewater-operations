@@ -1,5 +1,5 @@
 // The sound of the ship and the sea. Reads the simulation twenty times a second and never writes to it.
-// The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute button are shared.
+// The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute key are shared. The levels are set in ui/settings.js.
 // Everything runs on a fixed set of players and filters made once; settings glide, nothing is rebuilt. See sounds.js for the sounds themselves.
 window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=WATEREAR({cam,hullRoot,ship}),$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random;
  // name, start value of the slider, and how loud 100 % is. The last numbers are the levels Alcon chose by ear on 2026-12-28 (85, 85, 50, all sound 75 %), made the new 100 %
@@ -20,10 +20,10 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
  const coarse=p=>{try{p.automationRate='k-rate'}catch(_){}};
  const build=()=>{const c=ctx,out=c.createGain(),gain=(to,v=1)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g},filt=(to,type,f,q=.7)=>{const b=c.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;coarse(b.frequency);b.connect(to);return b};
   const src=(b,to,rate=1,at=0)=>{const s=c.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=rate;s.connect(to);s.start(t,at%b.duration);return s};
-  out.gain.value=0;out.connect(c.destination);
+  out.gain.value=0;wire(out);
   // final stage: gentle levelling, then a rounded ceiling so that nothing can clip
   const sh=c.createWaveShaper(),cv=new Float32Array(2049);for(let i=0;i<2049;i++){const x=(i/1024-1)*1.5,a=Math.abs(x);cv[i]=Math.sign(x)*(a<.6?a:.6+.34*Math.tanh((a-.6)/.34))}sh.curve=cv;sh.connect(out);
-  const pre=gain(sh,1/1.5),cmp=c.createDynamicsCompressor();cmp.threshold.value=-13;cmp.ratio.value=2;cmp.knee.value=10;cmp.attack.value=.07;cmp.release.value=.8;cmp.connect(pre);
+  const pre=gain(sh,1/1.5),cmp=c.createDynamicsCompressor();squeeze(cmp);cmp.knee.value=10;cmp.attack.value=.07;cmp.release.value=.8;cmp.connect(pre);
   const low=filt(cmp,'highpass',42),airG=gain(low,1),wet=filt(airG,'lowpass',18000,.5),master=gain(wet,1),shellF=filt(master,'lowpass',20000,.5),shell=gain(shellF,1),cat={},wcat={},icat={};
   // THE CLOSED BRIDGE. All that is outside passes through one wall of steel and thick glass (shell): weaker, and only the deep part of it. What is inside goes around it (icat)
   for(const k in CATS){const v=vol[k]*vol[k]*CATS[k][2];cat[k]=gain(shell,v);icat[k]=gain(master,v)}const wall=shell;
@@ -35,7 +35,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   const wide=(k,b,type,f,q,w,rate=1)=>[-.8,.8].map((x,i)=>{const p=c.createStereoPanner(),to=(w===1?wcat:w===2?icat:cat)[k];coarse(p.pan);p.pan.value=x;p.connect(to);const g=gain(p,0),fl=filt(g,type,f,q);src(b,fl,rate*(1+i*.013),b.duration*(.13+i*.49));return{g,f:fl,p,to,on:true,z:-1,w}});
   const inner=k=>{const q=spot(k);q.p.disconnect();q.to=icat[k];q.p.connect(q.to);return q};
   const wspot=k=>{const q=spot(k);q.p.disconnect();q.to=wcat[k];q.p.connect(q.to);q.w=1;return q};
-  const B=bank,g={out,cat,wcat,icat,shell:wall,shellF,master,low,wet,airG,watG,wm};airOn=true;airZ=-1;
+  const B=bank,g={out,cmp,cat,wcat,icat,shell:wall,shellF,master,low,wet,airG,watG,wm};airOn=true;airZ=-1;
   // two engines, each fading between three speed ranges; a splitter separates body and rattle
   const E=g.eng={tone:null,srcs:[]};E.air=spot('engine');E.hull=spot('engine');E.sum=c.createGain();E.tone=filt(E.air.in,'lowpass',500,.6);E.sum.connect(E.tone);E.low=filt(E.hull.in,'lowpass',240,.6);E.sum.connect(E.low);
   E.body=gain(E.sum,0);E.knock=gain(E.tone,0);
@@ -197,21 +197,32 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   Object.assign(st,{rpm,load,cav,kn,rain,under,dist,shots:g.pool.filter(q=>q.end>t).length,blows:g.waves.filter(q=>q.end>t).length,falls:g.falls.filter(q=>q.end>t).length,water:g.hull.state,inside})};
 
  // SWITCHING ON, MUTING, HIDING THE TAB. The players keep their place, so nothing restarts; the picture's state is applied in silence, then faded in.
- let quiet=true,sleep=0;const fade=(v,tc)=>{const p=G.out.gain;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,tc)};
- const live=()=>mode==='on'&&!document.hidden;
- const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';return}clock=()=>ctx.currentTime}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
+ let quiet=true,sleep=0,away=false;const way={device:'',layout:'stereo',night:false,focus:false,nodes:[]};const fade=(v,tc)=>{const p=G.out.gain;p.cancelScheduledValues(t);p.setTargetAtTime(v,t,tc)};
+ const live=()=>mode==='on'&&!document.hidden&&!(way.focus&&away);
+ const wake=()=>{if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(_){mode='none';return}clock=()=>ctx.currentTime;lead()}clearTimeout(sleep);if(ctx.state!=='running'&&ctx.resume)ctx.resume().catch(()=>{})};
  const hush=()=>{if(!ctx)return;t=clock();if(G)fade(0,.07);quiet=true;clearTimeout(sleep);sleep=setTimeout(()=>{if(!live()&&ctx.suspend)ctx.suspend().catch(()=>{})},700)};
  const toggle=()=>{if(mode==='none')return;if(mode==='on'){mode='off';hush()}else{mode='on';wake()}save()};
  // browsers allow sound only after the player has done something on the page
- const first=e=>{if(mode!=='wait'&&!(mode==='on'&&ctx&&ctx.state==='suspended'&&live()))return;if(e.type==='keydown'&&(e.key==='m'||e.key==='M'))return;mode='on';wake()};
+ const first=e=>{if(mode!=='wait'&&!(mode==='on'&&ctx&&ctx.state==='suspended'&&live()))return;if(e.type==='keydown'&&KEYS.is(e,'mute'))return;mode='on';wake()};
  for(const k of['pointerup','keydown','touchend'])addEventListener(k,first,true);
- addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')))toggle()});
- document.addEventListener('visibilitychange',()=>{if(mode!=='on')return;if(document.hidden)hush();else wake()});
- // levels in the developer menu
- {const d=document.createElement('details'),b=document.createElement('button'),L=[['master','All sound'],...Object.entries(CATS).map(([k,v])=>[k,v[0]]),['ui','Interface']].map(([k,n])=>LEVEL(n,{v:k},()=>vol[k],v=>{vol[k]=v;save()}));
-  d.id='mixer';d.innerHTML='<summary>Sound levels</summary>';b.type='button';b.textContent='Default levels';b.onclick=()=>{plain();for(const l of L)l.show();save()};d.append(...L,b);$('dev').insertBefore(d,$('bench'))}
+ addEventListener('keydown',e=>{if(KEYS.is(e,'mute')&&!e.repeat&&!(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select,textarea')))toggle()});
+ const turn=()=>{if(mode!=='on')return;if(live())wake();else hush()};document.addEventListener('visibilitychange',turn);for(const k of['blur','focus'])addEventListener(k,e=>{if(!e.isTrusted)return;away=k==='blur';if(way.focus)turn()});
 
- return{state:st,ship,vol,ALL,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
+ // THE WAY OUT, chosen in the settings. device: '' is the one the computer uses. layout: stereo, mono, 5.1, 7.1. night: loud things come closer to quiet ones. focus: silent while another window is in front.
+ // The mix is made for two ears. For more loudspeakers it is spread: the middle gets what left and right share, the low one only the deep notes, and those behind a softer, later copy.
+ // It is not a recording made for surround, and says so in the settings.
+ const spread=(from,n)=>{const c=ctx,d=c.destination;d.channelCount=n;d.channelCountMode='explicit';d.channelInterpretation='discrete';const s=c.createChannelSplitter(2),m=c.createChannelMerger(n),G_=v=>{const g=c.createGain();g.gain.value=v;return g},F_=(t,f)=>{const b=c.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=.5;return b},all=[s,m];from.connect(s);
+  [0,1].forEach(i=>{const g=G_(1);s.connect(g,i);g.connect(m,0,i);const mid=G_(.35);s.connect(mid,i);mid.connect(m,0,2);const f=F_('lowpass',90),q=G_(.4);s.connect(f,i);f.connect(q);q.connect(m,0,3);all.push(g,mid,f,q);
+   for(let k=4+i,j=0;k<n;k+=2,j++){const l=c.createDelay(.1),h=F_('highpass',140),t=F_('lowpass',7500),v=G_(n>6?.42:.55);l.delayTime.value=.013+.011*j+.003*i;s.connect(l,i);l.connect(h);h.connect(t);t.connect(v);v.connect(m,0,k);all.push(l,h,t,v)}});m.connect(d);return all};
+ const wire=from=>{for(const n of way.nodes)n.disconnect();way.nodes=[];from.disconnect();const d=ctx.destination,most=d.maxChannelCount||2,n=way.layout==='7.1'?8:way.layout==='5.1'?6:2;
+  if(n>2&&most>=n){way.nodes=spread(from,n);return}try{if(!(ctx instanceof OfflineAudioContext)){d.channelCount=Math.min(2,most);d.channelInterpretation='speakers'}}catch(_){}
+  if(way.layout==='mono'){const g=ctx.createGain();g.channelCount=1;g.channelCountMode='explicit';from.connect(g);g.connect(d);way.nodes=[g]}else from.connect(d)};
+ const squeeze=p=>{p.threshold.value=way.night?-30:-13;p.ratio.value=way.night?5:2};
+ const lead=()=>{if(ctx&&ctx.setSinkId&&ctx.sinkId!==way.device)return ctx.setSinkId(way.device).then(()=>G&&wire(G.out)).catch(()=>{})};
+ const route=o=>{Object.assign(way,o);if(!ctx)return;lead();if(G){wire(G.out);squeeze(G.cmp)}};
+
+ // names of all levels for the settings; level(k, v) sets one
+ return{state:st,ship,vol,ALL,NAMES:{master:'All sound',...Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,v[0]])),ui:'Interface'},level(k,v){vol[k]=v;save()},plain(){plain();save()},route,get most(){return ctx?ctx.destination.maxChannelCount:0},get mode(){return mode},get live(){return live()},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock
   attach(c,k){ctx=c;clock=k;mode='on';while(!maker.tick(50,true));},
   // still: the game is paused. The sounds of the world fade out and come back; music and interface are not part of this

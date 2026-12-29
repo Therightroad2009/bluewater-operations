@@ -46,9 +46,9 @@ Since 0.21.0 the walker feels the sea a little more: the body evens out 54 % of 
 
 Labels, louvres, dials and displays lie 1 to 3 mm in front of their panels. The shaders of the room worked out positions in the world first and then moved them to the camera. The world is measured from a fixed point, the ship is 20 km and more away from it, and the graphics card keeps about 7 digits: positions jumped by 2 mm and front and back changed places. The room now uses the position relative to the camera (`modelViewMatrix`), which JavaScript works out with 15 digits. Rule for every new shader on the ship: `projectionMatrix * modelViewMatrix * position`, never `viewMatrix * modelMatrix`.
 
-## Binoculars (0.17.0)
+## Binoculars
 
-Key B lifts them and puts them down (`GLASS` in `walkcam.js`): 7 times nearer, one round field, held on the horizon by hand with a small tremble, slow walk, slower mouse. The dark round it is an element `#bino` below all panels. Drops on the pane stay sharp, although a real eye would not see them so near. To be polished with Alcon.
+Taken out in 0.25.0 at Alcon's wish. They will come back later in a new form. The old code is in the repository up to 0.24.3 (`GLASS` in `walkcam.js`).
 
 ## No gaps
 

@@ -1,0 +1,32 @@
+/* PAUSE MENU AND SETTINGS (pause.js). Colours and buttons come from identity/theme.css. */
+#pm{position:fixed;inset:0;z-index:45;display:grid;place-items:center;font:14px/1.4 var(--interface);color:var(--ink);visibility:hidden;background:rgba(4,11,18,0);backdrop-filter:blur(0);transition:backdrop-filter .45s ease,background-color .45s ease,visibility 0s .45s}
+#pm.on{visibility:visible;background:rgba(4,11,18,.42);backdrop-filter:blur(9px);transition:backdrop-filter .55s ease,background-color .55s ease,visibility 0s}
+#pm.peek{background:rgba(4,11,18,.06);backdrop-filter:blur(0);transition-duration:.18s}
+#pm>*{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .16s ease,visibility 0s .16s}
+#pm.on[data-at=main]>.main,#pm.on[data-at=set]>.set{opacity:1;visibility:visible;transition:opacity .28s ease .08s,visibility 0s}
+#pm h1{margin:0;font:600 22px/1.2 var(--interface);letter-spacing:.02em;color:#f1f8fb}
+#pm .main{display:flex;flex-direction:column;gap:8px;width:280px}
+#pm .main h1{text-align:center;margin-bottom:16px;font-size:26px}
+#pm .main button{padding:13px 16px;font:500 16px/1.2 var(--interface);background:var(--panel-solid);border-color:var(--line)}
+#pm .main button:hover{background:var(--field-high);border-color:var(--line-strong)}
+#pm .set{box-sizing:border-box;width:min(860px,calc(100vw - 32px));height:min(720px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:6px;box-shadow:var(--shade)}
+#pm header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px 0;border-bottom:1px solid var(--line)}
+#pm header h1{padding-bottom:16px}
+#pm .tabs{display:flex;gap:4px;align-self:flex-end}
+#pm .tabs button{padding:10px 18px 12px;font:500 15px/1.2 var(--interface);color:var(--ink-2);background:none;border:0;border-bottom:2px solid transparent;border-radius:0}
+#pm .tabs button:hover{color:var(--ink)}#pm .tabs .on{color:#f3fafd;border-bottom-color:var(--accent)}
+#pm .page{flex:1;overflow-y:auto;padding:4px 24px 20px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;scrollbar-gutter:stable}
+#pm h2{margin:22px 0 4px;font:600 13px/1.3 var(--interface);color:var(--accent)}
+#pm .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:44px;padding:5px 0;border-bottom:1px solid rgba(118,176,204,.12)}
+#pm .what{flex:1;min-width:0}#pm .what b{display:block;font-weight:500}#pm .what small{display:block;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+#pm .row button{padding:7px 13px;font:500 13px/1.2 var(--interface)}
+#pm .seg{display:flex;flex:none}#pm .seg button{border-radius:0;margin-left:-1px;position:relative}#pm .seg button:first-child{border-radius:var(--round) 0 0 var(--round)}#pm .seg button:last-child{border-radius:0 var(--round) var(--round) 0}#pm .seg .on{z-index:1}
+#pm select{flex:none;width:230px;padding:6px 10px;border:1px solid var(--line)}
+#pm .slide{display:flex;align-items:center;gap:12px;flex:none}#pm .slide input{width:210px}#pm .slide output{width:48px;text-align:right;color:var(--ink)}
+#pm .level{flex:none}#pm .level input[type=range]{width:190px}
+#pm .bind{display:flex;gap:6px;flex:none}#pm .bind button{width:136px;font-family:var(--technical);font-weight:500}#pm .bind .none{color:var(--ink-3)}#pm .bind .wait{border-color:var(--accent);color:var(--accent-high);background:var(--chosen)}
+#pm footer{display:flex;align-items:center;gap:16px;padding:14px 24px;border-top:1px solid var(--line)}#pm footer button{padding:9px 18px;font:500 14px/1.2 var(--interface)}#pm .say{flex:1;font-size:13px;color:var(--warn)}
+@media(max-width:700px){#pm .row{flex-wrap:wrap;gap:6px}#pm .bind button{width:110px}}
+@media(prefers-reduced-motion:reduce){#pm,#pm>*{transition-duration:0s!important;transition-delay:0s!important}}
+/* after Exit in a browser, which does not let a page close itself */
+#gone{position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:18px;background:#050d15;color:var(--ink);font:16px/1.4 var(--interface)}

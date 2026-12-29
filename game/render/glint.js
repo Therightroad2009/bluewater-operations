@@ -27,7 +27,7 @@ root.GLINT=function(R,U,buf_,quad){
   // around the drawing of the sea: a second colour buffer is opened for it alone
   attach(sea){
    sea.onBeforeRender=()=>{const buf=buf_();if(!ok||R.getRenderTarget()!==buf)return;const fb=P.get(buf).__webglMultisampledFramebuffer;if(!fb){S.on.value=0;return}
-    const k=buf.id+'|'+buf.width+'x'+buf.height;R.state.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    const k=buf.texture.uuid+'|'+buf.width+'x'+buf.height;R.state.bindFramebuffer(gl.FRAMEBUFFER,fb);
     if(k!==key){key=k;n=0;if(rb)gl.deleteRenderbuffer(rb);rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,Math.min(R.capabilities.maxSamples,buf.samples),gl.RG16F,buf.width,buf.height);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.RENDERBUFFER,rb);
      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.RENDERBUFFER,null);ok=false;S.on.value=0;return}} // a card that cannot do it gets the light drawn directly, as before

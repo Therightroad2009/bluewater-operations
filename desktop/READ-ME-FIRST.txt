@@ -4,7 +4,8 @@ SEA OF SEVEN COLORS - trial as a Windows program
 2. Start "Sea of Seven Colors.exe".
    Windows may say "Windows protected your PC", because the program is not signed yet.
    Choose "More info", then "Run anyway".
-3. F11 or Alt+Enter: full screen on and off. Alt+F4: quit.
+3. The game fills the screen without a border. F11 or Alt+Enter: a window, and back.
+   Esc: pause menu with Settings and Exit.
 
 The program needs Windows 10 or 11 (64 bit) and no internet.
 If something goes wrong, send the file log.txt. It is in this folder:

@@ -73,12 +73,13 @@ root.FOG=function({R,U,cam,common}){const V4=()=>({value:new THREE.Vector4()}),V
  const map=(x,z,k)=>{const A=U.fgA.value,B=U.fgB.value;if(A.x<.004)return[0,1];let p=x-B.x,q=z-B.y;const u=tex(p/9100+.27,q/9100+.27,0)-.5,w=tex(p/9100+.27,q/9100+.27,1)-.5;p+=u*1500;q+=w*1500;
   const a=tex((.79*p-.61*q)/14500+B.z,(.61*p+.79*q)/14500+B.z,1),b=tex(p/4700-B.z*1.7,q/4700-B.z*1.7,0),c=tex((.5*p-.866*q)/1650,(.866*p+.5*q)/1650,1),n=a*.45+b*.37+c*.18,X=Math.max(0,Math.min(1,A.x*(1+(.45+.8*k-1)*B.w))),th=.76-.52*X;
   return[Math.min(1.15,(ss(0,.6,X)*(.55+.9*n))*(1-A.w)+ss(th-.02,th+.13,n)*ss(0,.12,X)*A.w),.45+1.1*b]};
- const mv=new THREE.Matrix4(),vp=new THREE.Matrix4(),prev=new THREE.Matrix4(),op=new THREE.Vector3(1e9,0,0);let age=0,n=0;const F={on:false,reset(){age=0},get texture(){return cur.texture},
+ const mv=new THREE.Matrix4(),vp=new THREE.Matrix4(),prev=new THREE.Matrix4(),op=new THREE.Vector3(1e9,0,0);let age=0,n=0;const F={on:false,part:2, // part: the picture is so many times larger than the fog, set by the graphics settings
+  reset(){age=0},get texture(){return cur.texture},
   // extinction (1/m) at a height over a place, and how much sunlight arrives there; k: closeness to the shore
   at(x,y,z,k=0){const A=U.fgA.value,[m,t]=map(x,z,k),T=A.z*t*(.35+.75*m),e=m*A.y*Math.max(0,1.25-1.15*ss(.1,1,y/T))*.8;return{ext:e,sun:Math.exp(-Math.min(6,e*Math.max(0,T-y)*.55/Math.max(.12,U.key.value.y)))}},
   // e: what env.js says; shaft: strength of the light shafts
   set(f,o,shaft,mean){const A=U.fgA.value,B=U.fgB.value;A.set(f.share<.004?0:f.share,3.9/(f.vis*1000),f.top,f.patch);B.set(o.x,o.z,(o.t*2.2e-6)%1,f.coast);own.shk.value.set(shaft,mean);F.on=A.x>.004||shaft>.003},
-  draw(dep,w,h){if(!F.on){age=0;return null}const W=Math.max(2,w>>1),H=Math.max(2,h>>1);if(now_.width!==W||now_.height!==H){now_.setSize(W,H);cur.setSize(W,H);old.setSize(W,H);age=0}
+  draw(dep,w,h){if(!F.on){age=0;return null}const W=Math.max(2,Math.floor(w/F.part)),H=Math.max(2,Math.floor(h/F.part));if(now_.width!==W||now_.height!==H){now_.setSize(W,H);cur.setSize(W,H);old.setSize(W,H);age=0}
    const c=cam.position;if(Math.abs(c.x-op.x)+Math.abs(c.y-op.y)+Math.abs(c.z-op.z)>400)age=0;
    mv.copy(cam.matrixWorldInverse).setPosition(0,0,0);vp.multiplyMatrices(cam.projectionMatrix,mv);own.pm.value.copy(prev).multiply(mv.makeTranslation(c.x-op.x,c.y-op.y,c.z-op.z));prev.copy(vp);op.copy(c);
    own.dep.value=dep;own.nf.value.set(cam.near,cam.far);own.jt.value=n*.618034%1;n=(n+1)%4096;R.setRenderTarget(now_);R.render(march,cam);

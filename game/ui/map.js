@@ -42,7 +42,7 @@ const arrivals=()=>{const L=[];let m=0,a=own.g;for(let j=0;j<wps.length;j++){con
 NAV.pick=()=>{mine=true;sel=-1};
 NAV.mark=(g,add)=>{if(!add){wps=[];sel=-1;leg=0;loop=false}wps.push(g);if(wps.length===1)fresh();rev++;go=true};
 NAV.order=v=>{NAV.cmd=v;go=false};NAV.manual=()=>NAV.order(null);
-addEventListener('keydown',e=>{const on=s=>e.target.matches&&e.target.matches(s);if(on('input:not([type=range]):not([type=checkbox]),select,textarea'))return;if(e.key==='Delete'&&sel>=0)drop(sel);else if(e.key==='Delete'&&grab){erase(grab.d)}else if(e.key==='Enter'&&wps.length&&!go&&!on('button,summary,input'))go=true});
+addEventListener('keydown',e=>{const on=s=>e.target.matches&&e.target.matches(s);if(on('input:not([type=range]):not([type=checkbox]),select,textarea'))return;if(KEYS.is(e,'erase')&&sel>=0)drop(sel);else if(KEYS.is(e,'erase')&&grab){erase(grab.d)}else if(KEYS.is(e,'route-go')&&wps.length&&!go&&!on('button,summary,input'))go=true});
 function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H=h.nrows,d=h.cellsize;
  const x0=h.xllcorner!==undefined?h.xllcorner+d/2:h.xllcenter,y0=h.yllcorner!==undefined?h.yllcorner+d/2:h.yllcenter;
  const val=(i,j)=>g.elevation(y0+Math.min(j,H-1.001)*d,x0+Math.min(i,W-1.001)*d);
@@ -60,9 +60,10 @@ function build(){front=null;deep.clear();const g=NAV.grid,h=g.header,W=h.ncols,H
  k.putImageData(im,0,0);shade={o,half}}
 cv.onwheel=e=>{e.preventDefault();const y=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoom(Math.exp(-Math.max(-.5,Math.min(.5,y*.0018))),[e.offsetX,e.offsetY])};
 // left: move the chart, choose a sign; right: route; middle, or two clicks: back to the ship. The small chart can be moved too
-cv.onpointerdown=e=>{if(shut)return;if(e.button===1){e.preventDefault();home();return}if(e.button||!own)return;if(tool){mouse=[e.offsetX,e.offsetY];cv.setPointerCapture(e.pointerId);drawing.down();return}down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};down.h=down.i<0?grip(e.offsetX,e.offsetY):null;vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{if(shut)return;if(KEYS.is(e,'chart-home',true)){e.preventDefault();home();return}if(e.button!==2&&KEYS.is(e,'route',true)){way(e);return}if(e.button||!own)return;if(tool){mouse=[e.offsetX,e.offsetY];cv.setPointerCapture(e.pointerId);drawing.down();return}down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};down.h=down.i<0?grip(e.offsetX,e.offsetY):null;vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
 cv.onmousedown=e=>{if(e.button===1)e.preventDefault()};
-cv.oncontextmenu=e=>{e.preventDefault();if(tool){take(tool);return}if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),e.shiftKey)};
+cv.oncontextmenu=e=>{e.preventDefault();if(KEYS.get('route').includes('Mouse2'))way(e)};
+const way=e=>{if(tool){take(tool);return}if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),KEYS.held('route-add',e))};
 cv.ondblclick=e=>{if(NAV.open&&!tool&&!own_(e.offsetX,e.offsetY)&&!grip(e.offsetX,e.offsetY))home()};
 cv.onpointermove=e=>{mouse=[e.offsetX,e.offsetY];if(tool&&own){drawing.move();return}if(!down)return;
  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=true;if(down.h){grab=down.h;sel=-1;ink++}else if(down.i<0){down.at=unloc(...mouse);free()}else{sel=down.i;if(NAV.open)mine=false}el.classList.add('moving')}
@@ -83,7 +84,7 @@ let shut=false;const close=()=>MENU.remove();
 const menu=(i,x,y)=>{sel=i;if(NAV.open)mine=false;MENU.replaceChildren(...LIST.map(([k,t,on,can,act])=>{const b=document.createElement('button');b.type='button';b.dataset.w=k;b.textContent=t;b.setAttribute('role','menuitemcheckbox');b.setAttribute('aria-checked',on());b.setAttribute('aria-disabled',!can());b.onclick=()=>{if(!can())return;act();b.setAttribute('aria-checked',on());close()};return b}));
  document.body.appendChild(MENU);MENU.style.left=Math.max(8,Math.min(innerWidth-MENU.offsetWidth-8,x+6))+'px';MENU.style.top=Math.max(8,Math.min(innerHeight-MENU.offsetHeight-8,y+6))+'px'};
 // a click beside the open list only closes it
-addEventListener('pointerdown',e=>{shut=MENU.isConnected&&!MENU.contains(e.target);if(shut)close()},true);addEventListener('keydown',e=>{if(MENU.isConnected&&['Escape','Tab','Backspace','Delete'].includes(e.key))close()},true);addEventListener('blur',close);addEventListener('resize',close);addEventListener('wheel',close,{capture:true,passive:true});
+addEventListener('pointerdown',e=>{shut=MENU.isConnected&&!MENU.contains(e.target);if(shut)close()},true);addEventListener('keydown',e=>{if(MENU.isConnected&&(e.key==='Escape'||['map','hide','erase'].some(k=>KEYS.is(e,k)))){if(e.key==='Escape')e.preventDefault();close()}},true);addEventListener('blur',close);addEventListener('resize',close);addEventListener('wheel',close,{capture:true,passive:true});
 MENU.oncontextmenu=e=>e.preventDefault();
 const P=g=>{const p=G.toLocal(g.lat,g.lon);return loc(p.e,p.n)};
 // DRAWING ON THE CHART. A tool is chosen in the bar below the chart, lights up, and is good for ONE drawing: then it goes out by itself. Ruler and circle: click at both
@@ -120,7 +121,7 @@ NAV.units=()=>own?[{id:'own',g:own.g}]:[];
 NAV.drawn=0;
 for(const b of BAR.children)b.onclick=()=>{if(b.dataset.t==='lock')follow?free():home();else take(b.dataset.t);b.blur()};
 BAR.oncontextmenu=e=>e.preventDefault();
-addEventListener('keydown',e=>{if(e.key!=='Escape'||!tool||shut||e.target.matches&&e.target.matches('input,select'))return;if(pen){pen=null;ink++}else take(tool)});
+addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!tool||KEYS.shut||e.target.matches&&e.target.matches('input,select'))return;e.preventDefault();if(pen){pen=null;ink++}else take(tool)});
 const drawing={down(){if(tool==='erase'){const d=find();if(d){erase(d);done()}}else if(tool==='marker'){let n=1;while(items.some(d=>d.n===n))n++;items.push({kind:tool,a:here(),n});NAV.drawn++;done()}else if(pen){pen.b=rim(pen);pen.last=true}else{pen={kind:tool,a:here(),x:mouse[0],y:mouse[1]};pen.b=rim(pen);ink++}},
  move(){if(tool==='erase'){const d=find();if(d!==aim){aim=d;ink++}return}lock();if(pen){pen.b=rim(pen);ink++}},
  up(){if(!pen)return;pen.b=rim(pen);if(pen.last||Math.hypot(mouse[0]-pen.x,mouse[1]-pen.y)>5){if(!finish())pen.last=false}},
