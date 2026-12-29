@@ -12,14 +12,20 @@ window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the
   wheel(v){want=clamp(want*Math.exp(push(v)*.0008),TIGHT,WIDE);if(Math.abs(want/FOV-1)<.03)want=FOV}, // catches gently at the usual view
   step(cam,dt){lens.turn=Math.tan(cam.fov*Math.PI/360)/Math.tan(FOV*Math.PI/360);if(cam.fov===want)return;const f=cam.fov+(want-cam.fov)*(1-Math.exp(-dt*11));cam.fov=Math.abs(f-want)<.01?want:f;cam.updateProjectionMatrix()}};
 
- const api={lens,get ty(){return ty},target:T,view:'external',get range(){return r},
+ // speed: how far the mouse turns a view, 1 = as built. The free camera and the walk on the bridge use it too
+ const api={lens,speed:1,
+  // looking around without holding a button: the raw way of the mouse where the browser can give it, because its other numbers jump when the mouse is fast
+  lock(cv){if(!cv.requestPointerLock)return;const again=()=>{try{const q=cv.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(_){}};try{const q=cv.requestPointerLock({unadjustedMovement:true});q&&q.catch&&q.catch(e=>{if(e&&e.name==='NotSupportedError')again()})}catch(_){again()}},
+  get ty(){return ty},target:T,view:'external',get range(){return r},
   ship(o){root=o},
-  orbit(dx,dy){const s=1-.45*close(range);az-=dx*.005*s;el=clamp(el+dy*.004*s,low(),1.4)},
+  orbit(dx,dy){const s=(1-.45*close(range))*api.speed;az-=dx*.005*s;el=clamp(el+dy*.004*s,low(),1.4)},
   zoom(k){range=clamp(range*k,NEAR,FAR);el=Math.max(el,low())},
-  views:{external(cam,s,heave,dt){const k=1-Math.exp(-dt*5),w=close(r),H=s.hdg*Math.PI/180;
+  views:{external(cam,s,heave,dt){const k=1-Math.exp(-dt*5),turn=1-Math.exp(-dt*35),w=close(r),H=s.hdg*Math.PI/180;
     // close up, the camera belongs to the ship: it turns, heaves and rolls along with the part it looks at
     if(hdg!==null){const d=Math.atan2(Math.sin(H-hdg),Math.cos(H-hdg))*w;az-=d;a-=d}hdg=H;
-    a+=Math.atan2(Math.sin(az-a),Math.cos(az-a))*k;e+=(el-e)*k;r+=(range-r)*k;ty+=(8+heave*.35-ty)*(1-Math.exp(-dt*.8));
+    // The view stays right behind the mouse (about 0.03 s, only against steps between two pictures) and turns the same way and as far as the mouse went.
+    // Never the shorter way round: after a fast sweep of more than half a turn that would send the camera backwards
+    a+=(az-a)*turn;e+=(el-e)*turn;r+=(range-r)*k;ty+=(8+heave*.35-ty)*(1-Math.exp(-dt*.8));
     T.set(s.x,ty,s.z);
     if(root){root.updateWorldMatrix(true,false);if(w>0)T.lerp(root.localToWorld(v1.set(...HOME)),w)}
     const d=v2.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));

@@ -24,7 +24,7 @@ window.WALKCAM=function({outside,cam,canvas,hullRoot,walk,look,free,step}){const
  const W={get on(){return on},get near(){return near},get pos(){return pos},get yaw(){return yaw},get pitch(){return pitch},get speed(){return Math.hypot(...vel)},
   enter(){if(on)return;free.exit();on=true;fovWas=cam.fov;cam.fov=FOV;cam.updateProjectionMatrix();vel.fill(0);lean.set(0,0,0);was=null;vy=sink=sv=0;sw.fill(0);hullRoot.getWorldQuaternion(q);up.set(0,1,0).applyQuaternion(qi.copy(q).invert());ux=up.x;uz=up.z;turnY=yaw;turnP=pitch;W.changed&&W.changed(true)},
   exit(){if(!on)return;on=false;release();near=false;nr=0;lens();if(document.pointerLockElement)document.exitPointerLock();cam.fov=fovWas;cam.updateProjectionMatrix();look.blur(null);outside();W.changed&&W.changed(false)},
-  look(dx,dy){const s=.0024*Math.tan(cam.fov*Math.PI/360)/Math.tan(FOV*Math.PI/360);yaw+=dx*s;pitch=cl(pitch-dy*s,-1.45,1.4)},
+  look(dx,dy){const s=.0024*CAM.speed*Math.tan(cam.fov*Math.PI/360)/Math.tan(FOV*Math.PI/360);yaw+=dx*s;pitch=cl(pitch-dy*s,-1.45,1.4)},
   goto(x,z,y,p){pos[0]=x;pos[1]=z;yaw=turnY=y;pitch=turnP=p;vel.fill(0);free_(pos)},
   // dt: real time, so walking stays the same under time compression. The ship must be in its place for this picture
   update(dt){if(!on)return;nr=cl(nr+(near?dt:-dt)/.38,0,1);hand+=dt;lens();hullRoot.updateWorldMatrix(true,false);hullRoot.getWorldQuaternion(q);qi.copy(q).invert();
@@ -51,5 +51,5 @@ window.WALKCAM=function({outside,cam,canvas,hullRoot,walk,look,free,step}){const
  const mouse=(n,f,o)=>canvas.addEventListener(n,e=>{if(!on)return;e.stopImmediatePropagation();f(e)},o||true);
  mouse('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY,m:0};try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
  mouse('pointermove',e=>{if(document.pointerLockElement===canvas){W.look(e.movementX,e.movementY);return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;W.look(dx,dy)});
- mouse('pointerup',()=>{const d=drag;drag=null;if(!d||d.m>=4)return;if(document.pointerLockElement)document.exitPointerLock();else if(canvas.requestPointerLock)try{const p=canvas.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(_){}});
+ mouse('pointerup',()=>{const d=drag;drag=null;if(!d||d.m>=4)return;if(document.pointerLockElement)document.exitPointerLock();else CAM.lock(canvas)});
  mouse('pointercancel',()=>{drag=null});mouse('wheel',()=>{},{capture:true,passive:true});return W};

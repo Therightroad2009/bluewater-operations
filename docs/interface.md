@@ -119,3 +119,7 @@ A new panel only needs class `box`, ordinary buttons and lists, one line in `hin
 - The bar of the free camera (speed, position, buttons to ship and islands, keys) is gone at Alcon's wish. The keys work as before.
 - Bridge: the line "F Lower sunscreen" goes away after 1.25 s of looking (2 s in 0.22.0) at the same window; the small mark stays, F still works, and the line comes back at the next look (`READ` in `ui/interact.js`).
 - Edges of the picture: a soft blur towards edges and corners in all cameras (`rimsoft` in `render/look.js`), 0.5 % of the picture height in the corners. The interface stays sharp. EST: strength by eye.
+
+## The camera follows the mouse directly (0.24.3, 2026-12-28)
+- Alcon's video showed the ship camera swinging the wrong way after a fast sweep. It trailed the mouse by 0.2 s and always took the shorter way round, so more than half a turn behind it went backwards. Now it trails by about 0.03 s and always turns the way and as far as the mouse went (`turn` in ui/camera.js). Zoom and height still glide.
+- `CAM.speed` scales every view that the mouse turns. `CAM.lock` asks for the raw way of the mouse when looking around without a button.

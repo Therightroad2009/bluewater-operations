@@ -9,7 +9,7 @@ window.FREECAM=function(o){const{cam,canvas}=o,clamp=(v,l,h)=>Math.max(l,Math.mi
   exit(){if(!on)return;on=false;for(const k in K)K[k]=false;drag=null;if(document.pointerLockElement)document.exitPointerLock();o.onchange&&o.onchange(false)},
   toggle(){on?F.exit():F.enter()},
   goto(x,y,z,yw,pt){p[0]=x;p[1]=y;p[2]=z;yaw=yw;pitch=pt;v.fill(0);side=false},
-  look(dx,dy){const s=.0028*CAM.lens.turn;yaw+=dx*s;pitch=clamp(pitch-dy*s,-1.553,1.553)},
+  look(dx,dy){const s=.0028*CAM.speed*CAM.lens.turn;yaw+=dx*s;pitch=clamp(pitch-dy*s,-1.553,1.553)},
   // real time, so it moves the same under time compression
   update(dt,floor){if(!on)return;const f=(K.KeyW?1:0)-(K.KeyS?1:0),r=(K.KeyD?1:0)-(K.KeyA?1:0),u=(K.KeyE?1:0)-(K.KeyQ?1:0),n=Math.hypot(f,r,u)||1,s=speed*(K.ShiftLeft||K.ShiftRight?5:1)*(slow||K.KeyC||K.ctrl?.15:1)/n,k=1-Math.exp(-dt*9),sy=Math.sin(yaw),cy=Math.cos(yaw);
    const g=[(sy*f+cy*r)*s,u*s,(-cy*f+sy*r)*s];for(let i=0;i<3;i++){v[i]+=(g[i]-v[i])*k;p[i]+=v[i]*dt}p[1]=Math.min(p[1],20000);
@@ -28,6 +28,6 @@ window.FREECAM=function(o){const{cam,canvas}=o,clamp=(v,l,h)=>Math.max(l,Math.mi
  addEventListener('beforeunload',e=>{if(on&&K.ctrl){e.preventDefault();e.returnValue=''}});
  canvas.addEventListener('pointerdown',e=>{if(!on)return;e.stopImmediatePropagation();drag={x:e.clientX,y:e.clientY,m:0};try{canvas.setPointerCapture(e.pointerId)}catch(_){}},true);
  canvas.addEventListener('pointermove',e=>{if(!on)return;e.stopImmediatePropagation();if(document.pointerLockElement===canvas){F.look(e.movementX,e.movementY);return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;F.look(dx,dy)},true);
- canvas.addEventListener('pointerup',e=>{if(!on)return;e.stopImmediatePropagation();const d=drag;drag=null;if(d&&d.m<4&&!NAV.open){if(o.pick(e))return;if(document.pointerLockElement)document.exitPointerLock();else if(canvas.requestPointerLock)try{const q=canvas.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(_){}}},true);
+ canvas.addEventListener('pointerup',e=>{if(!on)return;e.stopImmediatePropagation();const d=drag;drag=null;if(d&&d.m<4&&!NAV.open){if(o.pick(e))return;if(document.pointerLockElement)document.exitPointerLock();else CAM.lock(canvas)}},true);
  canvas.addEventListener('wheel',e=>{if(!on)return;e.stopImmediatePropagation();if(e.shiftKey){CAM.lens.wheel(e);return}speed=clamp(speed*(e.deltaY<0?1.2:1/1.2),.3,4000)},{capture:true,passive:true});
  return F};
