@@ -67,7 +67,7 @@ window.SKYFX=function(o){const{scene,cam,U}=o,D=Math.PI/180,cl=(v,l=0,h=1)=>Math
  const BN=26,bg=new THREE.BufferGeometry(),bp=new Float32Array(BN*6),bix=[];for(let i=0;i<BN-1;i++)bix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);const ba=new THREE.BufferAttribute(bp,3);bg.setAttribute('position',ba);bg.setIndex(bix);
  const bolt=new THREE.Mesh(bg,new THREE.ShaderMaterial({uniforms:{flash:U.flash},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexShader:'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'uniform float flash;void main(){gl_FragColor=vec4(.8,.86,1.,min(1.,flash*1.3));}'}));
  bolt.frustumCulled=false;bolt.visible=false;scene.add(bolt);let had=false;
- let A=null,pt=0,shade=0;const set=(u,a,k=1)=>U[u].value.set(a[0]*k,a[1]*k,a[2]*k),xyz=v=>[v[0],v[2],-v[1]],lp={x:0,z:0,y:0};
+ let A=null,pt=0,shade=0,aloft=-1e15;const set=(u,a,k=1)=>U[u].value.set(a[0]*k,a[1]*k,a[2]*k),xyz=v=>[v[0],v[2],-v[1]],lp={x:0,z:0,y:0};
  return{get astro(){return A},get shade(){return shade},
   update(dt,sdt,ms,lat,lon,E,q){A=ASTRO.at(ms,lat,lon);const c=E.out,L_=E.layers,W=E.wind,sa=Math.asin(cl(A.sun[2],-1))/D,ma=Math.asin(cl(A.moon[2],-1))/D,s=xyz(A.sun),m=xyz(A.moon);
    U.sun.value.set(...s).normalize();set('moon',m);set('tosun',xyz(A.toSun));set('gpole',xyz(ASTRO.local(gp,A.th,lat)));set('gcen',xyz(ASTRO.local(gc,A.th,lat)));
@@ -83,9 +83,18 @@ window.SKYFX=function(o){const{scene,cam,U}=o,D=Math.PI/180,cl=(v,l=0,h=1)=>Math
    const af=ss(-5.2,-.8,sa)*(1-ss(-.8,2,sa));set('after',[.47*af,.22*af,.195*af]);set('mnor',xyz(ASTRO.local(epole,A.th,lat)));
    U.sunc.value.set(sc[0]*si,.965*sc[1]*si,.88*sc[2]*si);
    if(si>0){set('key',s);U.keyc.value.copy(U.sunc.value)}else{const mt=tint(Math.max(ma,1));set('key',m);U.keyc.value.set(.4*mt[0]*ml,.46*mt[1]*ml,.55*mt[2]*ml)}
-   {const L=E.layers,no=o.perf&&o.perf().off.cloud;U.cover.value=no?0:c.cover;U.high.value=no?0:L.ci;U.alto.value=no?0:L.ac;
+   {const L=E.layers,no=o.perf&&o.perf().off.cloud;U.cover.value=no?0:c.cover;U.mq.value.set(no?0:L.ac,L.mb,L.mt,L.as);U.hq.value.set(no?0:L.ci,L.hb,no?0:L.cv,L.hb+1900);
     U.cp.value.set(L.s,L.m,L.l,L.cb);U.cq.value.set(L.sc,L.soft,L.dev,L.grp);U.cb_.value.set(L.base,L.lb,L.lt,0);U.shaft.value=L.fall*Math.min(1,c.cover*3);U.evo.value=(E.cloudT||0);
     U.topmax.value=Math.max(L.sc>.01?L.lb+L.lt+160:0,L.cb>.01?L.base+CLOUDS.CBTOP+500:L.base+Math.min(6500,L.dev*(L.l>.01?5400:L.m>.01?3700:1300))+150);
+    // height by height: top of the low clouds, underside and top of the middle ones
+    U.gap_.value.set(L.cb>.01?1e5:U.topmax.value,L.mb-560-L.mt*.32);if(L.ac>.004)U.topmax.value=Math.max(U.topmax.value,L.mb+560+L.mt*1.4);
+    U.cofm.value.set(E.cloudMX,E.cloudMZ);U.cofh.value.set(E.cloudHX,E.cloudHZ);
+    // The banks up there lie along the wind they were born in. They keep that direction while they are to be seen, otherwise a whole sky would swing round with every shift of the wind
+    const far=Math.abs(E.ms-aloft)>4*864e5;if(far||U.mq.value.x<.004)U.mdir.value.set(...E.midDir);if(far||U.hq.value.x<.01&&U.hq.value.z<.01&&U.cp.value.w<.004)U.hdir.value.set(...E.highDir);if(far)aloft=E.ms;
+    // SUNLIGHT AT 1.5, 5 AND 11 KM. From up there the horizon lies lower: the Sun sets about 1.2, 2.3 and 3.4 degrees later than at sea level (and the air bends its light by nearly another degree), and what it sends has crossed less of the thick air
+    if(sa>-4.6){[[U.slA,1500],[U.slB,5000],[U.slC,11000]].forEach(([u,h])=>{const a=sa+Math.acos(6371e3/(6371e3+h))/D+.8*(1-ss(-1,4,sa)),k=Math.exp(-h/11000),m=mass(Math.max(0,a*.92))-1,l=1-ss(1.5,15,a),b=ss(-.25,1.6,a)*(1-.25*(1-ss(-1,2.5,sa)));u.value.set(Math.exp(-tau[0]*m*k)*(1+.10*l)*b,.965*Math.exp(-tau[1]*m*(.45+.55*k))*(1-.16*l)*b,.88*Math.exp(-tau[2]*m*(.45+.55*k))*(1-.34*l)*b)});U.ldir.value.copy(U.sun.value)}
+    else{const k=ss(-4.6,-7,sa);for(const n of['slA','slB','slC'])U[n].value.copy(U.keyc.value).multiplyScalar(k);U.ldir.value.copy(U.key.value)}
+    U.undl.value=.16+.84*ss(-2.9,.4,sa);
     const d=.03+.97*Math.pow(U.day.value,.42),h=U.hor.value,hl=Math.max(.02,(h.x+h.y+h.z)/3),w=.2+.5*(1-ss(.12,.45,s[1])),f=(a,b,q)=>(a+(b-a)*c.storm)*(1-.14*c.rain)*d*(1+w*(q/hl-1));U.deck.value.set(f(.62,.505,h.x),f(.66,.535,h.y),f(.69,.57,h.z))}U.gloom.value=c.gloom;U.storm.value=c.storm;U.rain.value=c.rain;U.flash.value=E.flash;U.flashd.value.set(Math.sin(E.flashDir),-Math.cos(E.flashDir));
    U.mist.value=cl(1-Math.log(c.vis/.8)/Math.log(25/.8));U.ext.value=3.9/(c.vis*1000)/(1.18-.4*c.humid);
    U.coff.value.set(E.cloudX,E.cloudZ);U.rip.value.set(E.ripX,E.ripZ);const w=W.from*D;U.wkn.value=W.kn;U.wdir.value.set(-Math.sin(w),Math.cos(w));U.cgeo.value.set(Math.min(L_.base,L_.sc>.5?L_.lb:9e9),1000);

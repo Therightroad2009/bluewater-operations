@@ -1,0 +1,5 @@
+const fs=require('fs'),{launch,serve,open}=require('../page.js');
+(async()=>{const[g,out]=process.argv.slice(2),b=await launch(),s=await serve(g),p=await open(b,s.url,{w:64,h:36});p.setDefaultTimeout(80000);fs.mkdirSync(out,{recursive:true});
+ const L=await p.evaluate(()=>{setting('scattered',3,12,8,1);__step(6);const gl=R.getContext();return R.info.programs.map(q=>{const a=gl.getAttachedShaders(q.program).map(x=>[gl.getShaderParameter(x,gl.SHADER_TYPE)===gl.VERTEX_SHADER,gl.getShaderSource(x)]);return{v:a.find(x=>x[0])[1],f:a.find(x=>!x[0])[1]}})});
+ let i=0;for(const q of L){const k=/dens\(/.test(q.f)||/tur\(|cmd_/.test(q.f)||/uniform sampler2D pt,pd/.test(q.f);if(!k)continue;fs.writeFileSync(out+'/'+i+'.frag',q.f);fs.writeFileSync(out+'/'+i+'.vert',q.v);const n=/STEPS 132/.test(q.f)?'view':/STEPS 48/.test(q.f)?'env':/pt,pd/.test(q.f)?'join':/uniform vec2 cen/.test(q.f)?'shadow':/tur\(p/.test(q.f)?'map':'other';console.log(i,n,q.f.length);i++}
+ await b.close();s.close()})().catch(e=>{console.log(String(e).slice(0,300));process.exit(1)})

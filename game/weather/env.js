@@ -8,15 +8,17 @@ const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{
 const K=['cover','gloom','storm','rain','vis','wind','veer','base','thick','high','humid'];
 // WHICH CLOUDS each weather is made of (EST, after the usual descriptions of cloud types). cs, cm, cl: small, medium, large cumulus; cb: storm clouds (cumulonimbus);
 // sc: how much of the cover is layer cloud, soft: 0 rolls with gaps (stratocumulus) .. 1 an even sheet (stratus); ac: altocumulus; dev: how tall cumulus grow for their width;
-// lb, lt: base and thickness of the layer cloud, m; fall: rain curtains to be seen below distant clouds; grp: how much the cumulus keep together in groups and lanes.
+// lb, lt: base and thickness of the layer cloud, m; fall: rain curtains to be seen below distant clouds; grp: how much the cumulus keep together in groups and lanes;
+// as: how much of the middle cloud is a smooth sheet (altostratus); cv: cirrostratus veil; mb, mt: base and thickness of the middle cloud, hb: height of the cirrus, m.
+// Heights within the levels of the World Meteorological Organization for the tropics: low to 2 km, middle 2 to 8 km, high 6 to 18 km (cloudatlas.wmo.int, table 6).
 // FOG each weather brings (EST): fogc share of the area, fogv visibility in the middle of it (km), fogt height of its top (m), fogp 0 an even sheet .. 1 separate banks, fogk how much it keeps to the coast
 const KF=['fogc','fogv','fogt','fogp','fogk'],NOFOG=[0,6,70,.7,.3],MISTS={mist:[.62,2.6,55,.45,.75],fog:[.95,.28,115,.3,.35],bank:[.60,.17,165,1,.1],lowcloud:[.75,1.7,210,.5,.3],drizzle:[.34,4.5,120,.6,.2],rain:[.45,3,170,.7,0],downpour:[.62,1.7,230,.75,0],storm:[.5,1.9,260,.9,0],shower:[.3,2.6,190,1,0]};
-const KC=['cs','cm','cl','cb','sc','soft','ac','dev','lb','lt','fall','grp'];K.push(...KC,...KF);
-const FORM={clear:[.5,.1,0,0,0,0,.05,.8,1400,300,0,1],few:[.55,.28,.04,0,0,0,.12,.9,1500,350,0,1],scattered:[.6,.55,.15,0,0,0,.25,1.1,1500,400,0,1],broken:[.4,.5,.4,0,.5,.1,.35,1,1250,520,0,.8],overcast:[.2,.3,.25,0,.97,.35,.3,.9,900,750,0,.4],
- shower:[.35,.55,.7,.5,.2,.1,.3,1.7,1500,450,.9,.9],drizzle:[0,.2,.1,0,1,.75,.2,.8,650,900,.15,.3],rain:[.2,.2,.25,.1,1,.5,0,1.1,560,1400,.4,.3],downpour:[.2,.3,.4,.5,1,.35,0,1.5,480,1900,.8,.3],storm:[.4,.4,.7,.9,.72,.12,0,1.9,650,900,1,.5],haze:[.6,.2,0,0,0,0,.1,.7,1300,300,0,1],fog:[.1,0,0,0,.35,1,.1,.6,420,300,0,.5],mist:[.5,.15,0,0,.1,.6,.3,.7,1100,300,0,1],bank:[.45,.2,0,0,.1,.5,.25,.8,1200,300,0,1],lowcloud:[0,0,0,0,1,.8,0,.6,300,520,0,.3]};
+const KC=['cs','cm','cl','cb','sc','soft','ac','dev','lb','lt','fall','grp','as','cv','mb','mt','hb'];K.push(...KC,...KF);
+const FORM={clear:[.5,.1,0,0,0,0,.08,.8,1400,300,0,1,.1,.12,5400,300,11000],few:[.55,.28,.04,0,0,0,.16,.9,1500,350,0,1,.15,.2,5200,380,10800],scattered:[.6,.55,.15,0,0,0,.4,1.1,1500,400,0,1,.25,.3,4700,480,10600],broken:[.4,.5,.4,0,.5,.1,.52,1,1250,520,0,.8,.45,.4,4300,620,10400],overcast:[.2,.3,.25,0,.97,.35,.55,.9,900,750,0,.4,.8,0,3700,850,10000],
+ shower:[.35,.55,.7,.5,.2,.1,.36,1.7,1500,450,.9,.9,.35,.45,5600,650,11200],drizzle:[0,.2,.1,0,1,.75,0,.8,650,900,.15,.3,.8,0,3600,800,10000],rain:[.2,.2,.25,.1,1,.5,0,1.1,560,1400,.4,.3,.9,0,3600,900,10000],downpour:[.2,.3,.4,.5,1,.35,0,1.5,480,1900,.8,.3,.8,0,3600,900,10000],storm:[.4,.4,.7,.9,.72,.12,0,1.9,650,900,1,.5,.5,.3,5600,700,11500],haze:[.6,.2,0,0,0,0,.12,.7,1300,300,0,1,.5,.5,5000,350,10600],fog:[.1,0,0,0,.35,1,.1,.6,420,300,0,.5,.5,.2,5000,400,10600],mist:[.5,.15,0,0,.1,.6,.3,.7,1100,300,0,1,.4,.3,4800,420,10600],bank:[.45,.2,0,0,.1,.5,.25,.8,1200,300,0,1,.3,.3,4900,400,10600],lowcloud:[0,0,0,0,1,.8,0,.6,300,520,0,.3,.6,.2,4300,500,10400]};
 // cloud formations to be chosen by hand instead of those of the weather; what is missing stays as the weather has it
 const SHAPES={fair:['Fair-weather cumulus',{cs:.8,cm:.25,cl:0,cb:0,sc:0,dev:.8,ac:0}],medium:['Cumulus',{cs:.4,cm:.9,cl:.25,cb:0,sc:0,dev:1.1}],towering:['Towering cumulus',{cs:.3,cm:.5,cl:.95,cb:0,sc:0,dev:1.9}],cb:['Cumulonimbus',{cs:.35,cm:.5,cl:.6,cb:.95,sc:0,dev:1.7,fall:.9}],
- sc:['Stratocumulus',{cs:.1,cm:.15,cl:0,cb:0,sc:1,soft:0,lb:1100,lt:520}],st:['Stratus',{cs:0,cm:0,cl:0,cb:0,sc:1,soft:1,lb:450,lt:450}],ac:['Altocumulus',{cs:.1,cm:0,cl:0,cb:0,sc:0,ac:.95}],ci:['Cirrus',{cs:.1,cm:0,cl:0,cb:0,sc:0,ac:0,high:1}]};
+ sc:['Stratocumulus',{cs:.1,cm:.15,cl:0,cb:0,sc:1,soft:0,lb:1100,lt:520}],st:['Stratus',{cs:0,cm:0,cl:0,cb:0,sc:1,soft:1,lb:450,lt:450}],ac:['Altocumulus',{cs:.1,cm:0,cl:0,cb:0,sc:0,ac:.95,as:.05}],ci:['Cirrus',{cs:.1,cm:0,cl:0,cb:0,sc:0,ac:0,high:1,cv:.7}]};
 const TYPES={clear:['Clear',.02,0,0,0,55,13,0,900,700,.2,.45],few:['Mostly clear',.2,0,0,0,42,14,0,850,900,.35,.55],scattered:['Partly cloudy',.44,0,0,0,38,15,0,850,950,.45,.6],broken:['Cloudy',.72,.06,0,0,30,15,3,900,700,.5,.68],overcast:['Overcast',.97,.8,.05,0,19,15,8,950,1000,.6,.75],
  shower:['Tropical squall',.74,.42,.32,.55,7,20,18,650,2500,.4,.9],drizzle:['Light rain',.92,.7,.04,.22,12,12,6,800,1200,.6,.9],rain:['Moderate rain',.97,.88,.22,.5,6,18,12,650,1700,.6,.95],downpour:['Heavy rain',1,.96,.55,.82,3.4,24,20,540,2500,.6,1],storm:['Thunderstorm',1,1,1,1,2.8,35,35,480,3300,.6,1],haze:['Haze',.12,.14,0,0,9,8,-6,900,700,.3,.95],mist:['Light coastal mist',.22,.04,0,0,17,5,-10,900,700,.35,.95],fog:['Dense coastal fog',.35,.30,0,0,9,4,-10,600,700,.2,1],bank:['Fog banks (advection)',.24,.03,0,0,24,8,0,900,700,.35,.97],lowcloud:['Low cloud and mist',.98,.78,.04,.04,9,8,5,300,520,.3,1]};for(const k in TYPES)TYPES[k].push(...FORM[k],...(MISTS[k]||NOFOG));
 // SKY OPTIONS, share of the sky and eighths (oktas) as in weather reports
@@ -31,7 +33,7 @@ const look=(T,f)=>{let i=0;while(i<T.length-2&&T[i+1][0]<f)i++;const p=T[i],q=T[
 // the cloud families and their amounts for the conditions o; hand: the cover was chosen by hand, so the kinds of cloud follow it
 const layers=(o,hand,shape)=>{const s=shape&&SHAPES[shape]?{...o,...SHAPES[shape][1]}:o,f=cl(o.cover);let sc=s.sc,cb=s.cb;if(hand&&!shape){sc=Math.max(sc*ease(f/.6),ease((f-.68)/.3));cb*=ease(f/.35)}
  const fs=f*sc,fb=Math.min(.9,cb*.72),fc=fs>=.985?.3:cl(1-(1-f)/(1-fs)/(1-Math.min(fb,f*.8))),lg=cl((s.cl+.3*s.cm-.12)/.2),m=mix(look(CU[0],fc),look(CU[1],fc),lg),p=w=>1-Math.pow(1-cl(w,0,.98),m);
- return{s:p(s.cs),m:p(s.cm),l:p(s.cl),cb:f<.01?0:cb*.8,sc:fs>.004?look(LC,fs):0,soft:s.soft,dev:s.dev,grp:s.grp*(1-ease((fc-.5)/.45)),ac:s.ac,ci:s.high,base:s.base,lb:s.lb,lt:s.lt,fall:s.fall}};
+ return{s:p(s.cs),m:p(s.cm),l:p(s.cl),cb:f<.01?0:cb*.8,sc:fs>.004?look(LC,fs):0,soft:s.soft,dev:s.dev,grp:s.grp*(1-ease((fc-.5)/.45)),ac:s.ac,as:s.as,cv:s.cv,mb:s.mb,mt:s.mt,hb:s.hb,ci:s.high,base:s.base,lb:s.lb,lt:s.lt,fall:s.fall}};
 // SEA AREAS. mist: how readily mist forms on a humid, calm morning; low: height of the low cloud against the usual; layer: extra share of layer cloud; pac: 1 for the cooler, more subdued light.
 // Mist follows reports without rain and with less than 8 km of visibility: Buenaventura 24 % of them at 06 h, 9 % at 10 h, 5 % in the afternoon (9,092 reports, mostly 2021-2024); San Andres 0.3 % in the
 // morning, else none (143,000 reports, 2012-2024). Both NOAA Integrated Surface Database. Dense fog (under 1 km) is rare in both places, 0.2 % of the reports of Buenaventura.
@@ -53,7 +55,7 @@ const HS=[0,.06,.3,.9,1.9,3.25,5,7.5,11.5,15.2],// PERIOD OF A WIND SEA of heigh
 const stateOf=h=>{if(h<.015)return 0;let i=1;while(i<9&&h>=SEA[i][2])i++;return i};
 // what a scenario starts with, unless it brings its own
 const DEFAULTS={kind:'few',cover:.3,seaState:4,wind:12};
-function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,windAuto:true,seaAuto:true,swellAuto:true,trade:65,seaState:4,from:null,k:1,dur:1,left:4200,ms:Date.UTC(2026,11,23),ou:{x:0,y:0,p:0,q:0,z:0,s:0},boost:1,cloudX:0,cloudZ:0,ripX:0,ripZ:0,flash:0,flashDir:0,wet:0};
+function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,windAuto:true,seaAuto:true,swellAuto:true,trade:65,seaState:4,from:null,k:1,dur:1,left:4200,ms:Date.UTC(2026,11,23),ou:{x:0,y:0,p:0,q:0,z:0,s:0},boost:1,cloudX:0,cloudZ:0,cloudMX:0,cloudMZ:0,cloudHX:0,cloudHZ:0,midDir:[-1,0],highDir:[1,0],ripX:0,ripZ:0,flash:0,flashDir:0,wet:0};
  const vals=k=>{const t=TYPES[k],r={};K.forEach((n,i)=>r[n]=t[i+1]);return r};let a=vals(E.kind),b=vals(E.kind),cur=vals(E.kind),nxt=30,fl=[],gt=rnd()*1000;
  const W=E.wind={from:65,mean:12,kn:12,now:65},Q=E.sea={windHs:.95,windTp:tp(.95),swellHs:1.05,swellTp:9,swellFrom:70,hs:1.42,from:67,state:4};
  E.cur=cur;const out=E.out={...cur};let shown=null;const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.2832*rnd());
@@ -64,7 +66,8 @@ function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,wi
  E.next=()=>{const p=shares(E.climate(),E.ou.z),i=NEAR[E.kind]?E.kind:'scattered';let r=rnd()*LINKS;for(const[j,a]of Object.entries(NEAR[i])){if((r-=a)<0)return rnd()<(p[j]/SPELL[j])/(p[i]/SPELL[i])?j:E.kind}return E.kind};
  E.spell=k=>60*(SPELL[k]||60)*(.4+1.2*rnd())
  // seconds of simulation time for the change
- E.go=(kind,secs)=>{a={...cur};b=vals(kind);const v=(1+(rnd()-.5)*.24);b.wind*=v;if(b.cover)b.cover=cl(b.cover+(rnd()-.5)*(kind==='few'||kind==='scattered'||kind==='broken'?.18:.04));b.base*=.88+.24*rnd();b.thick*=.8+.4*rnd();b.high=cl(b.high+(rnd()-.5)*.35);
+ E.go=(kind,secs)=>{a={...cur};b=vals(kind);const v=(1+(rnd()-.5)*.24);b.wind*=v;if(b.cover)b.cover=cl(b.cover+(rnd()-.5)*(kind==='few'||kind==='scattered'||kind==='broken'?.18:.04));b.base*=.88+.24*rnd();b.thick*=.8+.4*rnd();b.high=cl(b.high+(rnd()-.5)*.35);{const v=(b.base*7.13+b.thick*3.77)%1,w=(b.base*3.31+b.thick*9.17)%1;b.ac=cl(b.ac*(.45+1.1*v));b.mb*=.86+.28*w;b.mt*=.75+.5*v;b.hb*=.92+.16*w;b.cv=cl(b.cv*(.3+1.4*w))} // every spell has other upper clouds; no new random numbers, so waves and wind stay the same
+ 
   if(E.auto&&b.rain>0)b.rain=cl(b.rain*(.45+.65*rnd()+.1*E.climate().heavy),.12,1);if(b.rain>0&&kind!=='storm')b.vis=visOf(b.rain);E.kind=kind;E.k=0;E.dur=Math.max(.01,secs);E.left=secs+E.spell(kind)};
  // a scenario may bring any of: kind, cover, seaState, wind (kn), windFrom, hold (true: no dynamic weather). What it leaves out comes from DEFAULTS.
  E.begin=(own={},ms)=>{if(ms)E.ms=ms;const w={...DEFAULTS,...own},c=E.climate(),o=E.ou;if(own.kind&&own.cover===undefined)w.cover=TYPES[own.kind][1];
@@ -114,7 +117,11 @@ function create(o={}){const rnd=o.random||Math.random,E={kind:'few',auto:true,wi
   const D=Math.PI/180,e1=Q.windHs**2,e2=Q.swellHs**2;Q.from=((Math.atan2(e1*Math.sin(W.from*D)+e2*Math.sin(Q.swellFrom*D),e1*Math.cos(W.from*D)+e2*Math.cos(Q.swellFrom*D))/D)+360)%360;
   if(E.boost>1&&E.k>=1&&(!E.seaAuto||Math.abs(Math.min(9.5,.0214*u*u)-Q.windHs)<.15))E.boost=1;
   // accumulated drift of clouds (wind aloft: stronger, veered) and of surface ripples
-  const c=(W.from+12)*D,cs=(W.mean*.5144*1.45+1.5)*sdt,r=W.now*D,rs=Math.min(3,.25+W.mean*.05)*wdt;E.cloudT=(E.cloudT||0)+sdt;E.cloudX-=Math.sin(c)*cs;E.cloudZ+=Math.cos(c)*cs;E.ripX-=Math.sin(r)*rs;E.ripZ+=Math.cos(r)*rs;
+  const c=(W.from+12)*D,cs=(W.mean*.5144*1.45+1.5)*sdt,r=W.now*D,rs=Math.min(3,.25+W.mean*.05)*wdt;E.cloudT=(E.cloudT||0)+sdt;E.cloudX-=Math.sin(c)*cs;E.cloudZ+=Math.cos(c)*cs;
+  // WIND ALOFT (EST). In the middle level the trade wind is weaker and more easterly. At 11 km the wind of the Caribbean turns round with the season: westerlies of the subtropical jet in winter, easterlies in summer
+  {const mo=(E.ms/864e5/365.25%1)*6.2832,v=(W.mean*.5144*.55+1.2),mx=-Math.sin(c)*v-2.6,mz=Math.cos(c)*v,hx=5+13*Math.cos(mo-.6),hz=-(1.5+3*Math.sin(mo)),ml=Math.hypot(mx,mz)||1,hl=Math.hypot(hx,hz)||1;
+   E.cloudMX+=mx*sdt;E.cloudMZ+=mz*sdt;E.cloudHX+=hx*sdt;E.cloudHZ+=hz*sdt;E.midDir=[mx/ml,mz/ml];E.highDir=[hx/hl,hz/hl]}
+  E.ripX-=Math.sin(r)*rs;E.ripZ+=Math.cos(r)*rs;
   {const v=(W.mean*.5144*.8+.4)*sdt,b=W.from*D;E.fogX-=Math.sin(b)*v;E.fogZ+=Math.cos(b)*v;E.fogT+=sdt}
   E.wet+=((out.rain>.05?1:0)-E.wet)*(1-Math.exp(-wdt/(out.rain>.05?8:60)));
   // lightning: a flash or two, far apart
