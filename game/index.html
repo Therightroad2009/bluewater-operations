@@ -15,7 +15,7 @@ canvas{display:block;touch-action:none}
 button{font:inherit;border:1px solid;padding:8px 10px}
 select{font:inherit;border:1px solid;padding:6px}
 input{vertical-align:middle;width:140px}
-#data{left:10px;top:172px!important;line-height:1.7}#data b{display:inline-block;width:64px}
+#data{left:10px;z-index:7;top:172px!important;line-height:1.7}#data b{display:inline-block;width:64px}
 #clock{left:10px;top:10px;width:100px;text-align:center;z-index:8;padding:8px}#clock b,#clock small{display:block}
 #pace{left:134px;top:10px;width:58px;height:151.3px;box-sizing:border-box;padding:5px;z-index:8;display:grid;grid-template-rows:repeat(4,1fr) 1.15fr;gap:2px}#pace button{padding:0}
 #ctl{z-index:10;gap:14px!important;align-items:flex-end!important}.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px}.grp>div{display:flex;flex-wrap:wrap;gap:3px}
@@ -24,7 +24,6 @@ input{vertical-align:middle;width:140px}
 #dev{left:50%;transform:translateX(-50%);top:40px;z-index:12;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}#dev[hidden]{display:none}#wxbox{display:flex;flex-direction:column;gap:6px;border:1px solid;padding:6px 10px 10px;margin:0}#wxbox legend{padding:0 5px}#cc{width:150px}
 #pen{box-sizing:border-box;height:44px;padding:3px;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}#pen button{padding:0}
 #compass{position:fixed;left:50%;top:8px;height:44px;z-index:7;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.3,.7,.2,1)}#compass.off{opacity:0}
-.mapmain #data{display:none}.mapmain #mi{top:172px!important}
 @media(max-width:700px){#ctl{max-height:38vh;overflow:auto}button{padding:5px 6px!important}}
 </style>
 <link rel="stylesheet" href="ui/identity/theme.css"></head><body>
@@ -40,7 +39,6 @@ input{vertical-align:middle;width:140px}
 <div class="box" id="dev" hidden><b>DEVELOPER (0)</b>
  <label>Date <input id="date" type="date"></label><label>Local time <input id="time" type="range" min="0" max="23.99" step="any"></label>
  <fieldset id="wxbox"><legend>WEATHER</legend>
- <label>Sea area <select id="area"></select></label>
  <label>Conditions <select id="wx"></select></label>
  <label>Change takes <select id="wt"><option value="600">10 min</option><option value="40" selected>40 s</option><option value="0">Instant</option></select></label>
  <label>Cloud cover <input id="cc" type="range" min="0" max="100" step="1"> <output id="cco"></output></label>
@@ -52,8 +50,6 @@ input{vertical-align:middle;width:140px}
  <label>Wind FROM °T <input id="wf" type="number" value="65" style="width:56px">° at <input id="ws" type="number" value="15" min="0" style="width:48px"> kts</label>
  <label>Swell from <input id="wd" type="number" value="70" style="width:56px">°</label>
  </fieldset>
- <label>Resolution <select id="quality"><option value="1.5">High</option><option value="1.25">Balanced</option><option value="1">Performance</option></select></label>
- <label>Water clarity <select id="wc"><option value="">From place and waves</option><option value="0">Very clear</option><option value="0.6">Clear</option><option value="1.2">Hazy</option><option value="2">Stirred up</option></select></label>
  <button id="bench">Run benchmark</button><pre id="report"></pre>
  <pre id="dbg"></pre></div>
 <script src="ui/identity/identity.js"></script><script src="ui/identity/cursor.js"></script><script src="ui/identity/hints.js"></script><script src="ui/identity/hint-texts.js"></script><script src="ui/identity/seen.js"></script>
@@ -159,7 +155,6 @@ addEventListener('keyup',e=>release(e.key.toLowerCase()));addEventListener('blur
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{if(!e.button)press(b.dataset.k)};b.onclick=e=>{if(!e.detail)cmd(b.dataset.k)}});
 $('sea').add(new Option('From the wind','auto',true,true));ENV.SEA.forEach(([n,l,h],i)=>$('sea').add(new Option(`${i} ${n}, ${i===9?'over 14':i?l+'-'+h:0} m`,i)));
 $('cf').add(new Option('From the conditions','',true,true));Object.entries(ENV.SHAPES).forEach(([k,v])=>$('cf').add(new Option(v[0],k)));
-Object.entries(ENV.AREAS).forEach(([k,v])=>$('area').add(new Option(v.name,k)));$('area').onchange=e=>{E.area=e.target.value;status()};
 $('wx').add(new Option('Dynamic','auto',true,true));Object.entries(E.types).forEach(([k,v])=>$('wx').add(new Option(v[0],k)));
 $('wx').onchange=e=>{const k=e.target.value;E.auto=k==='auto';if(E.auto){E.left=Math.min(E.left,1200);status();return}const w=+$('wt').value;E.go(k,w*+$('tc').value);E.boost=w>100?4:w?40:1e5}; // the sea follows a hand-picked change faster than in nature
 // cloud cover: moving the slider takes it over by hand, the tick gives it back to the weather
@@ -195,7 +190,6 @@ const bow=BOWSPRAY({scene,cam,U,R,height:flow}),hullw=HULLWATER({scene,cam,U,R,f
 const audio=AUDIO({cam,hullRoot,vessel:VESSEL,bed:(X,Z)=>terrain?terrain.bed(X,Z):null});
 steps=STEPS(audio);const shadeSound=SHADESOUND(audio),glassSound=GLASSHIT(audio);
 PANES.heard=(i,u,v,k)=>{if(!WALK.on||PANES.room.value<.5)return;const q=PANES.L[i].p,dx=q[0]-WALK.pos[0],dz=q[2]-WALK.pos[1];glassSound(k,Math.sin(Math.atan2(dz,dx)-WALK.yaw),Math.hypot(dx,dz))};
-$('wc').onchange=e=>{water.manual=e.target.value===''?null:+e.target.value};
 // what the instruments on the bridge show: taken from the simulation when one of them needs it
 const DATE=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'short',year:'numeric',hour12:false});
 const bridge=BRIDGEROOM({R,U,surf,hullRoot,scene,dl,data:BRIDGE_DATA,sound:(i,down)=>{const q=PANES.L[i].p,a=Math.atan2(q[2]-WALK.pos[1],q[0]-WALK.pos[0])-WALK.yaw;shadeSound(down,Math.sin(a))},now:()=>{const P=phys.s,D=Math.PI/180,Q=phys.pose(),g=Geo.toGeo(x,-z),m=Geo.toLocal(g.lat,g.lon),n=nav_,t=new Date(UI.ms),l=Object.fromEntries(DATE.formatToParts(t).map(p=>[p.type,p.value])),k=NAV.keel(bath&&bath.grid,bath&&bath.tid,g,VESSEL.navDraft),deg=(v,a,b,w)=>{const q=Math.abs(v),d=Math.floor(q);return String(d).padStart(w,'0')+'°'+((q-d)*60).toFixed(2).padStart(5,'0')+"'"+(v<0?b:a)};

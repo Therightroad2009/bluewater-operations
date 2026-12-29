@@ -4,7 +4,8 @@ window.UI=(()=>{const $=i=>document.getElementById(i),TZ=Geo.AREA.timeZone;
  const local=ms=>Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p=>[p.type,p.value]));
  const offset=ms=>{const p=local(ms);return Math.round((Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute,+p.second)-ms)/60000)*60000};
  const fromLocal=(date,h)=>{const g=Date.parse(date+'T00:00:00Z')+h*3600000;return g-offset(g-offset(g))};
- let ms=fromLocal('2026-12-23',16.5),zulu=false,drawn=0,hidden=false,face=null,shift=0,minute=-1,told='';
+ const today=()=>{const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10)}; // as the calendar of the computer has it; a scenario can set its own date and hour
+ const S0=window.SCENARIO||{};let ms=fromLocal(S0.date||today(),S0.hour===undefined?12:S0.hour),zulu=false,drawn=0,hidden=false,face=null,shift=0,minute=-1,told='';
  // THE CLOCK. The hands follow the time without steps, so they are drawn for every picture; ring and marks are drawn once. The difference to
  // world time and the words below the dial change at most once a minute.
  const dial=()=>{const e=$('dial'),n=Math.round(100*(devicePixelRatio||1));if(face&&e.width===n)return;e.width=e.height=n;e.style.width=e.style.height='100px';face=document.createElement('canvas');face.width=face.height=n;const c=face.getContext('2d');c.scale(n/100,n/100);c.strokeStyle=LOOKS.accent;c.lineWidth=1;c.beginPath();c.arc(50,50,47,0,7);

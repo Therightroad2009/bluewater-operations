@@ -14,8 +14,8 @@ if(typeof module!=='undefined'){module.exports={track,keel,contour,source};retur
 
 const NAV=root.NAV={open:false,cmd:null,set:0,drift:0,grid:null,tid:null,track,keel};
 const el=document.createElement('div');el.id='map';
-el.innerHTML=`<canvas></canvas><div class="box" id="mi"></div>`;
-document.head.insertAdjacentHTML('beforeend','<style>#map{position:fixed;inset:0;z-index:5;overflow:hidden;background:#06131f}#map canvas{touch-action:none}#mi{left:10px;top:10px;white-space:pre}</style>');
+el.innerHTML=`<canvas></canvas>`;
+document.head.insertAdjacentHTML('beforeend','<style>#map{position:fixed;inset:0;z-index:5;overflow:hidden;background:#06131f}#map canvas{touch-action:none}</style>');
 document.body.appendChild(el);
 const $=i=>document.getElementById(i),cv=el.querySelector('canvas'),c=cv.getContext('2d',{alpha:false});
 // W, H: size on the page, k: points of the screen for one of them. ppm: scale now (page points for one metre), goal: the scale it glides to.
@@ -127,7 +127,7 @@ const drawing={down(){if(tool==='erase'){const d=find();if(d){erase(d);done()}}e
  // a point of a finished drawing in the hand. Both ends on the same place would be no drawing: then it stays as it was
  pull({d,k}){const old=d[k];d[k]=k==='b'?rim(d):here();if(d.b&&!long(d))d[k]=old;ink++}};
 const knob=(p,d,k)=>{const on=grab&&grab.d===d&&grab.k===k,lk=d[k].unit||d[k].to;if(held&&held.d===d&&held.k===k){c.fillStyle='rgba(180,230,245,.28)';c.beginPath();c.arc(...p,11,0,7);c.fill()}c.fillStyle=on?LOOKS.chosen:'#071521';c.strokeStyle=on?LOOKS.chosen:lk?'#b4e6f5':'#dfeaf0';c.lineWidth=1.4;c.beginPath();c.arc(...p,on?4.2:3.1,0,7);c.fill();c.stroke()};
-const label=(t,x,y,col)=>{c.lineWidth=3;c.strokeStyle='rgba(4,14,24,.8)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
+const label=(t,x,y,col)=>{c.lineWidth=3;c.lineJoin='round';c.strokeStyle='rgba(4,14,24,.8)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
 const drawings=()=>{for(const d of pen?[...items,pen]:items){const A=G_(d.a,d),Z=d.b&&G_(d.b,d),a=P(A),b=Z&&P(Z),col=d===aim?'#f08a7c':'#dfeaf0',R=b?Math.hypot(b[0]-a[0],b[1]-a[1]):0;
   if(d.kind==='ruler'?Math.max(a[0],b[0])<-160||Math.min(a[0],b[0])>W+160||Math.max(a[1],b[1])<-20||Math.min(a[1],b[1])>H+20:a[0]+R<-60||a[0]-R>W+60||a[1]+R<-20||a[1]-R>H+30)continue;
   const at=grab&&grab.d===d;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
@@ -158,7 +158,7 @@ const fixed=()=>{const f=!follow&&anchor&&ppm!==goal?anchor:[W/2,H/2],m=unloc(..
  else if(job){const t=performance.now();let r;do r=job.run.next();while(!r.done&&performance.now()-t<1);if(r.done){back=front;front=job.L;job=null;NAV.sheets++}}};
 // called when the window or the place of the chart changes
 NAV.fit=()=>{const w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;if(w===W&&h===H&&d===k)return;W=w;H=h;k=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';front=back=job=null;was=''};
-let was='',eta=[],told={},seen=-1,wrote=0,text='';
+let was='',eta=[],told={},seen=-1,wrote=0;
 const soft=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},t3=v=>String(Math.round(v)%360).padStart(3,'0')+'°T';
 // what the camera sees, from above: its direction and the real width of its picture, wider when it looks down. The ship camera belongs to the ship: its cone
 // starts at her centre. Only the free camera has a place of its own, marked with a dot
@@ -200,21 +200,18 @@ const paint=s=>{c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#061
  symbol(o,s.hdg);
  // scale bar, in the bottom left corner
  const bar=[.1,.5,1,5,10,20,50].find(v=>v*NM*ppm>80)||50,by=foot-12;seg([12,by],[12+bar*NM*ppm,by],'#fff');c.fillStyle='#fff';c.fillText(bar+' nmi',12,by-6)};
-// the read-outs of the large chart, ten times a second like those of the ship
-const inform=s=>{const q=keel(NAV.grid,NAV.tid,own.g,root.VESSEL.navDraft),cur=mouse&&geo(unloc(...mouse)),n=['POS  '+G.format(own.g),'HDG  '+t3(s.hdg),'COG  '+t3(s.cog),'ORD  '+(NAV.cmd===null?'manual':t3(NAV.cmd)),'STW  '+s.kn.toFixed(1)+' kts','SOG  '+s.sog.toFixed(1)+' kts',
-  'KEEL '+q.text+(q.warn?'  ⚠ SHOAL':''),q.note||'',sel>=0?'WP'+(sel+1)+'  '+brgd(own.g,wps[sel]):'',cur?'CUR  '+G.format(cur)+'\n     '+brgd(own.g,cur):''].filter(Boolean).join('\n');if(n!==text)$('mi').textContent=text=n};
 // s: x, north (m from the start), hdg, cog, sog, kn, cam {x, north, brg, pitch, fov, aspect}. Called for every picture; draws only when something in it has moved
 const CTL=document.getElementById('ctl');
 NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=G.toLocal(own.g.lat,own.g.lon);if(s.cam){s.cam.e=own.m.e+s.cam.x-s.x;s.cam.n=own.m.n+s.cam.north-s.north}
- if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);el.querySelectorAll('.box').forEach(b=>b.hidden=!NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=held=null;ink++;close();el.classList.remove('moving')} 
+ if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=held=null;ink++;close();el.classList.remove('moving')} 
  // a waypoint under the hand
  if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(down.i===leg)fresh()}
  pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&!wps.length)close();
  const now=performance.now();if(wps.length&&(rev!==seen||UI.zulu!==told.z||now-told.t>400)){seen=rev;told={t:now,z:UI.zulu};eta=arrivals()}
  press('lock',follow);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);over();lit=mine||held==='own'?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
  // foot: lowest free line at the left, above the panel of the ship on the large chart
- if(!NAV.open||UI.hidden)foot=H;else if(foot===H||now-wrote>95)foot=CTL.offsetTop;
- if(NAV.open&&!UI.hidden&&now-wrote>95){wrote=now;inform(s)}
+ if(!NAV.open||UI.hidden)foot=H;else if(foot===H||now-wrote>95){wrote=now;foot=CTL.offsetTop}
+ 
  // two hundredths of a screen point, a tenth of a degree: less than that nobody can see
  const x=v=>Math.round(v*ppm*50),v=s.cam||0,key=[x(pan.e),x(pan.n),ppm,x(own.m.e),x(own.m.n),s.hdg.toFixed(1),go?'':NAV.cmd,s.aboard||x(v.e)+' '+x(v.n),v&&v.brg.toFixed(1),v&&v.pitch.toFixed(2),v.fov,v.aspect,sel,rev,ink,go,lit,wps.length&&eta.join(),foot,NAV.sheets].join();
  if(key===was)return;was=key;NAV.count=(NAV.count||0)+1;paint(s)};

@@ -1,4 +1,4 @@
-// Frame pacing and the benchmark. The picture is always drawn at the full size chosen under Resolution.
+// Frame pacing and the benchmark. The picture is always drawn at full size: up to 1.5 points for each point of the screen.
 window.PERF=function(o){const{R,E,sea,ship,terrain,look,free,view}=o,$=i=>document.getElementById(i),off={};
  // graphics-card time, where the browser allows it
  const gl=R.getContext&&R.getContext(),qx=gl&&gl.getExtension&&gl.getExtension('EXT_disjoint_timer_query_webgl2'),qs=[];let qa=null;
@@ -6,7 +6,6 @@ window.PERF=function(o){const{R,E,sea,ship,terrain,look,free,view}=o,$=i=>docume
  const poll=()=>{while(qs.length&&gl.getQueryParameter(qs[0].q,gl.QUERY_RESULT_AVAILABLE)){const{q,s}=qs.shift(),bad=gl.getParameter(qx.GPU_DISJOINT_EXT),v=bad?NaN:gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q);if(!(v>0&&v<500))continue;if(s&&s===seg)s.gpu.push(v)}};
  const used=()=>performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0;
  let part={},tk_=0,mark_=0,first=0,last=0,start=0,calls=0,tris=0,run=null,seg=null,raf=0,hz=16.7,iv=[];
- const quality=()=>{const q=+$('quality').value;R.setPixelRatio(Math.min(devicePixelRatio,q));look.samples(q<=1&&$('quality').selectedIndex===2?2:4);dispatchEvent(new Event('resize'))};$('quality').onchange=quality;
 
  const target=()=>Math.max(1000/75,hz*.99);
  // learns how fast the screen is; no limit on the frame rate

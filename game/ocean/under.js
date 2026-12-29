@@ -115,7 +115,7 @@ window.UNDER=function(o){const{scene,cam,U,R,height}=o,cl=(v,l=0,h=1)=>Math.max(
    o=o*T+Lr;
    gl_FragColor=vec4(o,T);}`}));vm.frustumCulled=false;vs.add(vm);PASSES.push(vs);
 
- const pc=new THREE.Vector3(1e9,0,0),vl=new THREE.Vector3(),HT={x:0,z:0,s:48,on:false};const S={wet:0,all:false,any:false,mud:.2,depth:0,manual:null,rt,caus};let side=null,mud=null,bedS=null,orb=new THREE.Vector3(),cur=new THREE.Vector3();const X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),LENS=.5;
+ const pc=new THREE.Vector3(1e9,0,0),vl=new THREE.Vector3(),HT={x:0,z:0,s:48,on:false};const S={wet:0,all:false,any:false,mud:.2,depth:0,rt,caus};let side=null,mud=null,bedS=null,orb=new THREE.Vector3(),cur=new THREE.Vector3();const X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),LENS=.5;
  S.LENS=LENS;
  // PASSING THROUGH THE SURFACE, by the speed of the passage. fast() runs from 0 (0.4 m/s and less) to 1 (25 m/s and more; the free camera starts at 20 m/s, 3 m/s in slow mode).
  // Slow: weak and gradual, about two seconds. Fast: strong, over in about half a second.
@@ -148,7 +148,7 @@ window.UNDER=function(o){const{scene,cam,U,R,height}=o,cl=(v,l=0,h=1)=>Math.max(
   const d=Math.max(0,dep),bed=e.bed===null?1000:Math.max(.3,h0*0-e.bed);bedS=bedS===null||Math.abs(bed-bedS)>60?bed:bedS+(bed-bedS)*(1-Math.exp(-e.dt/.8));
   // CLARITY. Clear ocean offshore. Near the coast, waves that still move the water at the seabed lift sediment: orbital speed from linear theory.
   const tp=Math.max(3,e.tp),k0=4*Math.PI*Math.PI/(9.81*tp*tp);let k=k0;for(let i=0;i<6;i++)k=k0/Math.tanh(Math.max(k*bedS,.02));const ub=Math.min(3,Math.PI*e.hs/(tp*Math.sinh(Math.min(20,Math.max(.05,k*bedS)))));S.ub=ub;
-  const want=S.manual!==null?S.manual:cl(.05+.2*ss(70,12,bedS)+1.4*ss(.7,2.4,ub)*ss(45,8,bedS)+.4*e.rain*ss(60,10,bedS),0,2);mud=mud===null||e.dt===0||S.jump?want:mud+(want-mud)*(1-Math.exp(-e.dt/2.5));S.jump=false;S.mud=mud;const col=MEDIUM.water(U,mud);
+  const want=cl(.05+.2*ss(70,12,bedS)+1.4*ss(.7,2.4,ub)*ss(45,8,bedS)+.4*e.rain*ss(60,10,bedS),0,2);mud=mud===null||e.dt===0||S.jump?want:mud+(want-mud)*(1-Math.exp(-e.dt/2.5));S.jump=false;S.mud=mud;const col=MEDIUM.water(U,mud);
   // LIGHT entering the sea. The low Sun is partly mirrored away and arrives bent towards the vertical.
   const ky=U.key.value.y,kx=U.key.value.x/1.333,kz=U.key.value.z/1.333,kn=U.keyc.value,g=U.gloom.value,day=U.day.value,q=Math.max(0,ky),fres=1-Math.pow(1-q,5)*.9-.02,sunK=Math.pow(1-.96*g,1.5)*(1-.6*U.mist.value)*fres*ss(.02,.3,ky);U.w_dir.value.set(kx,Math.sqrt(Math.max(.05,1-kx*kx-kz*kz)),kz).normalize();
   const sky=(.022+.978*day)*(1-.42*g)*(.74+.26*ss(0,.5,ky)),zr=U.hor.value,zl=Math.max(.001,(zr.x+zr.y+zr.z)/3),tint=.35*(1-ss(.1,.5,ky));

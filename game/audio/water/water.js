@@ -67,7 +67,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,
   if(hitN<0)hitN=q.hit.n;if(q.hit.n!==hitN){hitN=q.hit.n;const w_=t-hitAt;if(w_>(fast>1?1.3:.35)||w_>.1&&q.hit.v>hitV*1.25){hitAt=t;hitV=q.hit.v;plunge(q.hit.v,q.hit.out,q.hit.side,q.hit.lean||0)}}
   const b=C.bow,bp=(b[0].push+b[1].push)/2,bw=(b[0].white+b[1].white)/2,near=(z,lo=0,hi=1)=>cl(X,L*mix(z[0],z[1],lo),L*mix(z[0],z[1],hi)),near_=Math.tanh(ear.at.z/3.5); // no jump of the sound when the camera crosses the middle of the ship
   // near[0..1]: strength of each loop, y: height, cap: brightest note that this water can make now
-  const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.78*k*h.g,.18);set(s.f.frequency,Math.min(cap,h.lp),.18);set(s.p.pan,h.pan,.18);G.forEach((g,i)=>set(s.part[i].gain,g,.22))};
+  const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.52*k*h.g,.18);set(s.f.frequency,Math.min(cap,h.lp),.18);set(s.p.pan,h.pan,.18);G.forEach((g,i)=>set(s.part[i].gain,g,.22))};
   if(!under||q.wetK<1){
    const s0=stir(.42*L,0);
    play(sound.bow,.44*L,.4,near_*1.6,reach*1.1,.95,v[0]*gush(b[0],b[1]),[weight*(.72*ss(.3,2.8,bp)*flow+.18*F+.36*s0),spark*(.62*Math.pow(ss(.6,3.3,bp),1.2)*flow+.3*bw*flow),.42*F+.28*ss(.2,1.6,bp)*flow+.18*s0],1500+2800*Math.sqrt(U/14.4)+2600*bw);

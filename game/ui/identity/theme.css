@@ -24,7 +24,7 @@ button{font-weight:500}
 #dev>b,legend{font-weight:600;color:var(--accent)}:is(#dev>b,legend) .keep{font-size:10.5px;letter-spacing:.03em}
 label,summary{color:var(--ink)}
 #data b{font-weight:500;color:var(--ink-2);letter-spacing:.02em}
-#data,#mi{color:var(--ink)}
+#data{color:var(--ink)}
 #clock b{font-weight:600}#clock small{color:var(--ink-2)}
 #dbg,#report,output{color:var(--ink-2)}
 select,input,output,pre{font-family:var(--technical)}

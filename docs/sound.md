@@ -1,3 +1,11 @@
+# Balance after listening (0.24.2, 2026-12-28)
+
+Alcon's wishes: on the bridge outside sounds a little louder and the engine half as loud; outside less hiss with more echo; the engine should answer an order sooner.
+
+- **Engine and orders:** the sound goes three quarters of the way to the engine speed of the ordered bell within about two seconds and the rest with the real shafts (`fo`, `lo` in audio.js). Only the sound does this, the ship's physics are unchanged.
+- **Outside:** loops of open sea and hull water at 70 %; they and the thrown water share a stronger echo (`g.along`, `g.echo`). Between waves near the bow at Flank 3 to 4 dB lower than 0.23.1 at 1,000 to 4,000 Hz.
+- **Bridge:** wall lets 20 % more through (`air` .72, `dull` 270 Hz); engine through walls and floor halved.
+
 # Sharper, without hiss (0.23.1, 2026-12-28)
 
 After 0.23.0 Alcon found all sounds too deep, above all the bow spray, still heard a hiss outside (recording at Ahead Flank, near the bow), and heard nothing but music inside the bridge.

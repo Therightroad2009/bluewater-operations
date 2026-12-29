@@ -21,7 +21,6 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,ENV,orders,seen}=o,$=i=>doc
   ['#oc',()=>({get:()=>({title:'Ordered course',text:'The helmsman steers to this course and holds it.',info:[['Now',NAV.cmd===null?'manual':d3(NAV.cmd)+'T']],hint:'0 to 359, then Enter. Empty: manual'})})],
   // developer menu
   ['#dev label:has(#date)',still('Date','Moves the Sun, the Moon and the stars, and the season.')],['#dev label:has(#time)',()=>({get:()=>({title:'Local time',text:'Sets the time of day.',info:[['Now',UI.hhmm()]],hint:'Drag to change'})})],
-  ['#dev label:has(#area)',list('Sea area','Weather, light and mist of this area. The map stays the same.')],
   ['#dev label:has(#wx)',list('Conditions','The weather. Dynamic changes it by itself, by the climate of the month.',()=>[...air(),...wind()])],
   ['#dev label:has(#wt)',list('Change takes','How long the weather needs to change to a new choice.')],
   ['#dev label:has(#cc)',()=>({get:()=>({title:'Cloud cover',text:'Share of the sky under cloud.',info:[['Now',$('cco').textContent]],hint:'Drag to set it by hand'})})],
@@ -32,8 +31,6 @@ window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,ENV,orders,seen}=o,$=i=>doc
   ['#dev label:has(#wa)',still('Wind from the weather','On: the conditions decide. Off: your values stay.')],
   ['#dev label:has(#wf)',()=>({get:()=>({title:'Wind by hand',text:'Direction it comes from, and speed.',info:wind()})})],
   ['#dev label:has(#wd)',()=>({get:()=>({title:'Swell',text:'Direction the long waves come from.',info:[['Now',d3(E.sea.swellFrom)+'T'],['Height',E.sea.swellHs===undefined?'':E.sea.swellHs.toFixed(1)+' m']]})})],
-  ['#dev label:has(#quality)',list('Resolution','Points drawn for each point of the screen. High is the sharpest and costs the most.')],
-  ['#dev label:has(#wc)',list('Water clarity','How far you can see under water.')],
   ['#bench',e=>({get:()=>({title:'Benchmark',text:'Measures the picture rate in ten situations. Takes about three minutes.',hint:none(e)?'Running now':'Click to start'})})],
   ['#mixer label',level],['#music label',e=>{const n=e.querySelector('[data-music]'),v=n.dataset.music;return{id:'music '+v,get:()=>v==='on'?{title:'Music',text:'Twelve pieces written for this game. The sea and the ship stay as loud as they are.',hint:n.checked?'Click to turn the music off':'Click to turn the music on'}:{title:'Music level',text:'Only the music. It does not follow All sound; the key M silences both.',info:[['Level',Math.round(n.value*100)+' %']],hint:'Drag the slider or type a number'}}}],['#music button',still('Next piece','The piece that plays now fades out and another one begins.')],['#music summary',still('Music','Switch, level and the piece that plays now.',{hint:'Click to open or close'})],['#mixer button',still('Default levels','Sets every sound level back to 100 %.')],['#mixer summary',()=>({get:()=>({title:'Sound levels',key:'M',text:'A slider for each group of sounds. The key M mutes everything.',info:[['Sound now',o.audio.mode==='on'?'on':o.audio.mode==='off'?'muted':'starts with a click']],hint:'Click to open or close'})})],
   ['body>canvas',picture]]};

@@ -70,11 +70,13 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   // a fixed number of places for short sounds
   const voices=n=>Array.from({length:n},()=>{const f=filt(master,'lowpass',8000,.5),p=c.createStereoPanner(),a=(coarse(p.pan),gain(p,0));p.connect(f);return{f,p,g:a,end:-1,to:f}});g.pool=voices(12);g.waves=voices(14);g.sky=voices(4);g.falls=voices(20);
   // thrown water comes back a little from the hull, the waves and the superstructure: a few early returns left and right and a short bright tail
-  {const n=Math.round(c.sampleRate*.75),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const x=b.getChannelData(k);let a=0;for(let i=0;i<n;i++){const s=i/c.sampleRate;a+=((rnd()*2-1)-a)*(.18+.5*Math.exp(-s*6));x[i]=s<.018?0:a*Math.exp(-s*7.5)*Math.min(1,(s-.018)/.03)*.5}for(let j=0;j<7;j++)x[Math.round(c.sampleRate*(.019+.021*j+.009*rnd()+k*.004))]+=(rnd()<.5?-1:1)*2.2*Math.exp(-j*.38)}const v=c.createConvolver();v.buffer=b;v.connect(gain(cat.ocean,.34));g.echo=v}
+  {const n=Math.round(c.sampleRate*.75),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const x=b.getChannelData(k);let a=0;for(let i=0;i<n;i++){const s=i/c.sampleRate;a+=((rnd()*2-1)-a)*(.18+.5*Math.exp(-s*6));x[i]=s<.018?0:a*Math.exp(-s*7.5)*Math.min(1,(s-.018)/.03)*.5}for(let j=0;j<7;j++)x[Math.round(c.sampleRate*(.019+.021*j+.009*rnd()+k*.004))]+=(rnd()<.5?-1:1)*2.2*Math.exp(-j*.38)}const v=c.createConvolver();v.buffer=b;v.connect(gain(cat.ocean,.5));g.echo=v;
+   // the water along the hull has the same echo
+   g.along=gain(cat.ocean,1);g.along.connect(gain(v,.55))}
   // the falls of the bow have places of their own: in a rough sea the many small blows would take them all, and a heavy fall stayed silent
  
   // the ship in the water: a system of its own (audio/water)
-  g.hull=HULLSOUND({ship,ear,kit:{gain,filt,src,spot,wspot,lv,set,drift,bank:B,wet:sub,shot:(k,cat,h,v,rate,late,cap)=>fire(g.waves,k,cat,h,v,rate,late,cap),fall:(k,cat,h,v,rate,late,cap)=>fire(g.falls,k,cat,h,v,rate,late,cap)}});
+  g.hull=HULLSOUND({ship,ear,kit:{gain,src,spot:k=>{const q=spot(k);q.p.disconnect();q.to=g.along;q.p.connect(q.to);return q},wspot,lv,set,drift,bank:B,wet:sub,shot:(k,cat,h,v,rate,late,cap)=>fire(g.waves,k,cat,h,v,rate,late,cap),fall:(k,cat,h,v,rate,late,cap)=>fire(g.falls,k,cat,h,v,rate,late,cap)}});
   return g};
 
  // LISTENER. Level falls with distance, air and water dull the sound, and the surface between two media lets little through.
@@ -107,16 +109,19 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   // ENGINE SPEED AND LOAD, worked out from the shaft speed and thrust in physics.js. Turns per minute of the engine are a mapping:
   // idle 400 (estimate) to 1032 (published naval rating) at the shaft's top speed. Load is shaft torque as a share of the highest.
   const f=cl(P.shaft/3.9),dir=Math.sign(e.order),T=Math.max(0,P.T*dir),pw=T*Math.max(Math.abs(P.u),Math.sqrt(T/20300))/.62;
-  rpm=slow('rpm',400+632*f,.35);load=slow('load',dir?cl(pw/2.34e7/Math.max(f,.22),.04,1.1):.04,load<pw/2.34e7?1.2:2);const x=(rpm-400)/632;
+  // The heavy ship and her shafts need half a minute to follow an order; engines are heard to answer at once. So the sound goes most of the way to the ordered speed
+  // within two seconds (Alcon's wish) and the rest with the shafts. fo, lo: engine speed and load of a steady run at the ordered speed, measured with physics.js
+  const o_=e.order/28,fo=o_<0?-1.39*o_:.97*o_,lo=o_<0?.1:.95*Math.pow(o_,1.87),pull=fo-f;
+  rpm=slow('rpm',400+632*cl(mix(f,fo,.75)),.7);load=slow('load',dir?cl(mix(pw/2.34e7/Math.max(f,.22),lo,.6)+.7*pull,.04,1.1):.04,.6);const x=(rpm-400)/632;
   for(const q of g.eng.srcs){const r=rpm/q.n*(1+(q.i?.0045:-.003)+.0022*Math.sin(t*(.31+.24*q.i)));set(q.s.playbackRate,r,.1);const o=Math.log(rpm/q.n)/Math.log(1.55),w=Math.cos(cl(Math.abs(o))*Math.PI/2)||0,top=q.n===1000&&rpm>1000?1:w;// the second engine is a little further off: two equal ones would cancel each other in slow waves
    const own_=q.i?.3:1;set(q.a.gain,top*own_);set(q.b.gain,top*own_)}
   // more load: louder, a little brighter, more gas. All of it moves slowly; nothing here trembles
   set(g.eng.body.gain,.46+.5*load,.3);set(g.eng.knock.gain,.07+.36*Math.pow(load,1.2),.3);set(g.eng.tone.frequency,420+650*load+420*x,.3);set(g.eng.breath.gain,(.04+.20*load+.14*load*x)*V[4],.5);
   g.eng.turbo.forEach((q,i)=>{const on=i?ss(.5,.72,load):ss(.05,.5,load);set(q.g.gain,.030*on*(.4+.6*x),.6);set(q.f.frequency,(i?1900:1500)+900*x+300*load,.6)});
-  place(g.eng.air,hullAt(-2,14.5,cl(L.z*.4,-5,5)),90,.5,0,.35*(.62+.38*x)*(1-.7*inside)); // good silencers point the exhaust away from the bridge
-  place(g.eng.hull,hullAt(cl(L.x,-26,4),-.5,side*5.5),26,.9,.62,.24*(.45+.55*load)*(1-.7*inside));
+  place(g.eng.air,hullAt(-2,14.5,cl(L.z*.4,-5,5)),90,.5,0,.35*(.55+.45*x)*(1-.85*inside)); // good silencers point the exhaust away from the bridge
+  place(g.eng.hull,hullAt(cl(L.x,-26,4),-.5,side*5.5),26,.9,.62,.24*(.45+.55*load)*(1-.85*inside));
 
-  lv(g.eng.room,inside*(.14+.24*load));
+  lv(g.eng.room,inside*(.06+.13*load));
 
   // PROPELLERS
   const n=P.shaft,push=cl(Math.abs(P.T)/1e6),cav=cavS=slow('cav',(e.cav[0]+e.cav[1])/2,.25),turn=ss(.1,1.2,n),rush=turn*(.06+.24*f+.2*push);
@@ -129,9 +134,9 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   const wv=Math.hypot(e.windX,e.windZ)||1,lean=-.28*Math.min(1,wv/9)*(R_.x*e.windX+R_.z*e.windZ)/wv*mix(1,.4,inside),at=i=>1+(i?lean:-lean);
   // the sea comes in waves: each side swells and falls off nearly to nothing, never at the same time as the other
   const roll=i=>.18+.82*Math.pow(.5+.5*Math.sin(t*(.83+.11*i)+i*2.1+1.6*Math.sin(t*(.21+.05*i)+i)),2.2);
-  g.bed.forEach((q,i)=>{lv(q,at(i)*air*(.02+.13*sea)*mix(.45,1,lowDown)*V[1+i]*roll(i),.5);set(q.f.frequency,190+470*sea+130*V[2],.5)});
-  g.far.forEach((q,i)=>lv(q,at(i)*air*(.012+.10*sea)*V[3-i]*roll(i),.6));
-  g.lap.forEach((q,i)=>{lv(q,at(i)*air*lowDown*lowDown*(.02+.10*sea)*V[2+i]*roll(i),.5);set(q.f.frequency,3000+2600*sea,.5)});
+  g.bed.forEach((q,i)=>{lv(q,at(i)*air*(.014+.09*sea)*mix(.45,1,lowDown)*V[1+i]*roll(i),.5);set(q.f.frequency,190+470*sea+130*V[2],.5)});
+  g.far.forEach((q,i)=>lv(q,at(i)*air*(.009+.07*sea)*V[3-i]*roll(i),.6));
+  g.lap.forEach((q,i)=>{lv(q,at(i)*air*lowDown*lowDown*(.014+.07*sea)*V[2+i]*roll(i),.5);set(q.f.frequency,3000+2600*sea,.5)});
   const work=slow('work',cl(hs*.12)*(.4+.6*sp),1.5);
   // THE SHIP IN THE WATER: bow, sides, stern and wake
   g.hull.step({t,dt,fast:e.tc||1,snap,under,wetK,P,hs,stations:e.stations,hit:e.hit,impact:e.impact,land:e.land});st.stress=Math.max(st.stress||0,g.hull.stress);
@@ -164,7 +169,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
    const wi=Math.pow(cl(e.windShip/50,0,1.2),1.5);I.wind.forEach((q,i)=>{lv(q,inside*at(i)*.85*wi*V[i],.6);set(q.f.frequency,130+2.2*e.windShip*V[2+i],.8)});I.edge.forEach((q,i)=>{lv(q,inside*at(i)*.14*ss(24,52,e.windShip)*V[3-i]*V[1+i],.7);set(q.f.frequency,430+7.5*e.windShip*V[1+i],.9)})}
 
   // SHIP: only close to it
-  const mid=hullAt(cl(L.x,-46,28),4,cl(L.z,-5,5));place(g.hum,mid,7,1.7,.3,.42);place(g.gen,hullAt(-14,9,side*4),9,1.5,.3,.3);place(g.shake,mid.copy(hullAt(cl(L.x,-46,28),0,side*4)),10,1.5,.5,.85*load*(.4+.6*x));
+  const mid=hullAt(cl(L.x,-46,28),4,cl(L.z,-5,5));place(g.hum,mid,7,1.7,.3,.42);place(g.gen,hullAt(-14,9,side*4),9,1.5,.3,.3);place(g.shake,mid.copy(hullAt(cl(L.x,-46,28),0,side*4)),10,1.5,.5,.85*load*(.4+.6*x)*(1-.5*inside));
   if(dist<45){if(t>nextM){nextM=t+9+rnd()*26;const k=rnd(),p=hullAt(-34+rnd()*46,3+rnd()*5,cl(L.z,-5,5));k<.4?shot('pump','hull',p,9,1.5,.3,.2,.85+.3*rnd()):k<.7?shot('valve','hull',p,8,1.6,.1,.13,.8+.3*rnd()):shot('clunk','hull',p,9,1.5,.4,.2,.75+.4*rnd())}
    const bend=(Math.abs(P.dr-dr0)*.8+Math.abs(P.dp-dp0)*3)/dt/(e.tc||1);st.stress=Math.max((st.stress||0)*Math.exp(-dt/1.2),cl(bend*4));
    if(t>nextC&&st.stress>.12&&rnd()<dt*st.stress*1.3){nextC=t+1.5+rnd()*5;shot('creak','hull',hullAt(cl(L.x+(rnd()-.5)*24,-48,46),5,cl(L.z,-5,5)),9,1.4,.4,.12+.3*st.stress,.7+.5*rnd(),rnd()*.4)}}dr0=P.dr;dp0=P.dp;
