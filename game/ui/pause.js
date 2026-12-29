@@ -3,17 +3,17 @@
 window.PAUSE=function({settings:S,audio,music,stop}){const P=S.PROGRAM,el=document.createElement('div'),$$=q=>el.querySelector(q),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
  el.id='pm';el.setAttribute('role','dialog');el.setAttribute('aria-label','Pause menu');el.innerHTML=`<nav class="main"><h1>Paused</h1><button type="button" data-go="resume">Resume</button><button type="button" data-go="settings">Settings</button><button type="button" data-go="exit">Exit</button></nav>
   <section class="set"><header><h1>Settings</h1><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="video">Video</button><button type="button" role="tab" data-tab="sound">Sound</button><button type="button" role="tab" data-tab="keys">Controls</button></div></header><div class="page"></div><footer><button type="button" data-back>Back</button><span class="say" role="status"></span><button type="button" data-plain>Restore defaults</button></footer></section>`;
- document.body.appendChild(el);const page=$$('.page'),sayBox=$$('.say');let open=false,tab='video',catching=null,peek=0,sayT=0,screen_=P?P.video():null;
+ document.body.appendChild(el);const page=$$('.page'),sayBox=$$('.say');let open=false,tab='video',catching=null,busy=0,sayT=0,screen_=P?P.video():null;
  const say=t=>{sayBox.textContent=t||'';clearTimeout(sayT);if(t)sayT=setTimeout(()=>sayBox.textContent='',7000)};
 
  // OPEN AND CLOSE
  const show=()=>{if(open)return;open=true;S.idle=0;setTimeout(()=>{if(open)S.idle=rest()},600);dispatchEvent(new Event('blur'));if(document.activeElement)document.activeElement.blur();if(document.pointerLockElement)CAM.unlock();KEYS.shut=true;UI.hold(true);music.hold(true);el.dataset.at='main';el.classList.add('on');$$('[data-go=resume]').focus({focusVisible:false})};
- const hide=()=>{if(!open)return;open=false;drop();S.idle=0;UI.listen=false;el.classList.remove('on','peek');if(document.activeElement)document.activeElement.blur();KEYS.shut=false;music.hold(false);UI.hold(false)};
+ const hide=()=>{if(!open)return;open=false;drop();S.idle=0;UI.listen=false;el.classList.remove('on');if(document.activeElement)document.activeElement.blur();KEYS.shut=false;music.hold(false);UI.hold(false)};
  const rest=()=>el.dataset.at==='set'&&tab==='sound'?0:12; // behind the menu nothing moves, so a few pictures a second are enough
  const listen=()=>{const v=open&&el.dataset.at==='set'&&tab==='sound';UI.listen=v;music.hold(open&&!v);S.idle=open?rest():0}; // on the sound page sea, ship and music are heard, so that a level can be judged
  const go=at=>{el.dataset.at=at;say();if(at==='set'){draw();$$('.tabs .on').focus({focusVisible:false})}else{drop();$$('[data-go=settings]').focus({focusVisible:false})}listen()};
- // for a moment the picture behind is sharp, to see what a choice does
- const look_=()=>{el.classList.add('peek');S.idle=0;clearTimeout(peek);peek=setTimeout(()=>{el.classList.remove('peek');if(open)S.idle=rest()},1500)};
+ // for a moment the picture behind is drawn at full pace again, still blurred, so that a choice takes effect at once
+ const look_=()=>{S.idle=0;clearTimeout(busy);busy=setTimeout(()=>{if(open)S.idle=rest()},1500)};
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||catching)return;const d=b.dataset;if(d.go==='resume')hide();else if(d.go==='settings')go('set');else if(d.go==='exit')stop();else if(d.tab){tab=d.tab;say();draw();listen()}else if('back'in d)go('main');else if('plain'in d)plain()});
  // Esc: first what is open inside the game (a chart tool, a list), then this menu; inside the menu one step back
  addEventListener('keydown',e=>{if(e.key!=='Escape'||catching)return;if(open){e.preventDefault();if(e.repeat||el.querySelector('select:open'))return;el.dataset.at==='set'?go('main'):hide();return}

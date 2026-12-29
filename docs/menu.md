@@ -13,7 +13,7 @@ The bar follows real work: files, then every shader built one by one, then the f
 
 ## Pause menu
 
-Time stops, music fades out, the picture blurs in about half a second and is then drawn once a second only. Resume goes on at 1x. A pause made before with P stays a pause. On the page Video the blur goes away for a moment after each change; on the page Sound sea and music can be heard. In a browser, Exit shows a closing page, because a page may not close itself.
+Time stops, music fades out, the picture blurs in about half a second and is then drawn once a second only. Resume goes on at 1x. A pause made before with P stays a pause. The blur stays while settings are changed (since 0.25.1). On the page Sound sea and music can be heard. In a browser, Exit shows a closing page, because a page may not close itself.
 
 ## Video
 
@@ -32,4 +32,4 @@ Two keys or mouse buttons for each action. The game asks `KEYS.is(event, action)
 
 ## Check
 
-`node tests/menu.js`: 40 checks with real key presses and clicks, about 80 seconds.
+`node tests/menu.js`: 42 checks with real key presses and clicks, about 80 seconds.

@@ -14,8 +14,8 @@ window.CAM=(()=>{const HOME=[0,8,0],NEAR=62,FAR=900; // m from the centre of the
   wheel(v){want=clamp(want*Math.exp(push(v)*.0008),TIGHT,WIDE);if(Math.abs(want/FOV-1)<.03)want=FOV}, // catches gently at the usual view
   step(cam,dt){lens.turn=Math.tan(cam.fov*Math.PI/360)/Math.tan(REF*Math.PI/360);if(cam.fov===want)return;const f=cam.fov+(want-cam.fov)*(1-Math.exp(-dt*11));cam.fov=Math.abs(f-want)<.01?want:f;cam.updateProjectionMatrix()}};
 
- // speed: how far the mouse turns a view, 1 = as built. The free camera and the walk on the bridge use it too
- const api={lens,speed:1,
+ // speed: how far the mouse turns a view, 1 = as built; .75 is the default. The free camera and the walk on the bridge use it too
+ const api={lens,speed:.75,
   // gives the mouse back; the pause menu opens by itself only when it was not the game that did it
   unlock(){free=true;document.exitPointerLock()},unlocking:()=>free,
   // looking around without holding a button: the raw way of the mouse where the browser can give it, because its other numbers jump when the mouse is fast

@@ -12,7 +12,7 @@ window.SETTINGS=function(o){const{R,look,cache,fog,water,trees,dl,mirror,perf,au
   glow:['Glow','Soft light around the Sun and bright things.',[[0,'Off'],[1,'On']],[1,1,1,1]],
   smear:['Motion blur','On the bridge, when you turn your head fast.',[[0,'Off'],[1,'On']],[0,1,1,1]],
   drops:['Drops on the camera','Rain and spray on the lens.',[[0,'Off'],[1,'On']],[1,1,1,1]]},LEVELS=['Low','Medium','High','Ultra'],
- START={size:0,limit:0,fov:55,room:60,mouse:1,device:'',layout:'stereo',night:0,focus:0};
+ START={size:0,limit:0,fov:55,room:60,mouse:.75,device:'',layout:'stereo',night:0,focus:0};
  for(const k in GRAPHICS)START[k]=GRAPHICS[k][3][3];
  const v={...START},heard=[];try{const s=JSON.parse(localStorage.getItem('cw-settings')||'{}');for(const k in START)if(typeof s[k]===typeof START[k])v[k]=s[k]}catch(_){}
  const near=(a,b)=>Math.abs(a-b)<1e-3,save=()=>{const s={};for(const k in v)if(v[k]!==START[k])s[k]=v[k];try{localStorage.setItem('cw-settings',JSON.stringify(s))}catch(_){}};

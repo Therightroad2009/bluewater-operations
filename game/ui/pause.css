@@ -1,7 +1,6 @@
 /* PAUSE MENU AND SETTINGS (pause.js). Colours and buttons come from identity/theme.css. */
 #pm{position:fixed;inset:0;z-index:45;display:grid;place-items:center;font:14px/1.4 var(--interface);color:var(--ink);visibility:hidden;background:rgba(4,11,18,0);backdrop-filter:blur(0);transition:backdrop-filter .45s ease,background-color .45s ease,visibility 0s .45s}
 #pm.on{visibility:visible;background:rgba(4,11,18,.42);backdrop-filter:blur(9px);transition:backdrop-filter .55s ease,background-color .55s ease,visibility 0s}
-#pm.peek{background:rgba(4,11,18,.06);backdrop-filter:blur(0);transition-duration:.18s}
 #pm>*{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .16s ease,visibility 0s .16s}
 #pm.on[data-at=main]>.main,#pm.on[data-at=set]>.set{opacity:1;visibility:visible;transition:opacity .28s ease .08s,visibility 0s}
 #pm h1{margin:0;font:600 22px/1.2 var(--interface);letter-spacing:.02em;color:#f1f8fb}
