@@ -43,13 +43,13 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
    vec3 r=mod(vec3((seed.x+hs(vec2(n,seed.z*917.)))*B.x+o.x,y,(seed.z+hs(vec2(seed.x*733.,n)))*B.z+o.z),B)-.5*B;float d=length(r),u=fract(seed.w*57.3),u2=fract(seed.w*173.9);
    float D=.35+(.9+2.9*rain)*pow(u,mix(3.2,2.,rain)),q=.40+.60*(1.-exp(-.9*D)); // diameter in mm; share of the full falling speed
    vec3 g_=vec3(sin(seed.x*40.+rip.x*.3),0.,cos(seed.z*37.+rip.y*.3))*(.25+.05*length(wnd.xz)); // small eddies
-   vec3 w=vel*vec3(1.,q,1.)+wnd*(1.-q)*.55+g_,ax=normalize(w),sd=normalize(cross(ax,r));float real=D*.00085,wd=max(real,d*pxa*(L==2?.75:.55));
-   float len=length(w)*mix(.010,.021,u2)*(L==2?1.7:1.);r+=ax*position.y*len;vec3 p=cameraPosition+r+sd*position.x*wd;v=position.y;vd=normalize(r);mu=max(dot(vd,key),0.);sd_=position.x;float R_=B.x*.5;
+   vec3 w=vel*vec3(1.,q,1.)+wnd*(1.-q)*.55+g_,ax=normalize(w),sd=normalize(cross(ax,r));float real=D*.00085,wd=max(real*1.9,d*pxa*(L==2?1.25:1.05)); // a little wider than the drop and fading out sideways: out of focus, never a hard line
+   float len=length(w)*mix(.013,.027,u2)*(L==2?1.6:1.);r+=ax*position.y*len;vec3 p=cameraPosition+r+sd*position.x*wd;v=position.y;vd=normalize(r);mu=max(dot(vd,key),0.);sd_=position.x;float R_=B.x*.5;
    float gu=textureLod(ntex,(p.xz-rip*7.)/210.,2.).r*.6+textureLod(ntex,(p.xz-rip*9.)/57.,2.).g*.4;gu=mix(1.,smoothstep(.22,.74,gu)*1.75,.35+.5*rain);
    float in_=L==0?smoothstep(1.6,4.,d):L==1?smoothstep(9.,16.,d):smoothstep(25.,42.,d);in_*=mix(1.,smoothstep(7.,10.,d),room); // no rain inside the bridge
-   a=in_*(1.-smoothstep(R_*.62,R_*.99,d))*clamp(real/wd*9.,.42,.9)*(.45+.55*u)*gu*(L==2?1.35:1.)*(1.+1.9*rain);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(a<.008)gl_Position=vec4(2.,2.,2.,1.);}`,
+   a=in_*(1.-smoothstep(R_*.62,R_*.99,d))*clamp(real/wd*9.,.42,.9)*(.45+.55*u)*gu*(L==2?1.2:1.)*(.65+1.2*rain);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(a<.008)gl_Position=vec4(2.,2.,2.,1.);}`,
   // water is clear: a drop shows the bright sky from above and behind it, upside down, so it is pale against the sea and hardly seen against the sky
-  fragmentShader:'uniform vec3 w_line;uniform vec3 hor,keyc,deck;uniform float gloom,flash;uniform sampler2D envt;varying float a,v,mu,sd_;varying vec3 vd;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;float m=mu*mu;m*=m;vec3 s=textureLod(envt,vec2(atan(vd.z,vd.x)*.15915494+.5,.62),0.).rgb*.55+mix(hor,deck*1.1,gloom)*.5;gl_FragColor=vec4(s*(1.22+.14*v)+keyc*(.04+.8*m*m)*(1.-.8*gloom)+flash*.4,a*sin(v*3.14159)*(1.-sd_*sd_*.75));}'}));
+  fragmentShader:'uniform vec3 w_line;uniform vec3 hor,keyc,deck;uniform float gloom,flash;uniform sampler2D envt;varying float a,v,mu,sd_;varying vec3 vd;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;float m=mu*mu;m*=m;vec3 s=textureLod(envt,vec2(atan(vd.z,vd.x)*.15915494+.5,.62),0.).rgb*.55+mix(hor,deck*1.1,gloom)*.5;gl_FragColor=vec4(s*(.96+.10*v)+keyc*(.03+.6*m*m)*(1.-.8*gloom)+flash*.3,a*pow(max(0.,sin(v*3.14159)),1.6)*(exp(-sd_*sd_*3.4)-.033));}'}));
  rainM.frustumCulled=false;rainM.renderOrder=4;scene.add(rainM);
  // SPLASHES on the drawn waves near the point the camera looks at: a tiny crown for about a fifth of a second, then the next drop somewhere else.
  // One in sixteen catches the light for a single moment. Further out the sea shader takes over (ocean.js).
@@ -59,7 +59,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
   void main(){float T=t*(1.7+position.z)+position.z*61.,n=floor(T),a=(T-n)*4.6;vec2 s=vec2(hs(vec2(n,position.x*911.)),hs(vec2(position.y*877.,n+3.))),p=cen.xy+(fract(s-cen.xy/(2.*cen.z))-.5)*2.*cen.z;
    gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;c=vec4(0.);k=vec2(0.);if(a>1.)return;float big=hs(s*771.),z=(.035+.075*big*big)*(.35+.65*sqrt(a));vec3 w=vec3(p.x,limit(H(p),900.)+z*.45,p.y);float d=distance(w,cameraPosition),q=2.*z/(d*pxa);
    float m=max(q,1.5),fade=(1.-smoothstep(.7,1.,distance(p,cen.xy)/cen.z))*smoothstep(1.5,3.,d);gl_PointSize=m;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);k=vec2(a,m);
-   float gl=step(.94,hs(s*313.))*step(a,.3);c=vec4(mix(hor,deck*1.15,gloom)*.95+keyc*.25*(1.-gloom)+gl*(vec3(.35)*mix(hor,deck,gloom)+keyc*2.2*(1.-.85*gloom)),clamp(q/m*1.25,0.,1.)*(1.-a*a)*fade*(.5+.4*gl));}`,
+   float gl=step(.94,hs(s*313.))*step(a,.3);c=vec4(mix(hor,deck*1.15,gloom)*.95+keyc*.25*(1.-gloom)+gl*(vec3(.35)*mix(hor,deck,gloom)+keyc*2.2*(1.-.85*gloom)),clamp(q/m*1.25,0.,1.)*(1.-a*a)*fade*(.34+.26*gl));}`,
   fragmentShader:`uniform vec3 w_line;varying vec4 c;varying vec2 k;void main(){if(dot(vec3(gl_FragCoord.xy,1.),w_line)>0.)discard;/* no rain in the part of the picture that is under water */vec2 p=gl_PointCoord*2.-1.;float b=exp(-dot(p,p)*2.6);if(k.y>5.){ // close enough to see the crown
     float y=-p.y,r=length(vec2(p.x,(y+.62)*2.6)),ring=exp(-pow((r-.35-.55*k.x)*7.,2.)),col=exp(-p.x*p.x*70.)*smoothstep(-.7,-.5,y)*(1.-smoothstep(.2-.6*k.x,.55-.6*k.x,y)),jet=exp(-pow((abs(p.x)-.3-.4*k.x-.18*(y+.6))*11.,2.))*smoothstep(-.65,-.5,y)*(1.-smoothstep(-.25,.1,y));b=clamp(ring*.75+col*.8+jet*.7,0.,1.);}gl_FragColor=vec4(c.rgb,c.a*b);}`}));
  splash.frustumCulled=false;splash.renderOrder=1;splash.visible=false;scene.add(splash);
@@ -102,7 +102,7 @@ window.SKYFX=function(o){const{scene,cam,U,common}=o,D=Math.PI/180,cl=(v,l=0,h=1
     // the camera's own movement tilts the streaks; jumps of the camera do not count
     if(dt>0){ev.set((e.x-eye.x)/dt,(e.y-eye.y)/dt,(e.z-eye.z)/dt);if(ev.length()>45)ev.set(q.vx,0,q.vz)}ru.vel.value.lerp(ev.set(vx-ev.x,vy-ev.y,vz-ev.z),.25);rg.instanceCount=Math.round(RN*Math.min(1,.05+.95*Math.pow(c.rain,1.15)))}
    eye.copy(e);{const d=cam.getWorldDirection(ev),down=Math.max(.12,-d.y),s=Math.min(46,Math.max(0,e.y)/down*.85),l=Math.hypot(d.x,d.z)||1;splash.visible=wet&&e.y<75;if(splash.visible){spu.cen.value.set(e.x+d.x/l*s,e.z+d.z/l*s,Math.min(58,16+e.y*1.1+s*.45));sgm.setDrawRange(0,Math.round(SN*Math.min(1,.06+c.rain*.94)))}}
-   const on=E.bolt>0&&E.flash>.05;if(on&&!had){const a=E.flashDir,R=5200+Math.random()*2500,X=q.x+Math.sin(a)*R,Z=q.z-Math.cos(a)*R,ux=Math.cos(a),uz=Math.sin(a);let j=0;for(let i=0;i<BN;i++){const y=(c.base+250)*(1-i/(BN-1));j+=(Math.random()-.5)*70;const wd=(i<3?3:9)*(1-.45*i/BN);bp.set([X+ux*(j-wd),y,Z+uz*(j-wd),X+ux*(j+wd),y,Z+uz*(j+wd)],i*6)}ba.needsUpdate=true}had=on;bolt.visible=on&&!q.under;
+   const on=E.bolt>0&&E.flash>.05;if(on&&!had){const a=E.flashDir,R=E.boltR=2400+Math.random()*5300,near_=R/6400,X=q.x+Math.sin(a)*R,Z=q.z-Math.cos(a)*R,ux=Math.cos(a),uz=Math.sin(a);let j=0;for(let i=0;i<BN;i++){const y=(c.base+250)*(1-i/(BN-1));j+=(Math.random()-.5)*70;const wd=(i<3?3:9)*near_*(1-.45*i/BN);bp.set([X+ux*(j-wd),y,Z+uz*(j-wd),X+ux*(j+wd),y,Z+uz*(j+wd)],i*6)}ba.needsUpdate=true}had=on;bolt.visible=on&&!q.under;
    return A},
   // colour of distant haze for the island and ship, matching the sea's horizon
   fog(col){const h=U.hor.value,k=U.deck.value,g=ss(0,.9,U.gloom.value);col.setRGB(h.x*1.02*(1-g)+k.x*g,h.y*1.02*(1-g)+k.y*g,h.z*1.02*(1-g)+k.z*g)}}};

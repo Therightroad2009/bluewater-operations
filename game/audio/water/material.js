@@ -1,6 +1,8 @@
 // THE SOUND MATERIAL OF WATER AND HULL. Calculated while the page loads, like every sound of the game: there are no recordings here.
 // What rings in moving water is air. Each of the many thousand bubbles below is a short sinking or rising tone of the pitch its size gives it (Minnaert),
 // and between them stands the noise of torn water, whose colour and strength wander in three bands apart from each other, as in real running water.
+// They wander SLOWLY, over a second or more. Until 0.22.2 they did so 5 to 15 times a second and all pitches were equally strong up to 4,000 Hz: with several loops at once,
+// at speed, that is heard as radio static and no longer as water. High notes are now weaker than low ones, and all that changes fast comes from the waves of the simulation.
 //
 // LOOPS, one character for each part of the hull          SHOTS, several of each kind, never two times the same one after the other
 //   cut    bow: the sheet torn open by the stem, bright     lap      small waves against the plating of a ship that hardly moves
@@ -30,16 +32,16 @@ const air=function*(x,sr,T,n,f0,f1,many,a,lump,wrap){const N=T*n|0;let at=0,left
   const g=Math.min(f1,f*ri(.72,1.5));bubble(x,at|0,g,a*big*Math.pow(f0/g,.62)*Math.pow(rnd(),1.7),sr,wrap);if(i%200===0)yield}};
 const water=(sr,T,bands,bubbles,noise,to)=>[sr,function*(){const x=yield*loop(Math.round(sr*T),sr*.6|0,torn(sr,bands));level(x,noise);for(const b of bubbles)yield*air(x,sr,T,...b,true);return level(x,to)}];
 Object.assign(SOUNDS.list,{
- cut:water(32000,9.7,[[700,2600,.8,.22,.45],[1900,5200,1,.12,.5],[4200,9500,.8,.08,.5]],[[260,900,5200,1.5,.05,.3]],.15,.2),
- curl:water(16000,11.3,[[70,260,1,.7,.6],[210,800,.9,.35,.6],[650,2400,.42,.2,.6]],[[120,150,1100,1.1,.17,.6],[60,700,2600,1.2,.07,.5]],.13,.2),
- sweep:water(24000,11.1,[[180,700,.6,1.1,.65],[520,2100,1,.5,.65],[1700,5200,.55,.24,.6]],[[190,380,3600,1.3,.08,.45]],.14,.2),
- run:water(16000,12.7,[[110,420,.9,1.7,.55],[340,1300,1,.9,.6],[1000,2700,.3,.5,.7]],[[70,240,1800,1.1,.12,.65]],.14,.2),
- boil:water(16000,11.9,[[45,170,1,.42,.7],[140,520,1,.26,.7],[430,1700,.5,.16,.7]],[[210,120,900,1,.16,.55],[90,600,2200,1.2,.06,.4]],.12,.2),
- fizz:water(32000,8.9,[[1300,3600,.7,1.4,.5],[3000,9000,1,.8,.45]],[[520,1700,9000,1.7,.055,.12]],.10,.2),
- mass:[8000,function*(sr){const p=pinker(),l=bq('lp',150,.7,sr),h=bq('hp',30,.7,sr),w=wander(sr,1.9,.35,1),v=wander(sr,.6,.7,1);return level(yield*loop(Math.round(sr*17.3),sr|0,()=>h(l(p()))*w()*v()),.2)}],
- ucloud:[16000,function*(sr){const T=12.1,x=yield*loop(Math.round(sr*T),sr*.6|0,torn(sr,[[50,190,1,.8,.6],[160,640,.7,.4,.7]]));level(x,.12);yield*air(x,sr,T,150,95,900,.9,.15,.7,true);const l=bq('lp',900,.6,sr);for(let i=0;i<x.length;i++)x[i]=l(x[i]);return level(x,.18)}]});
+ cut:water(32000,9.7,[[320,1300,1,1.5,.4],[1100,3300,.6,1.1,.4],[3000,7200,.24,.9,.35]],[[420,480,3000,1.4,.012,.25]],.17,.2),
+ curl:water(24000,11.3,[[70,260,.8,2.1,.45],[210,760,1,1.6,.45],[650,2000,.4,1.2,.4]],[[210,150,900,1.1,.05,.4]],.16,.2),
+ sweep:water(24000,11.1,[[150,620,1,2.4,.42],[500,1700,.72,1.8,.42],[1500,4200,.26,1.3,.38]],[[260,340,2600,1.3,.022,.3]],.16,.2),
+ run:water(24000,12.7,[[100,400,1,3,.45],[320,1150,.75,2.2,.42],[950,2500,.22,1.7,.4]],[[110,240,1500,1.1,.035,.45]],.16,.2),
+ boil:water(24000,11.9,[[55,190,.8,2,.45],[150,540,1,1.6,.45],[450,1600,.42,1.2,.4]],[[230,130,850,1,.045,.4]],.15,.2),
+ fizz:water(32000,8.9,[[600,2000,1,2.4,.38],[1800,5200,.5,1.8,.35]],[[620,1100,5200,1.7,.014,.12]],.17,.2),
+ mass:[8000,function*(sr){const p=pinker(),l=bq('lp',170,.7,sr),h=bq('hp',45,.7,sr),w=wander(sr,3.2,.45,1),v=wander(sr,1.6,.8,1);return level(yield*loop(Math.round(sr*17.3),sr|0,()=>h(l(p()))*w()*v()),.2)}],
+ ucloud:[16000,function*(sr){const T=12.1,x=yield*loop(Math.round(sr*T),sr*.6|0,torn(sr,[[50,190,1,2,.5],[160,640,.7,1.4,.5]]));level(x,.12);yield*air(x,sr,T,150,95,900,.9,.15,.7,true);const l=bq('lp',900,.6,sr);for(let i=0;i<x.length;i++)x[i]=l(x[i]);return level(x,.18)}]});
 // a splash: noise whose colour falls from f1 to f0 Hz while it fades, with a ragged edge
-const rush=function*(x,sr,at,T,up,f1,f0,a,rough){let p=0,q=0;let gv=1;const g=wander(sr/16,.07,1-rough,1),n=Math.min(x.length,(at+T)*sr|0),h=bq('hp',Math.max(60,f0*.35),.6,sr);for(let i=at*sr|0;i<n;i++){const t=Math.max(0,i/sr-at),u=t/T,e=(t<up?Math.pow(t/up,1.4):Math.pow(Math.max(0,1-(t-up)/(T-up)),2.3)),k=1-Math.exp(-TAU*(f0+(f1-f0)*Math.exp(-u*4))/sr),w=rnd()*2-1;p+=(w-p)*k;q+=(p-q)*k;if(!(i&15))gv=g();x[i]+=h(q*.6+p*.4)*e*gv*a;if(i%1500===0)yield}};
+const rush=function*(x,sr,at,T,up,f1,f0,a,rough){const pk=pinker();let p=0,q=0;let gv=1;const g=wander(sr/16,.26,1-rough*.7,1),n=Math.min(x.length,(at+T)*sr|0),h=bq('hp',Math.max(60,f0*.35),.6,sr);for(let i=at*sr|0;i<n;i++){const t=Math.max(0,i/sr-at),u=t/T,e=(t<up?Math.pow(t/up,1.4):Math.pow(Math.max(0,1-(t-up)/(T-up)),2.3)),k=1-Math.exp(-TAU*(f0+(f1-f0)*Math.exp(-u*4))/sr),w=pk()*2.6;p+=(w-p)*k;q+=(p-q)*k;if(!(i&15))gv=g();x[i]+=h(q*.6+p*.4)*e*gv*a;if(i%1500===0)yield}};
 // air bubbles that follow a blow: many at first, fewer and smaller later
 const after=function*(x,sr,at,T,n,f0,f1,a){for(let i=0;i<n;i++){const u=Math.pow(rnd(),1.9),f=f0*Math.pow(f1/f0,cl01(.15+.7*rnd()*(.5+u)));bubble(x,(at+u*T)*sr|0,f,a*(1-u*.8)*Math.pow(f0/f,.5)*Math.pow(rnd(),1.4),sr);if(i%60===0)yield}};
 // a soft deep push: water set in motion, not a drum. The pitch sinks, and noise blurs it
@@ -47,9 +49,9 @@ const push=(x,sr,at,f,T,a)=>{const l=bq('lp',f*2.6,.8,sr),F=[1,1.47,2.1].map(k=>
 const shot=(n,sr,f)=>[n,sr,function*(){const x=yield*f(sr);const n=x.length,z=sr*.08|0;for(let i=0;i<z;i++)x[n-1-i]*=i/z;return level(x,.8,true)}];
 Object.assign(SOUNDS.shots,{
  lap:shot(9,24000,function*(sr){const T=ri(.7,1.6),x=new Float32Array(T*sr|0),K=1+(rnd()*3|0);for(let k=0;k<K;k++){const at=k?ri(.08,.5)*T:0,a=k?ri(.3,.7):1;yield*rush(x,sr,at,ri(.22,.5),ri(.03,.09),ri(900,2100),ri(260,420),a,.5);yield*after(x,sr,at+.02,T*.6,8+rnd()*16|0,ri(260,420),1700,.32*a)}return x}),
- plunge:shot(6,32000,function*(sr){const T=ri(3.4,4.8),x=new Float32Array(T*sr|0);push(x,sr,.02,ri(44,62),ri(.7,1.05),.6);yield;yield*rush(x,sr,.03,T*.95,ri(.25,.45),ri(3600,5200),ri(300,430),1.5,.5);yield*rush(x,sr,ri(.35,.6),T*.6,.3,ri(5200,7600),1300,.55,.7);yield*after(x,sr,.12,T*.75,240+rnd()*120|0,190,2600,.2);return x}),
- sideslap:shot(8,32000,function*(sr){const T=ri(1.6,2.7),x=new Float32Array(T*sr|0),K=2+rnd()*4|0;push(x,sr,.005,ri(70,115),ri(.28,.45),.55);yield;for(let k=0;k<K;k++)yield*rush(x,sr,k?ri(.01,.16):0,ri(.14,.32),ri(.008,.03),ri(2600,5600),ri(420,700),k?ri(.4,.9):1.1,.6);yield*rush(x,sr,.12,T*.85,ri(.12,.3),ri(2200,3400),ri(450,650),.55,.6);yield*after(x,sr,.1,T*.7,70+rnd()*60|0,300,3400,.2);return x}),
- drain:shot(6,32000,function*(sr){const T=ri(1.8,3.2),x=new Float32Array(T*sr|0);yield*rush(x,sr,0,T,ri(.35,.7),ri(3200,4800),ri(1100,1600),.5,.75);yield*air(x,sr,T,110,700,4600,1.4,.16,.5,false);const n=x.length;for(let i=0;i<n;i++){const u=i/n;x[i]*=Math.min(1,u*5)*Math.pow(1-u,1.3)}return x}),
+ plunge:shot(6,32000,function*(sr){const T=ri(3.4,4.8),x=new Float32Array(T*sr|0);push(x,sr,.02,ri(44,62),ri(.7,1.05),.6);yield;yield*rush(x,sr,.03,T*.95,ri(.25,.45),ri(2300,3300),ri(230,330),1.5,.5);yield*rush(x,sr,ri(.35,.6),T*.6,.3,ri(3200,4600),900,.4,.6);yield*after(x,sr,.12,T*.75,240+rnd()*120|0,170,1900,.13);return x}),
+ sideslap:shot(8,32000,function*(sr){const T=ri(1.6,2.7),x=new Float32Array(T*sr|0),K=2+rnd()*4|0;push(x,sr,.005,ri(70,115),ri(.28,.45),.55);yield;for(let k=0;k<K;k++)yield*rush(x,sr,k?ri(.01,.16):0,ri(.14,.32),ri(.008,.03),ri(2600,5600),ri(420,700),k?ri(.4,.9):1.1,.6);yield*rush(x,sr,.12,T*.85,ri(.12,.3),ri(1800,2700),ri(380,560),.55,.6);yield*after(x,sr,.1,T*.7,70+rnd()*60|0,260,2400,.13);return x}),
+ drain:shot(6,32000,function*(sr){const T=ri(1.8,3.2),x=new Float32Array(T*sr|0);yield*rush(x,sr,0,T,ri(.35,.7),ri(2400,3400),ri(700,1100),.5,.6);yield*air(x,sr,T,130,500,3000,1.3,.07,.4,false);const n=x.length;for(let i=0;i<n;i++){const u=i/n;x[i]*=Math.min(1,u*5)*Math.pow(1-u,1.3)}return x}),
  counter:shot(6,24000,function*(sr){const T=ri(1.5,2.6),x=new Float32Array(T*sr|0),f=ri(95,150);push(x,sr,.01,f*.6,ri(.4,.6),.7);yield;const b=bq('bp',f*2,2.2,sr),y=new Float32Array(x.length);yield*rush(y,sr,.01,T*.7,ri(.06,.14),1500,200,1.6,.6);for(let i=0;i<x.length;i++)x[i]+=b(y[i])*1.5+y[i]*.45;yield*after(x,sr,.08,T*.7,60+rnd()*40|0,130,1100,.3);return x}),
  udeep:shot(7,16000,function*(sr){const T=ri(2.2,3.8),x=new Float32Array(T*sr|0);push(x,sr,.01,ri(38,58),ri(.6,1),1);yield;yield*rush(x,sr,.03,T*.8,ri(.12,.3),ri(700,1100),110,.8,.6);yield*after(x,sr,.08,T*.8,130+rnd()*90|0,85,760,.34);const l=bq('lp',1000,.6,sr);for(let i=0;i<x.length;i++)x[i]=l(x[i]);return x})});
 })();

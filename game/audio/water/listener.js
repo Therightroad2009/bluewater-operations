@@ -2,10 +2,10 @@
 //   distance and air        weaker and duller with the way, against the wind more so
 //   the hull in between     sound from the far side has to bend around the edge of the deck. The detour in metres decides how much is lost (Maekawa's rule for
 //                           barriers), high notes first. Standing on deck away from the rail gives the same: the hiss at the waterline is hidden, the deep wash is not
-//   closed rooms            walls and windows let little through and nothing bright; heavy blows come through the steel instead
+//   closed rooms            inside says how far in the listener is; the wall itself is one filter for all sound from outside (shell in audio.js). Heavy blows come through the steel instead
 // The way under water is apart from this, in water.js: there the sea has its own sounds.
 window.WATEREAR=function({cam,hullRoot,ship}){const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
- const L=new THREE.Vector3(),W=new THREE.Vector3(),R=new THREE.Vector3(),F=new THREE.Vector3(),out={g:0,lp:0,pan:0,d:0};let wx=0,wz=0,in_=0,room=null;
+ const L=new THREE.Vector3(),W=new THREE.Vector3(),R=new THREE.Vector3(),F=new THREE.Vector3(),out={room:0,g:0,lp:0,pan:0,d:0};let wx=0,wz=0,in_=0,room=null;
  // how far inside a room, m; below zero outside
  const depth=b=>{const[x0,x1,y0,y1,za,zf]=b,x=L.x,zw=x>x1-2.2?mix(za,zf,cl((x-x1+2.2)/2.2)):za;return Math.min(x-x0,x1-x,L.y-y0,y1-L.y,zw-Math.abs(L.z))};
  const ear={at:L,get inside(){return in_},get room(){return room},
@@ -23,9 +23,8 @@ window.WATEREAR=function({cam,hullRoot,ship}){const cl=(v,l=0,h=1)=>Math.max(l,M
    const back=Math.max(0,-(dx*F.x+dy*F.y+dz*F.z)*n)*d/(d+ref);lp*=1-.35*back;g*=1-.1*back;
    {const a=(dx*wx+dz*wz)*n*cl(d/250);if(a>0){lp*=1-.45*a;g*=1-.25*a}} // the wind blows from here to there
    const o=ear.detour(x,z);if(o>0){g*=Math.pow(10,-Math.min(11,6*Math.log10(1+17*o))/20);lp=Math.min(lp,850+190/(o+.012))}
-   if(in_>0){g*=mix(1,room.air,in_);lp=Math.exp(mix(Math.log(lp),Math.log(Math.min(lp,room.dull)),in_))}
-   out.g=g;out.lp=cl(lp,60,16000);out.d=d;out.pan=cl((dx*R.x+dy*R.y+dz*R.z)/Math.hypot(d,ref*.4)*.85*(1-.7*in_),-1,1);return out},
+   out.room=0;out.g=g;out.lp=cl(lp,60,16000);out.d=d;out.pan=cl((dx*R.x+dy*R.y+dz*R.z)/Math.hypot(d,ref*.4)*.85*(1-.7*in_),-1,1);return out},
   // a blow felt through the steel: no direction, no bright part; weaker with the length of steel in between
-  steel(x){const d=Math.abs(L.x-x);out.g=in_*(room?room.steel:0)/(1+d/60);out.lp=170;out.d=d*.07;out.pan=0;return out},
+  steel(x){const d=Math.abs(L.x-x);out.g=in_*(room?room.steel:0)/(1+d/60);out.room=1;out.lp=170;out.d=d*.07;out.pan=0;return out},
   world:(x,y,z)=>hullRoot.localToWorld(W.set(x,y,z)),right:R};
  return ear};

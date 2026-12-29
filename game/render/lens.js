@@ -15,17 +15,17 @@ window.LENS=function(o){const{R,finish,uniforms}=o,MAX=340,D=[],cl=(v,l=0,h=1)=>
   vec3 see(vec2 u,float w){u=abs(u);u=1.-abs(1.-u);vec2 d=vec2(w/asp,w);return(textureLod(small,u+d,0.).rgb+textureLod(small,u-d,0.).rgb+textureLod(small,u+vec2(d.x,-d.y),0.).rgb+textureLod(small,u+vec2(-d.x,d.y),0.).rgb)*.25;}
   void main(){
    if(s.w>.5){ // wet track: a thin film that bends the picture a little sideways and thins out upwards
-    float x=q.x/(.8+.2*sin(q.y*5.+s.x*40.)),e=1.-smoothstep(.55,1.,abs(x)),up=.5-.5*q.y,al=e*smoothstep(0.,.25,.5+.5*q.y)*0.+e*up*.55*s.z*ramp;if(al<.004)discard;
+    float x=q.x/(.8+.2*sin(q.y*5.+s.x*40.)),e=1.-smoothstep(.55,1.,abs(x)),up=.5-.5*q.y,al=e*smoothstep(0.,.25,.5+.5*q.y)*0.+e*up*.34*s.z*ramp;if(al<.004)discard;
     vec2 v_=gl_FragCoord.xy/vec2(asp*ph,ph)-vec2(x*x*x*.012/asp,0.);gl_FragColor=vec4(finish(see(v_,.0015)*(1.04-.12*abs(x))),al);return;}
    // outline: never a perfect circle. A stretched drop is round and heavy below, narrow above.
    float an=atan(q.y,q.x),t=clamp((s.y-1.)*1.2,0.,1.);vec2 p=q;p.x*=1.+t*.75*smoothstep(-.4,1.,q.y);
-   float rd=1.+.07*sin(2.*an+s.x*41.)+.055*sin(3.*an+s.x*97.)+.03*sin(5.*an+s.x*173.),d=length(p)/rd,px=1.6/(r*ph),cov=1.-smoothstep(1.-px,1.,d);if(cov<.004)discard;
+   float rd=1.+.07*sin(2.*an+s.x*41.)+.055*sin(3.*an+s.x*97.)+.03*sin(5.*an+s.x*173.),d=length(p)/rd,px=1.6/(r*ph),cov=1.-smoothstep(1.-max(px,.42),1.,d);if(cov<.004)discard;
    // the drop as a strong little lens: a wide view of the scene, upside down, squeezed most at the rim
    float d2=d*d,bend=.10+.26*d2*d2+4.*r;vec2 dir=p/rd;vec3 col=see(c-vec2(dir.x/asp,dir.y)*bend,.006+.02*d2);
-   float rim=smoothstep(.62,1.,d);col*=mix(1.05,.42,rim*(.55+.45*smoothstep(.5,-.8,dir.y*-1.)));
+   float rim=smoothstep(.62,1.,d);col*=mix(1.03,.74,rim*(.55+.45*smoothstep(.5,-.8,dir.y*-1.)));
    // the bright sky caught as a small window near the top, and light gathered along the lower edge
-   vec3 sky=see(vec2(c.x,.93),.03);vec2 w=dir-vec2(-.28,.46);col+=sky*.5*exp(-dot(w,w)*26.)*smoothstep(.0022,.006,r);col+=sky*.22*smoothstep(.55,.85,d)*smoothstep(-.2,-.9,dir.y);
-   gl_FragColor=vec4(finish(col),cov*s.z*ramp*mix(.78,.97,smoothstep(.001,.004,r)));}`}));
+   vec3 sky=see(vec2(c.x,.93),.03);vec2 w=dir-vec2(-.28,.46);col+=sky*.24*exp(-dot(w,w)*26.)*smoothstep(.0022,.006,r);col+=sky*.10*smoothstep(.55,.85,d)*smoothstep(-.2,-.9,dir.y);
+   gl_FragColor=vec4(finish(col),cov*s.z*ramp*mix(.40,.62,smoothstep(.001,.004,r)));}`}));
  m.frustumCulled=false;const sc=new THREE.Scene();sc.add(m);let due=0,ramp=0,refill=0,was=false,asp=1.78;
  const put=(x,y,r)=>{if(D.length<MAX-40)D.push({x,y,r,s:rnd(),v:0,run:0,age:0,life:4+rnd()*9,rc:.0078*(.75+.6*rnd()),st:1+rnd()*.12,go:0,wob:rnd()*7,bead:.02+rnd()*.03,len:0,k:0})};
  const grow=(p,q)=>{p.r=Math.min(.021,Math.cbrt(p.r**3+q.r**3));p.life+=1.5;q.r=0};

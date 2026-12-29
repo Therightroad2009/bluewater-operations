@@ -82,7 +82,7 @@ input{vertical-align:middle;width:140px}
 <script src="ship/bowspray.js"></script><script src="land/shorespray.js"></script><script src="land/trees.js"></script><script src="land/towns.js"></script><script src="ocean/hullwater.js"></script><script src="ship/deckwater.js"></script>
 <script src="ocean/wake.js"></script><script src="ocean/foam.js"></script>
 <script src="render/lens.js"></script><script src="render/glint.js"></script><script src="render/look.js"></script>
-<script src="audio/sounds.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
+<script src="audio/sounds.js"></script><script src="audio/engine.js"></script><script src="audio/weather.js"></script><script src="audio/water/material.js"></script><script src="audio/water/profile.js"></script><script src="audio/water/listener.js"></script><script src="audio/water/water.js"></script>
 <script src="audio/audio.js"></script><script src="audio/steps.js"></script><script src="audio/shade.js"></script><script src="audio/glasshit.js"></script><script src="audio/ui/pack.js"></script><script src="audio/ui/interface.js"></script><script src="audio/music/music.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -285,7 +285,7 @@ R.setAnimationLoop(now=>{
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
  Object.assign(nav_,{hdg:trueHdg,cog:tk.cog,sog:tk.sog,rel:((rel/D)%360+360)%360,kn});
  if(!perf.off.fx)fx_.post(dt,wdt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});
- audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0}),UI.paused);perf.sec('flag, sound');
+ audio.update(()=>({P,tc,order:orders[order][1],hs,height,under,depth:water.depth,free:FREE.on,cav:drive.state.cav,stations:[bow.contact.S,hullw.state.S],impact:bow.impact,hit:bow.state.hit,land:bow.state.land,windX:wx_,windZ:wz_,windShip:kn,windTrue:W.kn,rain:E.out.rain,flash:E.flash,flashDir:E.flashDir,bolt:E.bolt>0,boltR:E.boltR}),UI.paused);perf.sec('flag, sound');
  {const m=cam.matrixWorld.elements,view=Math.atan2(m[2],m[0])/D+conv;compass.update(dt,view,trueHdg,NAV.cmd,!NAV.open&&!UI.hidden);
   NAV.draw({x,north:-z,hdg:trueHdg,cog:tk.cog,sog:tk.sog,kn:v,aboard:!FREE.on,cam:{x:cam.position.x,north:-cam.position.z,brg:view,pitch:Math.asin(Math.max(-1,Math.min(1,-m[9]))),fov:cam.fov,aspect:cam.aspect}},dt,sdt)}perf.sec('compass, map');perf.end();
 });

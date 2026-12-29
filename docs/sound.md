@@ -1,3 +1,39 @@
+# Sound overhaul (0.23.0, 2026-12-28)
+
+Alcon sent four recordings: interference in "Sea and hull water" that grows with speed, a turbulent engine, engine and storm far too loud inside the bridge. Asked for as well: spray on the windows much quieter,
+better thunder, rain that changes with its strength, smooth sound when the camera moves, softer rainfall in the picture. All sounds are calculated. **Nobody listened before it went out; everything below is measured.**
+
+## What was wrong
+
+- **Sea and hull water:** as loud at 4,000 Hz as at 60 Hz, like radio static. Taken apart at Ahead Flank, nearly all of the static came from the falls of the bow: white noise of 3 to 5 seconds, again every two seconds. The loops of the hull also changed their strength 5 to 15 times a second.
+- **Engine:** every firing strayed by chance from its moment (0.11.1). That removed the hum but let the body of the sound swing by 43 % between 5 and 20 times a second. A fast 20-cylinder engine fires 172 times a second; nobody hears that as single beats, so the turbulence was not realistic. Alcon was right.
+- **Bridge:** only sea and hull water were damped inside. Engine, propellers, wind, rain and thunder came in at full strength.
+- **Beside the hull:** a box for "below deck" was wider than the hull at bow and stern, so a camera close to the ship could suddenly hear the sea as from inside. Removed.
+
+## What it is now
+
+- `audio/water/material.js`, `water.js`: water noise falls off towards high notes, changes over a second or more, bubbles are softer; left and right differ. Weak falls of the bow are quiet, only hard ones bright. Fewer small blows at speed, because the bow wave covers them.
+- `audio/engine.js` (new): tones at the orders of a 20-cylinder four-stroke engine, each with even strength and a slightly wandering pitch, under soft exhaust noise. Strengths of the orders are estimates; no measurement of this engine is public.
+- `audio/weather.js` (new): rain on the sea in three strengths, on the deck in two, water running off after a shower; thunder from a drawn lightning channel for three ranges of distance (after A. A. Few 1969, H. S. Ribner and D. Roy 1982); the sounds inside the bridge.
+- A visible bolt stands 2.4 to 7.7 km away, and its thunder comes with that delay. A flash inside a cloud can be 2.6 to 13.6 km away.
+- **The bridge:** everything outside goes through one wall (`shell` in audio.js, values in `content/vessels/pes/sound.js`). Inside: air conditioning, soft tapping and patter on the roof, a hum of the wind, a faint whistle in a storm, deep thuds when the hull strikes a swell. Spray on the windows about 14 dB quieter and duller.
+- **Camera:** loudness, colour and direction glide over about a third of a second; crossing the middle of the ship no longer makes the sound jump to the other side; wind, sea and rain turn with the view.
+- **Rainfall in the picture** (`atmosphere/sky.js`, `render/lens.js`): streaks are wider with soft edges, longer and about half as opaque; splashes on the sea and drops on the camera glass are fainter, with soft rims.
+- Making sounds no longer draws from `Math.random`, so it can never change the sea. That gave the physics test other waves once: the old game with only this one change gives the same new numbers, digit for digit, so the reference was renewed.
+
+## Measured (Ahead Flank from beside the ship unless noted; before, now)
+
+| | before | now |
+|---|---|---|
+| Sea and hull water, 500 Hz band | -44 dB | -46 dB |
+| the same, 4,000 Hz band | -48 dB | -58 dB |
+| Engine loop, body 50 to 130 Hz, change 5 to 20 times a second | 43 % | 21 % |
+| Bridge, Ahead Flank | -40 dBA | -54 dBA |
+| Bridge, thunderstorm | -35 dBA | -48 dBA |
+| Bridge, calm, 10 kts | -46 dBA | -55 dBA |
+
+The firing note of the engine stands 11 to 13 dB above its surroundings, as a band a few Hz wide. Making all sounds takes 4.8 s of work instead of 3.2 and about 85 MB of memory instead of 45.
+
 # Sound of the propellers (0.8.1, 2026-12-28)
 
 Alcon reported an interference-like sound that grew with speed (screen recording, Ahead Flank, camera under water).

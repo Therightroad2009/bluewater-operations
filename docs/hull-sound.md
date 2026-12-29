@@ -1,4 +1,4 @@
-# The ship in the water, as sound (0.11.0, 2026-12-28)
+# The ship in the water, as sound (0.11.0, 2026-12-28; sounds and levels changed in 0.23.0, see sound.md)
 
 Alcon asked for one system for the whole hull instead of a bow spray sound: bow, forward sides, midship, stern and wake, driven by real movement and waves, different for each place of the listener, and ready for other ships.
 
@@ -30,7 +30,7 @@ The folders of the order (Bow, ForwardSides, ...) are sections in these files, b
 
 - Outside: each part is heard from its place, weaker and duller with distance and against the wind.
 - The hull hides the far side: the detour around the edge of the deck gives the loss (Maekawa's rule for barriers), high notes first.
-- Wheelhouse: 30 % of the sound outside, nothing bright above about 480 Hz; hard blows come as dull thuds through the steel. The open sea is weaker inside by the same share. Engine, machinery, wind and rain are as before.
+- Wheelhouse: since 0.23.0 everything outside passes one wall (docs/sound.md); hard blows come as dull thuds through the steel.
 - Open deck and bridge wing: nothing special is needed, the rules above give it.
 - Under water: a set of its own (air under the bow and in the wake, water along the plating, dull blows). The change takes place within half a metre.
 
