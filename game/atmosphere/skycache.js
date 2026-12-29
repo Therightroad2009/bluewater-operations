@@ -9,7 +9,7 @@ window.SKYCACHE=function(o){const{R,U,scene,cam,common}=o,C=CLOUDS,gl=R.getConte
  tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
  const cen={value:V2()},ip={value:cam.projectionMatrixInverse},cw={value:cam.matrixWorld},vpx={value:.001},full={value:V2(2,2)},cell={value:new THREE.Vector3(1,0,0)},jt={value:0},hs={value:null},pt={value:null},pm={value:new THREE.Matrix4()},drift={value:V2()},z_={value:0},cmid={value:V2()};
  Object.assign(U,{cmap:{value:mapA.texture},n3:{value:null},d3:{value:null},cmc:V4(),cb_:V4(),cl_:V4(),cp:V4(),cq:V4(),evo:{value:0},shaft:{value:0},alto:{value:0},topmax:{value:3000}});
- const pass=(name,uniforms,vs,fs)=>{const m=new THREE.Mesh(tri,new THREE.ShaderMaterial({uniforms:{...U,...uniforms},depthTest:false,depthWrite:false,vertexShader:vs,fragmentShader:fs})),s=new THREE.Scene();m.frustumCulled=false;s.add(m);s.name=name;s.matrixWorldAutoUpdate=false;return s};
+ const pass=(name,uniforms,vs,fs)=>{const m=new THREE.Mesh(tri,new THREE.ShaderMaterial({uniforms:{...U,...uniforms},depthTest:false,depthWrite:false,vertexShader:vs,fragmentShader:fs})),s=new THREE.Scene();m.frustumCulled=false;s.add(m);s.name=name;s.matrixWorldAutoUpdate=false;PASSES.push(s);return s};
  const VS='varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}';
  // THE 3D NOISES, made once, slice by slice, on the graphics card
  const volume=(n,fs)=>{const t=new THREE.WebGL3DRenderTarget(n,n,n);t.depthBuffer=false;const x=t.texture;x.type=B8;x.format=THREE.RGBAFormat;x.wrapS=x.wrapT=x.wrapR=THREE.RepeatWrapping;x.magFilter=THREE.LinearFilter;x.minFilter=THREE.LinearFilter;x.generateMipmaps=false;

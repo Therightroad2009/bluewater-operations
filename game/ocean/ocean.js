@@ -36,7 +36,7 @@ window.Ocean=function(U,scene,R){const ANI=R?R.capabilities.getMaxAnisotropy():4
  // PLACES CLOSE TO THE CAMERA. Far from the start of the map a graphics card knows a position only to the nearest centimetre, too coarse for fine ripples and bubbles.
  // So close detail is counted from the camera: crel is where the sea mesh and the ship are, seen from it; ro, rs and foa are where the camera is in each repeating pattern, worked out here with full precision.
  U.crel={value:new THREE.Vector4()};U.ro={value:[0,1,2].map(()=>new THREE.Vector2())};U.foa={value:new THREE.Vector2()};U.c64={value:new THREE.Vector2()};
- const TILE=[1.93,.81,.34],fr_=v=>v-Math.floor(v),near=(cam,X,Z)=>{const c=cam.position,h=U.hullp.value,o=sea.position,a=U.cha.value,r=U.rip.value,d=U.capd.value;U.crel.value.set(o.x-c.x,o.z-c.z,h.x-c.x,h.y-c.z);
+ const TILE=[1.93,.81,.34],fr_=v=>v-Math.floor(v),near=cam=>{const c=cam.position,h=U.hullp.value,o=sea.position,a=U.cha.value,r=U.rip.value,d=U.capd.value;U.crel.value.set(o.x-c.x,o.z-c.z,h.x-c.x,h.y-c.z);
   TILE.forEach((s,i)=>{const ax=i&1?a.z:a.x,ay=i&1?a.w:a.y,k=[.38,.3,.24][i],x=c.x-r.x*k,z=c.z-r.y*k;U.ro.value[i].set(fr_((x*ax+z*ay)/s),fr_((z*ax-x*ay)/s))});
   U.c64.value.set(64*fr_(c.x/64),64*fr_(c.z/64));U.foa.value.set(64*fr_((c.x-d.x)/64),64*fr_((c.z-d.y)/64))};
  const V3=()=>({value:new THREE.Vector3()});
@@ -130,7 +130,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
  // Each wave keeps its own direction and length for life. After a few minutes it fades out and a new one is drawn from the
  // current wind and swell, so the sea keeps changing, never loops, and turns with the wind without spinning.
  const NW=17,NC=24,rnd=Math.random,gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.2832*rnd()),D2=Math.PI/180;
- const HS=ENV.HS,tpOf=ENV.tp,amp=new Float32Array(NC);U.amp={value:amp};U.wv={value:Array.from({length:NC},()=>new THREE.Vector4(0,0,0,0))};U.wind={value:12};U.sdir={value:new THREE.Vector2(-1,0)};U.shipDepth=1000;
+ const tpOf=ENV.tp,amp=new Float32Array(NC);U.amp={value:amp};U.wv={value:Array.from({length:NC},()=>new THREE.Vector4(0,0,0,0))};U.wind={value:12};U.sdir={value:new THREE.Vector2(-1,0)};U.shipDepth=1000;
  const C=Array.from({length:NC},()=>({k:1,kx:0,kz:0,omega:1,phase:0,age:0,life:1,bearing:0,length:10})),now_={wh:0,sh:0,kn:0,wf:65,sf:70,wt:5,st:9};
  const born=(c,i)=>{const wind=i<NW,tp=wind?now_.wt:now_.st,wp=6.2832/tp;let w,b;
   if(wind){const lo=Math.log(.78),hi=Math.log(Math.min(3,Math.max(1.05,2.65/wp))),x=Math.exp(lo+(hi-lo)*(i+rnd())/NW);w=wp*x;b=now_.wf+180+(i%2?1:-1)*(.2+.9*Math.abs(gauss()))*Math.min(46,21+11*x)}

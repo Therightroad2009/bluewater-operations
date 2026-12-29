@@ -2,7 +2,7 @@
 // It only reads the simulation. All places are in ship axes: x forward of midships, y above the waterline, z to starboard, metres.
 //   screens.hit(o, d)   which display a ray meets, for controls to come      nodes   parts that can turn: wheel, leverP, leverS, n0..n6, hour, minute
 // Far away only the large parts are drawn, for the view through the windows; displays and moving parts appear within 90 m, the small parts within 34 m of the bridge.
-window.BRIDGEROOM=function({R,U,surf,hullRoot,scene,dl,data,now,sound}){const V3=THREE.Vector3,NEAR=90,TINY=34,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),D=Math.PI/180,look=BRIDGELOOK({U,surf,data}),S=look.S,group=new THREE.Group(),nodes={},small=[],tiny=[];group.matrixAutoUpdate=false;hullRoot.add(group);const shades=BRIDGESHADES({look,group,sound});let built=false,screens=null,coarse=null,glow=null;
+window.BRIDGEROOM=function({U,surf,hullRoot,scene,dl,data,now,sound}){const V3=THREE.Vector3,NEAR=90,TINY=34,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),D=Math.PI/180,look=BRIDGELOOK({U,surf,data}),S=look.S,group=new THREE.Group(),nodes={},small=[],tiny=[];group.matrixAutoUpdate=false;hullRoot.add(group);const shades=BRIDGESHADES({look,group,sound});let built=false,screens=null,coarse=null,glow=null;
  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gun=async s=>new Uint8Array(await new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  // ---- a small chart from the game's own depths and coasts, for the displays and the paper chart
  const chart=(()=>{let pic=null,H=null,isles=null;const coast=()=>isles||(isles=Object.values(window.COASTS||{}).flat().map(p=>{const o=new Float64Array(p.length);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<p.length;i+=2){const g=Geo.toGeo(p[i],p[i+1]),q=Geo.toLocal(g.lat,g.lon);o[i]=q.e;o[i+1]=q.n;a=Math.min(a,q.e);c=Math.max(c,q.e);b=Math.min(b,q.n);d=Math.max(d,q.n)}return{o,a,b,c,d}}));
@@ -30,7 +30,7 @@ window.BRIDGEROOM=function({R,U,surf,hullRoot,scene,dl,data,now,sound}){const V3
  const loaded=load();loaded.catch(e=>console.error('Bridge interior failed',e));
  // the paper things need the depths, which arrive a little later
  let papers=false;const print=()=>{papers=true;S.b_print.value=BRIDGEPRINTS(data,{chart:chart.map,speeds:VESSEL.speedEnvelope.slice(1),turn:VESSEL.physics.turnRadius})};
- const q=new THREE.Quaternion(),M=new THREE.Matrix4(),c0=new V3(),one=new V3(1,1,1),HERE=new V3(15.5,12,0);const turn=(id,a,dt,rate)=>{const n=nodes[id];if(!n)return;n.v=n.v===null||!rate?a:n.v+Math.atan2(Math.sin(a-n.v),Math.cos(a-n.v))*(1-Math.exp(-dt*rate));if(n.v===n.was)return;n.was=n.v;q.setFromAxisAngle(n.a,n.v);n.m.matrix.compose(n.o,q,one);n.m.matrixWorldNeedsUpdate=true};
+ const q=new THREE.Quaternion(),c0=new V3(),one=new V3(1,1,1),HERE=new V3(15.5,12,0);const turn=(id,a,dt,rate)=>{const n=nodes[id];if(!n)return;n.v=n.v===null||!rate?a:n.v+Math.atan2(Math.sin(a-n.v),Math.cos(a-n.v))*(1-Math.exp(-dt*rate));if(n.v===n.was)return;n.was=n.v;q.setFromAxisAngle(n.a,n.v);n.m.matrix.compose(n.o,q,one);n.m.matrixWorldNeedsUpdate=true};
  const log={depth:[],kn:[],wind:[]};let logT=0,dark=0,night=false;
  const api={group,look,nodes,chart,get built(){return built},get screens(){return screens},shades,get dark(){return dark},
   // the eye and the direction of view in ship axes, written into o and d

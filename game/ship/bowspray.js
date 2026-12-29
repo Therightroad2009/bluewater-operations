@@ -41,7 +41,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const eye=new THREE.Camera();
  const VS='varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
  const quad=(uniforms,fs)=>{const m=new THREE.Mesh(tri,new THREE.ShaderMaterial({uniforms,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending})),s=new THREE.Scene();m.frustumCulled=false;s.add(m);s.userData.sim=1;return s};
- const run=(rt,s,clear)=>{const a=R.autoClear,p=R.clippingPlanes;R.autoClear=false;R.clippingPlanes=[];R.setRenderTarget(rt);R.render(s,eye);R.setRenderTarget(null);R.autoClear=a;R.clippingPlanes=p};
+ const run=(rt,s)=>{const a=R.autoClear;R.autoClear=false;R.setRenderTarget(rt);R.render(s,eye);R.setRenderTarget(null);R.autoClear=a};
 
  // ---- pictures of torn water, 16 kinds. R thickness, GB direction of the surface, A separate drops ----
  const atlas=new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,anisotropy:2});
@@ -184,7 +184,7 @@ root.BOWSPRAY=function(o){const{scene,U,R,height}=o,C=contact();
      if(fa>0&&rnd()<.55*fa)emit(wx,c.eta+.3+.18*c.vn,wz,fx*fw-fz*sd*o_*1.4,up*1.5,fz*fw+fx*sd*o_*1.4,up*.306+.35,.5+rnd()*.8,.45+.35*rnd(),1,c.eta,c.eta,T);if(rnd()<.12)falls.push([T+up*.2+.3,wx-fz*sd*o_*.5,wz+fx*sd*o_*.5,.8+rnd(),.14])}}
    },
   // once a picture
-  draw(dt,e){const{x,z,fx,fz}=e;u.now.value=T;
+  draw(dt,e){u.now.value=T;
    // very fast time turns each burst into a short flash: show it a little fainter instead of flickering at full strength
    u.soft.value=e.tc>5?Math.max(.45,Math.pow(5/e.tc,.45)):1;
    if(T>9000&&T>endT){T=0;u.now.value=0;endT=-1;falls.length=0;late.length=0;wn=0;for(let i=0;i<N;i++)bufs[0][i*4+3]=-99;full=true;lo=0;hi=N-1}

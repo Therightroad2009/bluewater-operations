@@ -1,6 +1,6 @@
 // Under water: chooses the state of the water, draws the open water and the drifting particles, and calculates the sunbeams and the
 // propeller wash as volumes. The shared formulas are in medium.js.
-window.UNDER=function(o){const{scene,cam,U,R,height,look}=o,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},core=WATERCORE,caus=MEDIUM.map({R,U});
+window.UNDER=function(o){const{scene,cam,U,R,height}=o,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},core=WATERCORE,caus=MEDIUM.map({R,U});
  const dome=new THREE.Mesh(new THREE.SphereGeometry(800,32,24),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:core+'varying vec3 v;void main(){vec3 d=normalize(v);if(w_wet()<=0.&&d.y>-.004)discard;gl_FragColor=vec4(w_in(d,2000.),1.);}'}));
  dome.renderOrder=-.9;dome.frustumCulled=false;dome.visible=false;scene.add(dome);
@@ -113,7 +113,7 @@ window.UNDER=function(o){const{scene,cam,U,R,height,look}=o,cl=(v,l=0,h=1)=>Math
      // race and clouds share the same water: mixed, not one in front of the other
      float A=1.-T*T1,w=max(2.-T-T1,1e-4);Lr=(Lr+L)*A/w;T*=T1;}}
    o=o*T+Lr;
-   gl_FragColor=vec4(o,T);}`}));vm.frustumCulled=false;vs.add(vm);
+   gl_FragColor=vec4(o,T);}`}));vm.frustumCulled=false;vs.add(vm);PASSES.push(vs);
 
  const pc=new THREE.Vector3(1e9,0,0),vl=new THREE.Vector3(),HT={x:0,z:0,s:48,on:false};const S={wet:0,all:false,any:false,mud:.2,depth:0,manual:null,rt,caus};let side=null,mud=null,bedS=null,orb=new THREE.Vector3(),cur=new THREE.Vector3();const X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),LENS=.5;
  S.LENS=LENS;

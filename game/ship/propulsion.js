@@ -3,7 +3,7 @@
 // Sources. GIVEN: twin controllable-pitch propellers (Kongsberg Maritime, for the Colombian frigate); 3.55 m diameter (Damen SIGMA 10514
 // data sheet, the closest published sister). REFERENCE IMAGE: broad, strongly swept-back crescent blades in bronze, outward-turning over
 // the top; about 75 degrees between visible blades, so five. MODEL: shaft line, rudder position and chord. EST: everything else.
-window.PROPULSION=function(o){const{scene,cam,U,hullRoot,common,waterlight,look,wash}=o,D=3.55,R_=D/2,PD=1.3,HUB=.52,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+window.PROPULSION=function(o){const{scene,cam,U,hullRoot,waterlight,look,wash}=o,D=3.55,R_=D/2,PD=1.3,HUB=.52,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
  // smooth curve through a table (monotone cubic)
  const curve=(X,Y)=>{const n=X.length,d=[],m=[];for(let i=0;i<n-1;i++)d[i]=(Y[i+1]-Y[i])/(X[i+1]-X[i]);m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
   return x=>{let i=0;while(i<n-2&&X[i+1]<x)i++;const h=X[i+1]-X[i],t=cl((x-X[i])/h),a=t*t,b=a*t;return Y[i]*(2*b-3*a+1)+m[i]*h*(b-2*a+t)+Y[i+1]*(3*a-2*b)+m[i+1]*h*(b-a)}};

@@ -36,5 +36,5 @@ window.HULLFILM=function({R}){const W=1024,H=96,NY=WETSHIP.NY,N=56,half={type:TH
   draw(sdt,far,us){if(!(sdt>0))return;const w=WETSHIP.weather,H_=WETSHIP.hits,e=Math.exp(-sdt/.2);for(let i=0;i<rate.length;i++){rate[i]=rate[i]*e+(1-e)*Math.min(1.2,H_[i]/sdt*.3);H_[i]=0}
    if(far){late=Math.min(30,late+sdt);return}for(let i=0;i<rate.length;i++)hits[i*4]=rate[i];ht.needsUpdate=true;
    const all=Math.min(sdt+late,4),n=Math.min(4,Math.max(1,Math.ceil(all/.07)));late=0;u.us.value=us;u.dry.value=w.dry/70;u.rain.value=w.rain;u.dt.value=all/n;
-   const ac=R.autoClear,cp=R.clippingPlanes,t0=R.getRenderTarget();R.autoClear=false;R.clippingPlanes=[];for(let i=0;i<n;i++){u.t.value=(u.t.value+u.dt.value)%3600;u.old.value=rt[k].texture;k=1-k;R.setRenderTarget(rt[k]);R.render(scene,eye);u.start.value=0}
-   R.setRenderTarget(t0);R.autoClear=ac;R.clippingPlanes=cp;WETSHIP.film.value=rt[k].texture}}};
+   const ac=R.autoClear,t0=R.getRenderTarget();R.autoClear=false;for(let i=0;i<n;i++){u.t.value=(u.t.value+u.dt.value)%3600;u.old.value=rt[k].texture;k=1-k;R.setRenderTarget(rt[k]);R.render(scene,eye);u.start.value=0}
+   R.setRenderTarget(t0);R.autoClear=ac;WETSHIP.film.value=rt[k].texture}}};

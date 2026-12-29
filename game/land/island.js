@@ -6,7 +6,7 @@ window.ISLANDS=function(o){const{R,scene,U,bedt}=o,HF=THREE.HalfFloatType,LF=THR
  const LIST={sa:[-10752,7680,10240,16384],pr:[24320,94976,12288,13312],bo:[14400,-6400,12800,12800],al:[-29200,-36400,12800,12800],ro:[163400,119600,14000,18000],nb:[24320,112576,12800,17600]};
  const T={},wait={};let near=null;
  // ---- unpacking
- const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=()=>new Promise(r=>setTimeout(r,0));
+ const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=(ms=0)=>new Promise(r=>setTimeout(r,ms));
  const pic=async s=>createImageBitmap(new Blob([bin(s)],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
  const plane=async(s,W,H,out,off)=>{const b=await gz(s),n=W*H,up=new Int32Array(W);for(let j=0,k=0;j<H;j++){let l=0,ul=0;for(let i=0;i<W;i++,k++){const u=b[k]|b[k+n]<<8,d=u&1?-(u+1)/2:u/2,v=(l+up[i]-ul+d)<<16>>16;ul=up[i];up[i]=l=v;out[k*2+off]=v}if(j%512===511)await nap()}};
  const file=k=>window.ISL&&ISL[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='content/maps/san-andres/isl_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('map file '+k+' did not load'));document.head.appendChild(e)});
@@ -29,23 +29,33 @@ window.ISLANDS=function(o){const{R,scene,U,bedt}=o,HF=THREE.HalfFloatType,LF=THR
   while(t.lev[t.lev.length-1].s<4000){const p=t.lev[t.lev.length-1],nx=Math.ceil(p.nx/2),ny=Math.ceil(p.ny/2),a=new Float32Array(nx*ny*2);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let lo=1e9,hi=-1e9;for(let y=0;y<2;y++)for(let x=0;x<2;x++){const u=i*2+x,v=j*2+y;if(u<p.nx&&v<p.ny){lo=Math.min(lo,p.a[(v*p.nx+u)*2]);hi=Math.max(hi,p.a[(v*p.nx+u)*2+1])}}a[(j*nx+i)*2]=lo;a[(j*nx+i)*2+1]=hi}t.lev.push({nx,ny,s:p.s*2,a})}
   // depth on a 40 m grid, between the mean and the shallowest place of each square: for the shelter from waves
   {const e=40,nx=t.ex=Math.round(t.w/e),ny=t.ey=Math.round(t.h/e),a=t.eh=new Float32Array(nx*ny),f=e/C;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let hi=-1e9,land=0,n=0,sm=0;for(let y=Math.floor(j*f);y<Math.min(H,(j+1)*f);y+=1)for(let x=Math.floor(i*f);x<Math.min(W,(i+1)*f);x++){const v=D[(y*W+x)*2];n++;if(v>0)land++;else{sm-=high(v);if(v>hi)hi=v}}a[j*nx+i]=land>n*.5?0:Math.max(.25,.65*sm/Math.max(1,n-land)-.35*high(hi===-1e9?0:hi))}}
-  t.ev=new Uint8Array(t.ex*t.ey).fill(255);t.pics=[ps,pk,pc];t.bb=[q.bb[0],-q.bb[1],1/q.bb[2],1/q.bb[3]];delete ISL[k];build(t);return T[k]=t};
- const build=t=>{const src=new THREE.DataTexture(t.D,t.W,t.H,THREE.RGIntegerFormat,THREE.ShortType);src.internalFormat='RG16I';src.unpackAlignment=4;src.needsUpdate=true;
+  t.ev=new Uint8Array(t.ex*t.ey).fill(255);t.pics=[ps,pk,pc];t.bb=[q.bb[0],-q.bb[1],1/q.bb[2],1/q.bb[3]];delete ISL[k];await build(t);
+  // the shelter from waves, for the sea as it is now, before the island is shown: a few milliseconds at a time
+  {const hs=seaNow(),w=U.sdir.value,g=shelter(t,hs,w.x,w.y);t.for={hs,d:[w.x,w.y]};for(let t0=performance.now();!g.next().done;)if(performance.now()-t0>3){await nap(8);t0=performance.now()}}
+  scene.add(t.mesh);t.on=true;return T[k]=t};
+ const seaNow=()=>Math.max(.05,U.sea.value*2);
+ // the heights go to the graphics card in strips: a large island has about 100 MB, which would hold up the picture if sent at once
+ const heights=async t=>{const g=R.getContext(),x=new THREE.Texture(),q=g.createTexture(),p=R.properties.get(x),bind=()=>{R.state.activeTexture(g.TEXTURE0);R.state.bindTexture(g.TEXTURE_2D,q)};x.version=0;p.__webglTexture=q;bind();
+  for(const e of[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,e,g.NEAREST);for(const e of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,e,g.CLAMP_TO_EDGE);g.texStorage2D(g.TEXTURE_2D,1,g.RG16I,t.W,t.H);
+  for(let j=0;j<t.H;j+=STRIP){const n=Math.min(STRIP,t.H-j);bind();g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.texSubImage2D(g.TEXTURE_2D,0,0,j,t.W,n,g.RG_INTEGER,g.SHORT,t.D,j*t.W*2);await nap(8)}
+  return{x,free(){g.deleteTexture(q);R.properties.remove(x)}}},STRIP=384;
+ const build=async t=>{const{x:src,free}=await heights(t);
   t.hd=target(t.W,t.H,{type:HF,format:THREE.RGFormat});draw(t.hd,pass({s:{value:src}},'uniform isampler2D s;void main(){ivec2 v=texelFetch(s,ivec2(gl_FragCoord.xy),0).rg;float h=float(v.r);gl_FragColor=vec4(h>=-4096.?h/64.:-64.+(h+4096.)/8.,float(v.g)/16.,0.,1.);}'));
-  const px={value:new THREE.Vector3(1/t.W,1/t.H,t.C)};
+  await nap(8);const px={value:new THREE.Vector3(1/t.W,1/t.H,t.C)};
   // slope of the ground, and how much of the sky the ground around leaves open
   t.nm=target(t.W,t.H,MIP);draw(t.nm,pass({s:{value:src},px},`uniform isampler2D s;uniform vec3 px;float H(vec2 o){float h=float(texelFetch(s,clamp(ivec2(gl_FragCoord.xy)+ivec2(floor(o+.5)),ivec2(0),textureSize(s,0)-1),0).r);return h>=-4096.?h/64.:-64.+(h+4096.)/8.;}
    void main(){float c=H(vec2(0.));vec2 g=vec2((H(vec2(1.,0.))-H(vec2(-1.,0.)))*2.+H(vec2(1.,1.))-H(vec2(-1.,1.))+H(vec2(1.,-1.))-H(vec2(-1.,-1.)),(H(vec2(0.,1.))-H(vec2(0.,-1.)))*2.+H(vec2(1.,1.))-H(vec2(1.,-1.))+H(vec2(-1.,1.))-H(vec2(-1.,-1.)))/(8.*px.z);
     float a=0.;if(c>1.)for(int i=0;i<8;i++){float w=float(i)*.785398;vec2 d=vec2(cos(w),sin(w));float m=0.;for(int j=0;j<4;j++){float r=float(j*j)*3.+2.;m=max(m,(H(d*r)-c)/(r*px.z));}a+=m/sqrt(1.+m*m);}
-    vec3 n=normalize(vec3(-g.x,1.,-g.y));gl_FragColor=vec4(n.xz*.5+.5,clamp(1.-a/8.*1.15,0.,1.),1.);}`));src.dispose();
-  const S0=tex(t.pics[0]);t.sm=target(t.W,t.H,MIP);t.et=new THREE.DataTexture(t.ev,t.ex,t.ey,THREE.RedFormat);t.et.unpackAlignment=1;t.et.magFilter=t.et.minFilter=LF;t.et.needsUpdate=true;
+    vec3 n=normalize(vec3(-g.x,1.,-g.y));gl_FragColor=vec4(n.xz*.5+.5,clamp(1.-a/8.*1.15,0.,1.),1.);}`));free();await nap(8);
+  const S0=tex(t.pics[0]);R.initTexture(S0);await nap(8);t.sm=target(t.W,t.H,MIP);t.et=new THREE.DataTexture(t.ev,t.ex,t.ey,THREE.RedFormat);t.et.unpackAlignment=1;t.et.magFilter=t.et.minFilter=LF;t.et.needsUpdate=true;
   draw(t.sm,pass({s:{value:S0},e:{value:t.et}},'uniform sampler2D s,e;void main(){gl_FragColor=vec4(textureLod(s,q,0.).rgb,textureLod(e,q,0.).r);}'));S0.dispose();
   t.ep=pass({e:{value:t.et}},'uniform sampler2D e;void main(){gl_FragColor=vec4(0.,0.,0.,textureLod(e,q,0.).r);}',{transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor});
+  await nap(8);
   { // the floor seen from above, one value every 20 m, for the coral and seagrass of reef.js: 0 dark (growth), 1 pale (sand)
    const w=t.fx=Math.round(t.w/20),h=t.fy=Math.round(t.h/20),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='medium';g.drawImage(t.pics[0],0,0,w,h);const d=g.getImageData(0,0,w,h).data;t.fl=new Uint8Array(w*h*2);for(let i=0;i<w*h;i++){t.fl[i*2]=d[i*4];t.fl[i*2+1]=d[i*4+1]}
    g.drawImage(t.pics[1],0,0,w,h);const f=g.getImageData(0,0,w,h).data;t.fk=new Uint8Array(w*h);for(let i=0;i<w*h;i++)t.fk[i]=Math.max(f[i*4],f[i*4+2])} // forest and mangrove, for trees.js
-  t.km=tex(t.pics[1],true);t.cm=tex(t.pics[2],true);t.box=new THREE.Vector4(t.X,t.Z,1/t.w,1/t.h);t.geo=grid();t.mesh=new THREE.Mesh(t.geo,material(t));t.mesh.name='island ground';t.mesh.renderOrder=.3; // after trees and houses: ground hidden behind them is then never painted
-  t.mesh.matrixAutoUpdate=false;t.mesh.frustumCulled=false;scene.add(t.mesh);t.on=true};
+  await nap(8);t.km=tex(t.pics[1],true);R.initTexture(t.km);await nap(8);t.cm=tex(t.pics[2],true);R.initTexture(t.cm);await nap(8);t.box=new THREE.Vector4(t.X,t.Z,1/t.w,1/t.h);t.geo=grid();t.mesh=new THREE.Mesh(t.geo,material(t));t.mesh.name='island ground';t.mesh.renderOrder=.3; // after trees and houses: ground hidden behind them is then never painted
+  t.mesh.matrixAutoUpdate=false;t.mesh.frustumCulled=false};
  // ---- the ground
  const material=t=>{const m=new THREE.MeshLambertMaterial({color:0xffffff}),u={hd:{value:t.hd.texture},nm:{value:t.nm.texture},sm:{value:t.sm.texture},km:{value:t.km},cm:{value:t.cm},tbox:{value:t.box},cbb:{value:new THREE.Vector4(...t.bb)},tpar:{value:new THREE.Vector4(t.C,RK,t.w,t.h)},ntex:U.ntex,bedt:{value:bedt},farsky:U.envt,csm:U.csm,csc:U.csc,coff:U.coff,cgeo:U.cgeo,key:U.key,keyc:U.keyc,cover:U.cover,gloom:U.gloom,mist:U.mist,sea:U.sea,surfp:U.surfp,sdir:U.sdir,rain:U.rain,lum:U.lum,capd:U.capd,...MEDIUM.uni(U)};
   m.customProgramCacheKey=()=>'island';m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
@@ -153,7 +163,7 @@ window.ISLANDS=function(o){const{R,scene,U,bedt}=o,HF=THREE.HalfFloatType,LF=THR
   update(x,z,cam,now){let b=null,bd=1e9;for(const k in LIST){const d=dist(k,x,z);if(d<62000&&!wait[k]&&!busy){busy=true;S.load(k).finally(()=>busy=false)}if(d<bd&&T[k]){bd=d;b=T[k]}}
    near=b&&bd<30000?b:null;cam.updateMatrixWorld();fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
    let r=0;for(const k in T){const t=T[k],d=dist(k,x,z);if(d<62000){pick(t,cam);if(r<3)rects[r++].set(t.X,t.Z,t.X+t.w,t.Z+t.h)}else t.mesh.visible=false}for(;r<3;r++)rects[r].set(1e9,1e9,1e9,1e9);
-   if(near){U.ctex.value=near.hd.texture;U.reeft.value=near.sm.texture;U.cbox.value.copy(near.box);U.cstep.value=near.C;const hs=Math.max(.05,U.sea.value*2),w=U.sdir.value;
-    if(et!==near||(now-lastE>4000&&(Math.abs(hs/eh-1)>.12||w.x*ed[0]+w.y*ed[1]<.985))){const new_=et!==near;lastE=now;eh=hs;ed=[w.x,w.y];et=near;job=shelter(near,hs,w.x,w.y);if(new_)work(1e9)}work(1)}
+   if(near){U.ctex.value=near.hd.texture;U.reeft.value=near.sm.texture;U.cbox.value.copy(near.box);U.cstep.value=near.C;const hs=seaNow(),w=U.sdir.value;if(et!==near){et=near;lastE=-1e9;eh=near.for.hs;ed=near.for.d}
+    if(now-lastE>4000&&(Math.abs(hs/eh-1)>.12||w.x*ed[0]+w.y*ed[1]<.985)){lastE=now;eh=hs;ed=[w.x,w.y];near.for={hs,d:ed};job=shelter(near,hs,w.x,w.y)}work(1)}
    else{U.cbox.value.copy(none);U.ctex.value=U.reeft.value=blank}}};
  return S};

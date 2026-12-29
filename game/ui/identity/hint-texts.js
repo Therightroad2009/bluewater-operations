@@ -1,7 +1,7 @@
 // WHAT THE HOVER BOXES SAY. For every part of the interface: title, one short sentence, values if there are any, and what a click does.
 // Rows of the list: [which element, function(element, x, y) that gives {id, get, at, row, delay}]. get() is asked again while the box is open, so values stay true.
 // The texts only repeat what the game itself does. A number that is an estimate or comes from a coarse map says so.
-window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,FREE,ENV,VESSEL,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kts',nm=v=>v.toFixed(v<10?2:1)+' nmi';
+window.HINT_TEXTS=function(o){const{compass,E,NAV,UI,ENV,orders,seen}=o,$=i=>document.getElementById(i),d3=v=>String(Math.round(v)%360).padStart(3,'0')+'°',kn=v=>v.toFixed(1)+' kts',nm=v=>v.toFixed(v<10?2:1)+' nmi';
  const state=()=>ENV.stateOf(o.waves()),still=(title,text,more)=>()=>({get:()=>({title,text,...more})});
  const wind=()=>[['Wind','from '+d3(E.wind.now)+'T, '+E.wind.kn.toFixed(0)+' kts']],sea=()=>[['Sea state',state()+' '+ENV.SEA[state()][0].toLowerCase()],['Wave height',o.waves().toFixed(1)+' m']],air=()=>[['Cloud',Math.round(E.out.cover*8)+'/8'],['Visibility',(E.visNow||E.cur.vis).toFixed(0)+' km']];
  const ORDER={'Back Full':'Both propellers full astern.','All Stop':'No thrust. The ship loses way by herself.','Ahead 1/3':'Slow ahead, for close waters.','Ahead 2/3':'Moderate speed ahead.','Ahead Standard':'Usual speed at sea.','Ahead Full':'High speed ahead.','Ahead Flank':'All the speed the ship has.'};

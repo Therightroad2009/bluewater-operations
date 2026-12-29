@@ -1,5 +1,5 @@
 // Frame pacing and the benchmark. The picture is always drawn at the full size chosen under Resolution.
-window.PERF=function(o){const{R,U,E,sea,ship,terrain,look,free,view}=o,$=i=>document.getElementById(i),off={};
+window.PERF=function(o){const{R,E,sea,ship,terrain,look,free,view}=o,$=i=>document.getElementById(i),off={};
  // graphics-card time, where the browser allows it
  const gl=R.getContext&&R.getContext(),qx=gl&&gl.getExtension&&gl.getExtension('EXT_disjoint_timer_query_webgl2'),qs=[];let qa=null;
  const name=(()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch(_){return'unknown'}})();

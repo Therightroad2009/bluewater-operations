@@ -70,7 +70,7 @@ function make(OUT){const h=new Float32Array(N),fo=new Float32Array(N),inb=new Fl
   volume(){let s=0;for(let k=0;k<N;k++)s+=(h[k]+inb[k])*D*D;return s},clear(){for(const a of[h,fo,inb,inf,u,v,damp,hit,os[0],os[1]])a.fill(0);st.awake=false}}}
 if(typeof module!=='undefined'){module.exports={make,NX,NZ,D,X0,Z0,bed,IN,EDGE};return}
 
-root.DECKWATER=function(o){const{U,height}=o,OUT=WETSHIP.OUT,NO=OUT.length,W=make(OUT),flow=new Float32Array(NO*2),slosh=new Float32Array(NO*2),half=THREE.DataUtils.toHalfFloat,H16=new Uint16Array(N*8),tex=new THREE.DataTexture(H16,NX,NZ*2,THREE.RGBAFormat,THREE.HalfFloatType);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+root.DECKWATER=function(o){const{height}=o,OUT=WETSHIP.OUT,NO=OUT.length,W=make(OUT),flow=new Float32Array(NO*2),slosh=new Float32Array(NO*2),half=THREE.DataUtils.toHalfFloat,H16=new Uint16Array(N*8),tex=new THREE.DataTexture(H16,NX,NZ*2,THREE.RGBAFormat,THREE.HalfFloatType);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
  // the shape of the deck alone, for the spray
  const bt=new THREE.DataTexture(Float32Array.from(bed,y=>y),NX,NZ,THREE.RedFormat,THREE.FloatType);bt.minFilter=bt.magFilter=THREE.NearestFilter;bt.needsUpdate=true;
  let q_=1234;const rnd=()=>{q_=(q_+0x6D2B79F5)|0;let t=Math.imul(q_^q_>>>15,1|q_);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}; // own numbers: other effects keep theirs

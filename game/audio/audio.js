@@ -1,7 +1,7 @@
 // The sound of the ship and the sea. Reads the simulation twenty times a second and never writes to it.
 // The sounds of the interface are apart from all this: audio/ui/interface.js. Only their level and the mute button are shared.
 // Everything runs on a fixed set of players and filters made once; settings glide, nothing is rebuilt. See sounds.js for the sounds themselves.
-window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=WATEREAR({cam,hullRoot,ship}),$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random,D=Math.PI/180;
+window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=WATEREAR({cam,hullRoot,ship}),$=i=>document.getElementById(i),cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t,rnd=Math.random;
  // name, start value of the slider, and how loud 100 % is. The last numbers are the levels Alcon chose by ear on 2026-12-28 (85, 85, 50, all sound 75 %), made the new 100 %
  const CATS={engine:['Engine',1,.7225],ocean:['Sea and hull water',1,.7225],wind:['Wind',1,.25],weather:['Rain and thunder',1,1],hull:['Ship machinery',1,1],other:['Reef and shore',1,1]},ALL=.5625,vol={},plain=()=>{for(const k in CATS)vol[k]=CATS[k][1];vol.master=vol.ui=1};plain();
  let wetK=0,airOn=true,airZ=-1;let ctx=null,clock=null,mode='wait',bank=null,G=null,snap=false,last=-1,t=0,dt=.05;const maker=SOUNDS.maker();
@@ -181,7 +181,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
    W.rain.forEach((q,i)=>lv(q,.08*Math.pow(rain,.9)*gust*Math.exp(-dp/40)*V[i],.4));
    for(const q of W.es)set(q.s.playbackRate,rpm/700*q.k*(1+.0012*Math.sin(t*.37+q.k*9)),.1);
    set(W.lines.gain,.15+.44*load);set(W.grind.gain,(.14+.75*load)*V[4]);pl(W.eng,hullAt(cl(L.x,-26,4),-2,cl(L.z,-4,4)),42,.78*full);
-   pl(W.gen,hullAt(cl(L.x,-30,20),-2,cl(L.z,-4,4)),22,.2);W.res.forEach((q,i)=>set(q.a.gain,q.d()*(.15+.85*load*(.4+.6*x)+.35*work+.8*(st.stress||0))*1.5,.4));pl(W.ring,hullAt(cl(L.x,-46,40),-2,cl(L.z,-4,4)),20,.5*full);
+   pl(W.gen,hullAt(cl(L.x,-30,20),-2,cl(L.z,-4,4)),22,.2);W.res.forEach(q=>set(q.a.gain,q.d()*(.15+.85*load*(.4+.6*x)+.35*work+.8*(st.stress||0))*1.5,.4));pl(W.ring,hullAt(cl(L.x,-46,40),-2,cl(L.z,-4,4)),20,.5*full);
    const th=turn*(.16+.5*push+.4*f),ru=turn*(.05+.3*f+.4*push);set(W.beat.playbackRate,n,.1);set(W.throb.gain,th*1.5);set(W.b1.gain,th*.55);set(W.rush.gain,ru);set(W.b2.gain,ru*.2);set(W.rf.frequency,190+300*f+260*cav);set(W.crack.gain,.7*cav);set(W.b3.gain,.07*cav);set(W.cf.frequency,900+500*cav);
    pl(W.prop,hullAt(-46,-3.2,cl(L.z,-3,3)),30,1.05*(.65+.35*full))}
   else for(const q of g.Wall||(g.Wall=Object.values(g.W).flat().filter(q=>q&&q.to)))lv(q,0);
@@ -208,7 +208,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
 
  return{state:st,ship,vol,ALL,get mode(){return mode},get ctx(){return ctx},get graph(){return G},get ready(){return maker.ready},toggle,
   // for tests: use a given audio context and clock
-  attach(c,k){ctx=c;clock=k;mode='on';while(!maker.tick(50));},
+  attach(c,k){ctx=c;clock=k;mode='on';while(!maker.tick(50,true));},
   // still: the game is paused. The sounds of the world fade out and come back; music and interface are not part of this
   update(e,still){if(!maker.ready){maker.tick(document.hidden?20:2.5);return}if(!ctx||!live()||ctx.state!=='running'&&!(ctx instanceof OfflineAudioContext))return;
    if(still){if(!quiet){t=clock();fade(0,.09);quiet=true}return}

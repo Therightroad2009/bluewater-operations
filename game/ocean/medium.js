@@ -68,7 +68,7 @@ root.MEDIUM={
      vec3 k=normalize(vec3(key.x,max(key.y,.2),key.z)),a=refract(-k,normalize(vec3(-g.x,1.,-g.y)),.75),b=refract(-k,vec3(0.,1.,0.),.75);
      vec2 q=e+(a.xz/-a.y-b.xz/-b.y)*D;gl_Position=vec4(q/S*2.,0.,1.);}`,
    fragmentShader:`uniform float S;varying vec2 e;flat varying vec3 ch;void main(){vec2 a=dFdx(e),b=dFdy(e);gl_FragColor=vec4(ch*min(abs(a.x*b.y-a.y*b.x)*1048576./(S*S),4.2),1.);}`}));
-  m.frustumCulled=false;const sc=new THREE.Scene();sc.add(m);const cam=new THREE.Camera();U.w_map.value=rt.texture;let k=0;
+  m.frustumCulled=false;const sc=new THREE.Scene();sc.add(m);PASSES.push(sc);const cam=new THREE.Camera();U.w_map.value=rt.texture;let k=0;
   // x, z: middle of the area; every: draw only each n-th time
   return{rt,update(x,z,on,size=S){const b=U.w_box.value;b.w=on;if(on<.01){k=0;return}if(k++%2)return;const c=u.cen.value.set(x,z);u.S.value=size;b.set(c.x,c.y,1/size,on);const old=R.getRenderTarget(),cc=R.getClearColor(new THREE.Color()).clone(),ca=R.getClearAlpha();R.setRenderTarget(rt);R.setClearColor(0,1);R.clear();const ac=R.autoClear;R.autoClear=false;R.render(sc,cam);R.autoClear=ac;R.setClearColor(cc,ca);R.setRenderTarget(old)}}},
  // SAND, calculated once: a repeating 8 m square. RG slope, B grain and shell fragments, A height of the ripples

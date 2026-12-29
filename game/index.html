@@ -107,7 +107,7 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
   #endif
   }
 #endif`;
-const E=ENV.create();
+const E=ENV.create();window.PASSES=[]; // drawing steps outside the scene that are not needed at once
 const scene=new THREE.Scene(); // places of all objects are worked out once a picture in the main loop, not again for the mirror picture
 scene.matrixWorldAutoUpdate=false;const cam=new THREE.PerspectiveCamera(55,1,1,60000);
 const resize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
@@ -130,7 +130,7 @@ const ship=new THREE.Group();ship.rotation.order='YXZ';scene.add(ship);
 const hullRoot=new THREE.Group();hullRoot.rotation.y=Math.PI/2;ship.add(hullRoot);
 const surf=SHIPMAT({R,U}),pes=SHIPMODEL({surf,hullRoot}); // surfaces: shipmat.js, shape: model.js and shipmodel.js
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const rt=new THREE.WebGLRenderTarget(1024,1024),rcam=cam.clone(),above=[new THREE.Plane(new THREE.Vector3(0,1,0),0)];
+const rt=new THREE.WebGLRenderTarget(1024,1024),rcam=cam.clone();
 rcam.layers.set(1);const rdir=new THREE.Vector3();
 scene.fog=new THREE.Fog(0,2000,7000);let fps=60;
 const amb=new THREE.HemisphereLight(0xbfd9ff,0x203038,.6),dl=new THREE.DirectionalLight(0xfff0d8,1);scene.add(amb,dl,dl.target);amb.layers.enable(1);dl.layers.enable(1);
@@ -211,11 +211,13 @@ const rq=new THREE.Vector4(),rm_=new THREE.Matrix4();function rbox(){const b=U.r
 // nothing of the ship or its shadow on the sea can be in the picture: the shadow map from before stays as it is
 const seen=new THREE.Sphere(),frus=new THREE.Frustum(),fm_=new THREE.Matrix4();function shipNear(){const y=U.key.value.y;seen.center.set(ship.position.x,10,ship.position.z);seen.radius=90+45/Math.max(.05,Math.min(1,y));
  return frus.setFromProjectionMatrix(fm_.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsSphere(seen)}
-// The mirror picture cuts away everything under water, which needs its own version of each shader. three.js looks both versions up again
-// for every material and picture; remembering the last choice saves that work. k: 0 mirror picture, 1 main picture.
-const KEPT=['currentProgram','uniformsList','lightsStateVersion','numClippingPlanes','numIntersection'],kept=[new Map(),new Map()];let mirrored=[],mirrorAge=0;
-function shaderSet(k){if(k===0&&mirrorAge--<=0){mirrorAge=150;const l=new Set();ship.traverse(o=>{if(o.isMesh&&o.layers.mask&2)for(const m of[].concat(o.material))l.add(m)});mirrored=[...l]}
- for(const m of mirrored){const p=R.properties.get(m);if(!p.currentProgram)continue;const now=kept[1-k].get(m)||{},then=kept[k].get(m);for(const e of KEPT)now[e]=p[e];now.v=p.__version;kept[1-k].set(m,now);if(then&&then.v===p.__version&&m.version===p.__version)for(const e of KEPT)p[e]=then[e]}}
+// The mirror picture must not show what is under water. The front plane of its camera is laid into the surface of the water (Lengyel, "Oblique View Frustum Depth
+// Projection and Clipping"), so the card cuts there by itself and both pictures use the same shaders.
+const mp_=new THREE.Vector4(),mq_=new THREE.Vector4();function cutAtWater(c){const m=c.matrixWorldInverse.elements,e=c.projectionMatrix.elements;
+ mp_.set(m[4],m[5],m[6],0);mp_.w=-mp_.x*m[12]-mp_.y*m[13]-mp_.z*m[14]-Math.max(0,c.position.y+.05); // the surface y = 0, seen from the camera, which has to stay below it
+ mq_.set((Math.sign(mp_.x)+e[8])/e[0],(Math.sign(mp_.y)+e[9])/e[5],-1,(1+e[10])/e[14]);mp_.multiplyScalar(2/mp_.dot(mq_));e[2]=mp_.x;e[6]=mp_.y;e[10]=mp_.z+1;e[14]=mp_.w}
+// Rain, fog, the water from below: their shaders are built with the first picture. Built when first needed, they would stop the picture in the middle of the game.
+let warm=false;
 sky.name='Sky';phys.s.u=7*.5144;
 R.setAnimationLoop(now=>{
  perf.begin(now);look.size();
@@ -279,9 +281,9 @@ R.setAnimationLoop(now=>{
  perf.sec('instruments');U.res.value.set(look.w,look.h);U.pxa.value=2*Math.tan(cam.fov*Math.PI/360)/look.h;
  rcam.copy(cam);rcam.layers.set(1);rcam.position.y=-cam.position.y;{const d=cam.getWorldDirection(rdir);rcam.lookAt(rcam.position.x+d.x,rcam.position.y-d.y,rcam.position.z+d.z)}
  scene.updateMatrixWorld();rbox();for(let n=perf.loop();n--;){R.shadowMap.needsUpdate=!perf.off.shadow&&shipNear(); // drawn more than once only inside the benchmark
- R.setRenderTarget(rt);R.setClearColor(0,0);R.clippingPlanes=above;R.clear();{const b=U.rbox.value;if(!perf.off.reflect&&!under&&b.x<1&&b.y<1&&b.z>0&&b.w>0){shaderSet(0);R.render(scene,rcam);shaderSet(1)}} // only while the ship's mirror image can be in the picture
- perf.sec('draw mirror');R.clippingPlanes=[];U.rmap.value=rt.texture;cache.update(R.domElement.width,R.domElement.height,under);perf.sec('draw clouds');
- look.render(scene,cam,perf.info,water)}perf.sec('draw picture');bridge.after();if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
+ R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();{const b=U.rbox.value;if(!perf.off.reflect&&!under&&b.x<1&&b.y<1&&b.z>0&&b.w>0){cutAtWater(rcam);R.render(scene,rcam)}} // only while the ship's mirror image can be in the picture
+ perf.sec('draw mirror');U.rmap.value=rt.texture;cache.update(R.domElement.width,R.domElement.height,under);perf.sec('draw clouds');
+ look.render(scene,cam,perf.info,water)}if(!warm){warm=true;R.compile(scene,cam);PASSES.forEach(s=>R.compile(s,cam))}perf.sec('draw picture');bridge.after();if(dl.shadow.map){U.smap.value=dl.shadow.map.texture;U.smat.value.copy(dl.shadow.matrix)}
  const wt=(W.now+180)*D,sc=tk.cog*D,ae=Math.sin(wt)*W.kn-Math.sin(sc)*tk.sog,an=Math.cos(wt)*W.kn-Math.cos(sc)*tk.sog,rel=Math.atan2(ae,an)-trueHdg*D,kn=Math.hypot(ae,an);
  Object.assign(nav_,{hdg:trueHdg,cog:tk.cog,sog:tk.sog,rel:((rel/D)%360+360)%360,kn});
  if(!perf.off.fx)fx_.post(dt,wdt,under||NAV.open,{a:Math.atan2(Math.sin(rel)*kn,-Math.cos(rel)*kn),kn});

@@ -7,7 +7,7 @@
 // Channel 0 is the body, 1 the light mechanical noise of the valve gear and injection. EST: the strengths of the orders are chosen by judgement, no measurement of this engine is public.
 (function(){const{bq,level,loop,TAU}=SOUNDS.kit;
 // chance of its own: the sea takes its random numbers from Math.random
-let r_=crypto.getRandomValues(new Uint32Array(1))[0]|1;const rnd=()=>{r_^=r_<<13;r_^=r_>>>17;r_^=r_<<5;return(r_>>>0)/4294967296},ri=(a,b)=>a+(b-a)*rnd();
+let r_=crypto.getRandomValues(new Uint32Array(1))[0]|1;const rnd=()=>{r_^=r_<<13;r_^=r_>>>17;r_^=r_<<5;return(r_>>>0)/4294967296};
 const pinker=()=>{let a=0,b=0,c=0;return()=>{const w=rnd()*2-1;a=.99765*a+w*.099046;b=.963*b+w*.2965164;c=.57*c+w*1.0526913;return(a+b+c+w*.1848)*.25}};
 // a slow curve that closes on itself after n steps: a sum of a few waves of k turns, none faster than top Hz. T: length in seconds
 const slow=(n,T,top,size)=>{const y=new Float32Array(n),M=9;for(let m=0;m<M;m++){const k=1+(rnd()*top*T|0),p=rnd()*TAU,a=size*Math.SQRT2/Math.sqrt(M);for(let i=0;i<n;i++)y[i]+=a*Math.sin(TAU*k*i/n+p)}return y};

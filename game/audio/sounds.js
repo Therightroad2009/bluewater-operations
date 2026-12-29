@@ -1,4 +1,4 @@
-// Every sound in the game is calculated here, once, while the page loads. There are no recordings: these are designed approximations.
+// Every sound in the game is calculated here, once, at the start (see worker.js). There are no recordings: these are designed approximations.
 // Loops close on themselves without a seam. Work is cut into small slices so that the picture does not stutter.
 (function(root){
 const TAU=Math.PI*2;
@@ -69,10 +69,15 @@ const shots={
 root.SOUNDS={
  // for further sets of sounds (engine.js, weather.js, water/material.js): the tools, and the two tables they add to
  kit:{bq,level,loop,TAU},list,shots,
- // calls done(bank) when everything is ready; tick(ms) does at most about ms of work
- maker(){const bank={},jobs=[];for(const[k,[sr,f]]of Object.entries(list))jobs.push([k,sr,f]);for(const[k,[n,sr,f]]of Object.entries(shots)){bank[k]=[];for(let i=0;i<n;i++)jobs.push([k,sr,f,1])}let it=null,j=0;
-  // two channels from one loop: the right one starts half a turn later, so left and right are as different as two places in the same water
- const both=new Set(['cut','curl','sweep','run','boil','fizz','spatter','deckfew','deckmany']),pair=x=>{const n=x.length,h=n>>1,y=new Float32Array(n);y.set(x.subarray(h));y.set(x.subarray(0,h),n-h);for(let i=0;i<n;i++){x[i]*=.72;y[i]*=.72}return[x,y]};
- const put=(k,sr,d,many)=>{const c=Array.isArray(d)?d:both.has(k)?pair(d):[d],b=new AudioBuffer({length:c[0].length,numberOfChannels:c.length,sampleRate:sr});c.forEach((x,i)=>b.copyToChannel(x,i));if(many)bank[k].push(b);else bank[k]=b};
-  return{bank,get ready(){return j>=jobs.length},tick(ms){const t=performance.now();while(j<jobs.length){const[k,sr,f,many]=jobs[j];it=it||f(sr);const r=it.next();if(r.done){put(k,sr,r.value,many);it=null;j++}if(performance.now()-t>=ms)break}return j>=jobs.length}}}};
+ // one sound, calculated bit by bit: gives its channels
+ make:function*(k){const s=shots[k],[sr,f]=s?s.slice(1):list[k],d=yield*f(sr);return Array.isArray(d)?d:both.has(k)?pair(d):[d]},
+ // Calculates everything. bank[k]: the finished sound, or a list of its variations. worker.js does the work beside the game, on processor cores the game does not use.
+ // Where the browser allows no such helpers, tick(ms) does at most about ms of work in each picture; attach() in audio.js asks for this too, with here = true.
+ maker(){const bank={},jobs=[];for(const k in list)jobs.push(k);for(const k in shots){bank[k]=[];for(let i=0;i<shots[k][0];i++)jobs.push(k)}
+  let it=null,left=jobs.length,crew=null;const put=(k,c)=>{const b=new AudioBuffer({length:c[0].length,numberOfChannels:c.length,sampleRate:shots[k]?shots[k][1]:list[k][0]});c.forEach((x,i)=>b.copyToChannel(x,i));if(shots[k])bank[k].push(b);else bank[k]=b;left--};
+  const hire=()=>{crew=[];const fail=w=>{w.terminate();crew=crew.filter(q=>q!==w);if(w.job)jobs.unshift(w.job);w.job=null},next=w=>{w.job=jobs.shift();if(w.job)w.postMessage(w.job);else{w.terminate();crew=crew.filter(q=>q!==w)}};
+   try{for(let i=0;i<2;i++){const w=new Worker(new URL('audio/worker.js',document.baseURI));crew.push(w);w.onerror=()=>fail(w);w.onmessage=e=>{put(w.job,e.data);next(w)};next(w)}}catch(e){}};
+  return{bank,get ready(){return !left},tick(ms,here){if(!crew&&!here)hire();if(crew&&crew.length)return !left;const t=performance.now();while(jobs.length){it=it||SOUNDS.make(jobs[0]);const r=it.next();if(r.done){it=null;put(jobs.shift(),r.value)}if(performance.now()-t>=ms)break}return !left}}}};
+// two channels from one loop: the right one starts half a turn later, so left and right are as different as two places in the same water
+const both=new Set(['cut','curl','sweep','run','boil','fizz','spatter','deckfew','deckmany']),pair=x=>{const n=x.length,h=n>>1,y=new Float32Array(n);y.set(x.subarray(h));y.set(x.subarray(0,h),n-h);for(let i=0;i<n;i++){x[i]*=.72;y[i]*=.72}return[x,y]};
 })(window);

@@ -7,7 +7,7 @@ const al=[n/2-2*n*n/3+5*n**3/16,13*n*n/48-3*n**3/5,61*n**3/240],be=[n/2-2*n*n/3+
 function fwd(lat,lon){const s=Math.sin(lat*D),t=Math.sinh(Math.atanh(s)-e*Math.atanh(e*s)),dl=(lon-AREA.lon0)*D;
  const xi=Math.atan2(t,Math.cos(dl)),et=Math.atanh(Math.sin(dl)/Math.hypot(1,t));let E=et,N=xi;
  al.forEach((c,i)=>{const k=2*(i+1);E+=c*Math.cos(k*xi)*Math.sinh(k*et);N+=c*Math.sin(k*xi)*Math.cosh(k*et)});return{e:A*E,n:A*N}}
-const O=fwd(AREA.lat0,AREA.lon0),S=fwd(AREA.start.lat,AREA.start.lon);
+const O=fwd(AREA.lat0,AREA.lon0);
 function inv(E,N){const xi=(N+O.n)/A,et=E/A;let x=xi,y=et;
  be.forEach((c,i)=>{const k=2*(i+1);x-=c*Math.sin(k*xi)*Math.cosh(k*et);y-=c*Math.cos(k*xi)*Math.sinh(k*et)});
  const chi=Math.asin(Math.sin(x)/Math.cosh(y));let phi=chi;

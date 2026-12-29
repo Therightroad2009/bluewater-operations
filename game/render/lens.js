@@ -26,7 +26,7 @@ window.LENS=function(o){const{R,finish,uniforms}=o,MAX=340,D=[],cl=(v,l=0,h=1)=>
    // the bright sky caught as a small window near the top, and light gathered along the lower edge
    vec3 sky=see(vec2(c.x,.93),.03);vec2 w=dir-vec2(-.28,.46);col+=sky*.24*exp(-dot(w,w)*26.)*smoothstep(.0022,.006,r);col+=sky*.10*smoothstep(.55,.85,d)*smoothstep(-.2,-.9,dir.y);
    gl_FragColor=vec4(finish(col),cov*s.z*ramp*mix(.40,.62,smoothstep(.001,.004,r)));}`}));
- m.frustumCulled=false;const sc=new THREE.Scene();sc.add(m);let due=0,ramp=0,refill=0,was=false,asp=1.78;
+ m.frustumCulled=false;const sc=new THREE.Scene();sc.add(m);PASSES.push(sc);let due=0,ramp=0,refill=0,was=false,asp=1.78;
  const put=(x,y,r)=>{if(D.length<MAX-40)D.push({x,y,r,s:rnd(),v:0,run:0,age:0,life:4+rnd()*9,rc:.0078*(.75+.6*rnd()),st:1+rnd()*.12,go:0,wob:rnd()*7,bead:.02+rnd()*.03,len:0,k:0})};
  const grow=(p,q)=>{p.r=Math.min(.021,Math.cbrt(p.r**3+q.r**3));p.life+=1.5;q.r=0};
  return{drops:D,get ramp(){return ramp},

@@ -10,7 +10,7 @@
 (function(root){
 const cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
 // arm: length, largest swing to each side (rad), half length of the blade. The blade is led by two arms and always stands upright, as on the model
-const ARM=.5,SWING=1.13,BLADE=.18,REST=1;
+const ARM=.5,SWING=1.13,BLADE=.18;
 // THE PANES, the same numbers as in tools/ship-model/bridge.js. p: middle, X to the right and Y up as seen from outside, n outwards, w and h: half width and height of the clear glass
 const L=[];{const lo=[[10.12,4.41],[16.74,4.41],[18.83,2.41]],hi=[[10.12,4.5],[16.89,4.5],[19.13,2.49]],ring=(y,l)=>l.concat(l.slice().reverse().map(p=>[p[0],-p[1]])).map(p=>[p[0],y,p[1]]),A=ring(12.16,lo),B=ring(13.1,hi),len=(i,j)=>Math.hypot(...sub(A[j],A[i]));
  const row=(l,n,m)=>Array.from({length:n},(_,i)=>{const w=(l-2*m-(n-1)*.1)/n;return[m+i*(w+.1),m+i*(w+.1)+w]}),side=[[1.84,2.9],[3,4.07],[4.17,5.23],[5.33,6.4]],f=len(2,3),fw=(f-.26-.28-1.08)/2,s=len(4,5);
@@ -23,7 +23,7 @@ L.forEach((q,i)=>Object.assign(q,{a:0,cover:0,film:0,load:0,wait:0,dry:0,lag:.8+
 // number of the pane a point of the glass belongs to, and its place on it
 const find=(x,y,z)=>{for(let i=0;i<N;i++){const q=L[i],d=[x-q.p[0],y-q.p[1],z-q.p[2]],u=dot(d,q.X),v=dot(d,q.Y);if(Math.abs(dot(d,q.n))<(i<15?.08:.6)&&Math.abs(u)<q.w+.02&&Math.abs(v)<q.h+.02)return[u,v,i]}return[0,0,0]};
 // ---- arms and blades: one mesh for all wipers, moved only while a wiper runs ----
-const boxes=()=>{const P=[],G=new THREE.BufferGeometry(),K=[],F=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]],V=[[0,0,-1],[0,0,1],[0,-1,0],[0,1,0],[-1,0,0],[1,0,0]];
+const boxes=()=>{const G=new THREE.BufferGeometry(),F=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]],V=[[0,0,-1],[0,0,1],[0,-1,0],[0,1,0],[-1,0,0],[1,0,0]];
  const n=L.filter(q=>q.wiper).length*3*24,pos=new Float32Array(n*3),nor=new Float32Array(n*3),idx=[];for(let b=0;b<n/4;b++)idx.push(b*4,b*4+1,b*4+2,b*4,b*4+2,b*4+3);
  const at=(name,a,s,norm)=>{const t=new THREE.BufferAttribute(a,s,norm);G.setAttribute(name,t);return t},all=(s,v)=>{const a=new Uint8Array(n*s);for(let i=0;i<a.length;i++)a[i]=v[i%s];return a};
  at('position',pos,3).setUsage(THREE.DynamicDrawUsage);at('normal',nor,3).setUsage(THREE.DynamicDrawUsage);at('det',new Float32Array(n*2),2);at('at',new Uint16Array(n*2),2,true);at('thin',new Float32Array(n),1);at('pk',all(4,[128,20,110,0]),4,true);at('vb',all(4,[255,0,0,0]),4,true);G.setIndex(idx);G.boundingSphere=new THREE.Sphere(new THREE.Vector3(15,12.6,0),9);

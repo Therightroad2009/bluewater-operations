@@ -1,5 +1,5 @@
 // Visual extras: sky reflections for the ship, flag. No physics.
-window.FX=function(o){const{R,scene,cam,ship,hullRoot,U,height}=o,cl=v=>Math.max(0,Math.min(1,v));
+window.FX=function(o){const{R,scene,ship,hullRoot,U}=o,cl=v=>Math.max(0,Math.min(1,v));
  // sky reflected in the ship
  const rt=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cube=new THREE.CubeCamera(1,20000,rt);
  const dome=new THREE.Mesh(new THREE.SphereGeometry(9000,32,16),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

@@ -2,7 +2,7 @@
 // Roof colours come from the satellite picture. NOT known: heights (estimated from the size of the ground plan, 3 to 11 m) and wall colours (pale plaster).
 // No doors, windows or signs: this is only what makes a town readable from the sea. The detailed city is a later step and can replace this file.
 window.TOWNS=function(o){const{scene,U,cam,islands}=o,HAS={sa:1,pr:1},B=1024,FARM=15000,done={},all=[];
- const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=()=>new Promise(r=>setTimeout(r,0));
+ const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),gz=async s=>new Uint8Array(await new Response(new Blob([bin(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),nap=()=>new Promise(r=>setTimeout(r,8));
  const file=k=>window.TOWN&&TOWN[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='content/maps/san-andres/town_'+k+'.js';e.onload=y;e.onerror=()=>n(new Error('town file '+k+' did not load'));document.head.appendChild(e)});
  const high=v=>v>=-4096?v/64:-64+(v+4096)/8,ground=(t,x,z)=>{const i=Math.max(0,Math.min(t.W-1,Math.floor((x-t.X)/t.C))),j=Math.max(0,Math.min(t.H-1,Math.floor((z-t.Z)/t.C)));return high(t.D[(j*t.W+i)*2])};
  const material=t=>{const m=new THREE.MeshLambertMaterial({color:0xffffff}),u={cm:{value:t.cm},cbb:{value:new THREE.Vector4(...t.bb)},farsky:U.envt,ntex:U.ntex,csm:U.csm,csc:U.csc,coff:U.coff,cgeo:U.cgeo,key:U.key,cover:U.cover,gloom:U.gloom,rain:U.rain,...MEDIUM.uni(U)};
@@ -17,7 +17,7 @@ window.TOWNS=function(o){const{scene,U,cam,islands}=o,HAS={sa:1,pr:1},B=1024,FAR
   return m};
  const build=async(k,t)=>{await file(k);const q=TOWN[k],N=await gz(q.c),Hh=await gz(q.h),b=await gz(q.p),V=q.v,x=new Uint16Array(V),z=new Uint16Array(V);delete TOWN[k];
   for(let i=0,a=0,c=0;i<V;i++){a=(a+(b[i]|b[i+2*V]<<8))&65535;c=(c+(b[i+V]|b[i+3*V]<<8))&65535;x[i]=a;z[i]=c}
-  const mt=material(t),cells=new Map();for(let n=0,i=0;n<q.n;i+=N[n++]){const key=Math.floor(x[i]/q.q/B)+100*Math.floor(z[i]/q.q/B);(cells.get(key)||cells.set(key,[]).get(key)).push([i,n])}
+  await nap();const mt=material(t),cells=new Map();for(let n=0,i=0;n<q.n;i+=N[n++]){const key=Math.floor(x[i]/q.q/B)+100*Math.floor(z[i]/q.q/B);(cells.get(key)||cells.set(key,[]).get(key)).push([i,n])}
   for(const[key,L]of cells){const ox=q.X+(key%100+.5)*B,oz=q.Z+(Math.floor(key/100)+.5)*B,P=[],R_=[],T=[],I=[];
    for(const[i,n]of L){const m=N[n],pt=[];let lo=1e9,mid=0;for(let j=0;j<m;j++){const X=q.X+x[i+j]/q.q,Z=q.Z+z[i+j]/q.q,g=ground(t,X,Z);lo=Math.min(lo,g);mid+=g/m;pt.push(new THREE.Vector2(X-ox,Z-oz))}
     if(THREE.ShapeUtils.area(pt)>0)pt.reverse(); // so that every wall looks outwards
@@ -28,4 +28,4 @@ window.TOWNS=function(o){const{scene,U,cam,islands}=o,HAS={sa:1,pr:1},B=1024,FAR
    if(!I.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(R_),3,true));g.setAttribute('tw',new THREE.BufferAttribute(new Float32Array(T),3));g.setIndex(I);g.computeBoundingSphere();
    const M=new THREE.Mesh(g,mt);M.name='town';M.renderOrder=.2;M.position.set(ox,0,oz);M.updateMatrixWorld();M.matrixAutoUpdate=false;scene.add(M);all.push({M,x:ox,z:oz,n:I.length/3});await nap()}};
  return{all,done,get count(){return all.reduce((s,b)=>s+(b.M.visible?b.n:0),0)},
-  update(){const I=islands();if(!I)return;for(const k in HAS)if(!done[k]&&I.T[k]&&I.T[k].on)done[k]=build(k,I.T[k]).then(()=>done[k].ok=true,e=>console.error('Town',e));const c=cam.position;for(const b of all)b.M.visible=c.y>-1&&Math.hypot(b.x-c.x,b.z-c.z)<FARM}}};
+  update(){const I=islands();if(!I)return;for(const k in HAS)if(!done[k]&&I.T[k]&&I.T[k].on)done[k]=build(k,I.T[k]).then(()=>done[k].ok=true,e=>console.error('Town',e));const c=cam.position;for(const b of all)b.M.visible=c.y>-1&&(b.x-c.x)**2+(b.z-c.z)**2<FARM*FARM}}};

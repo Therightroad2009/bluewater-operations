@@ -25,7 +25,7 @@ const mid=(B,keel)=>{const S=[];for(const side of[-1,1])for(const x of AX)S.push
 const press=(s,B,u,fx,fz,sway,yaw)=>{const y=cl(s.yl,-3.2,5),ax=(B(s.x+1,y)-B(s.x-1,y))/2,ay=B(s.x,y+.5)-B(s.x,y-.5);s.b=B(s.x,y);
  s.toward=(s.ux*fz-s.uz*fx)*s.side+s.side*(sway+yaw*s.x);s.sn=(-u*ax+s.wr*cl(ay,-.6,1.5)+s.toward)*s.wet;return s.sn};
 if(typeof module!=='undefined'){module.exports={mid,press,AX};return}
-root.HULLWATER=function(o){const{U,R,flow,bow,scene}=o,{B,keel}=bow,M=mid(B,keel),E=128,NW=512,NF=root.FOAMSIZE||1024,CX=30;
+root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=128,NW=512,NF=root.FOAMSIZE||1024,CX=30;
  let q_=29;const r2=()=>{q_=(q_+0x6D2B79F5)|0;let t=Math.imul(q_^q_>>>15,1|q_);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}; // own numbers: the sea and the weather keep theirs
  const rnd=r2,HF=THREE.HalfFloatType,rt=n=>new THREE.WebGLRenderTarget(n,n,{type:HF,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  let wa=rt(NW),wb=rt(NW),fa=rt(NF),fb=rt(NF);const fv=rt(NF),ws=rt(NW),wh=new THREE.WebGLRenderTarget(NW,NW,{type:THREE.FloatType,format:THREE.RGFormat,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),SN=56,sd=new Float32Array(64*2*4),st=new THREE.DataTexture(sd,64,2,THREE.RGBAFormat,THREE.FloatType);st.minFilter=st.magFilter=THREE.NearestFilter;st.needsUpdate=true;
@@ -39,8 +39,8 @@ root.HULLWATER=function(o){const{U,R,flow,bow,scene}=o,{B,keel}=bow,M=mid(B,keel
   // The same noise without anything finer than c metres. What becomes shape or movement must be smooth on the grid that draws it, or it shows as spikes and flicker.
   float ns_(vec2 p,float s,float c){return textureLod(ntex,p/s,log2(512.*c/s)).r;}
   vec2 nv_(vec2 p,float s,float c){return textureLod(ntex,p/s,log2(512.*c/s)).ba-.5;}`;
- const quad=fs=>{const m=new THREE.Mesh(tri,new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:HEAD+fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending})),s=new THREE.Scene();m.frustumCulled=false;s.add(m);s.userData.sim=1;return s};
- const run=(t,s)=>{const a=R.autoClear,p=R.clippingPlanes;R.autoClear=false;R.clippingPlanes=[];R.setRenderTarget(t);R.render(s,eye);R.setRenderTarget(null);R.autoClear=a;R.clippingPlanes=p};
+ const quad=fs=>{const m=new THREE.Mesh(tri,new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 q;void main(){q=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:HEAD+fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending})),s=new THREE.Scene();m.frustumCulled=false;s.add(m);s.userData.sim=1;PASSES.push(s);return s};
+ const run=(t,s)=>{const a=R.autoClear;R.autoClear=false;R.setRenderTarget(t);R.render(s,eye);R.setRenderTarget(null);R.autoClear=a};
  // state: height, its speed, 1 inside the hull
  const wave=quad(`void main(){vec2 p=q+sh,e=vec2(1./${NW}.,0.),m=abs(q*2.-1.);float dx=${(2*E/NW).toFixed(4)};vec4 a=vec4(0.);if(p.x>0.&&p.y>0.&&p.x<1.&&p.y<1.)a=textureLod(old,p,0.);
    vec4 l=textureLod(old,p-e,0.),r=textureLod(old,p+e,0.),d=textureLod(old,p-e.yx,0.),t=textureLod(old,p+e.yx,0.);
@@ -124,7 +124,7 @@ root.HULLWATER=function(o){const{U,R,flow,bow,scene}=o,{B,keel}=bow,M=mid(B,keel
  const MS=1600,sg=new THREE.InstancedBufferGeometry(),sb=new Float32Array(MS*4),sa=new THREE.InstancedBufferAttribute(sb,4);sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));sg.setIndex([0,1,2,0,2,3]);sa.setUsage(THREE.DynamicDrawUsage);sg.setAttribute('sp',sa);
  const sm=new THREE.Mesh(sg,new THREE.ShaderMaterial({uniforms:{cen:u.cen,ntex:U.ntex},depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
   vertexShader:`attribute vec4 sp;uniform vec2 cen;varying vec2 q,w;varying float s;void main(){q=position.xy;s=sp.w;w=sp.xy+position.xy*sp.z;gl_Position=vec4((w-cen)/${E}.,0.,1.);}`,
-  fragmentShader:'uniform sampler2D ntex;varying vec2 q,w;varying float s;void main(){float r=1.-dot(q,q)-(textureLod(ntex,w/3.7,0.).r-.5)*1.5;r=clamp(r,0.,1.)*(1.-smoothstep(.7,1.,dot(q,q)));gl_FragColor=vec4(r*s,r*s*.5,0.,0.);}'}));sm.frustumCulled=false;const ss=new THREE.Scene();ss.add(sm);ss.userData.sim=1;
+  fragmentShader:'uniform sampler2D ntex;varying vec2 q,w;varying float s;void main(){float r=1.-dot(q,q)-(textureLod(ntex,w/3.7,0.).r-.5)*1.5;r=clamp(r,0.,1.)*(1.-smoothstep(.7,1.,dot(q,q)));gl_FragColor=vec4(r*s,r*s*.5,0.,0.);}'}));sm.frustumCulled=false;const ss=new THREE.Scene();ss.add(sm);ss.userData.sim=1;PASSES.push(ss);
  let ns=0;const splat=(x,z,r,s)=>{if(ns<MS){const j=4*ns++;sb[j]=x;sb[j+1]=z;sb[j+2]=r;sb[j+3]=s}};
  // all stations of each side, from the stern to the bow
  const all=[[],[]];for(const s of[...M.S,...bow.contact.S])all[s.side>0?1:0].push(s);

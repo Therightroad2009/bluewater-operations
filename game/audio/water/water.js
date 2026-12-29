@@ -8,17 +8,17 @@
 // BLOWS: one sound for each blow the simulation finds, chosen by where and how hard it fell. No timer, no dice for "when"; chance only varies pitch and choice.
 // ONE WHOLE: all parts read the same waves; a heavy blow at the bow also stirs up the water that then runs aft along the side and leaves in the wake; one deep movement
 //   lies under all of it; and a limit on voices keeps a rough sea from becoming a wall of noise.
-window.HULLSOUND=function({kit,ship,ear}){const{gain,filt,src,spot,wspot,lv,set,shot,fall,bank:B,drift}=kit,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},rnd=Math.random,
- {L,half,pitch,blow,weight,spark,reach,touchy,trail,zone}=ship,SIDES=[-1,1],mean=z=>(z[0]+z[1])/2*L;
+window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,fall,bank:B,drift}=kit,cl=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},rnd=Math.random,
+ {L,half,pitch,blow,weight,spark,reach,touchy,trail,zone}=ship,SIDES=[-1,1];
  // a place on the ship: a list of loops with their own strength, behind one filter, one loudness and one direction
- const make=(names,under)=>{const s=(under?wspot:spot)('ocean');s.part=names.map(([n,rate],i)=>{const g=gain(s.in,0),b=B[n];src(b,g,rate*pitch*(.97+.06*rnd()),b.duration*rnd());return g});return s};
+ const make=(names,under)=>{const s=(under?wspot:spot)('ocean');s.part=names.map(([n,rate])=>{const g=gain(s.in,0),b=B[n];src(b,g,rate*pitch*(.97+.06*rnd()),b.duration*rnd());return g});return s};
  const sound={bow:make([['curl',.92],['cut',1],['sweep',.86]]),fore:SIDES.map(()=>make([['sweep',1],['cut',.88]])),mid:SIDES.map(()=>make([['run',1],['sweep',.8]])),stern:make([['boil',1],['sweep',.7]]),wake:make([['fizz',1],['boil',.78]]),
    mass:make([['mass',1]]),sheet:make([['cut',.8],['curl',1.25]]),fall:make([['spatter',1]]),
    ubow:make([['ucloud',1.1]],1),uside:make([['umove',1.2],['pink',.9]],1),uwake:make([['ucloud',.78],['umove',1.6]],1)};
  const V=Array.from({length:9},(_,i)=>drift(.19+.11*i,.8,1.16)),st={n:0,tell:null,zone:{},E:0};
  // what is felt in one stretch of hull on one side: push, white water, rise of the water; and its last blow
  const cell=(n,s)=>({n,s,push:0,white:0,rise:0,was:0,top:0,free:0,last:0}),C={};for(const n in zone)C[n]=SIDES.map(s=>cell(n,s));
- let speedy=0,seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,hitV=0,way=0,heave=0,stress=0;const LAST={};
+ let speedy=0,seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,hitV=0,way=0,heave=0,stress=0;
  const zoneOf=x=>{const u=x/L;for(const n in zone)if(u>=zone[n][0]&&u<zone[n][1])return n;return u>0?'bow':'stern'};
  // a short sound at a place. k: strength; the same recipe under water gives the dull push and the cloud of air instead
  const say=(name,x,z,k,rate,late=0,cap=16000,y=0)=>{if(q.under)return;const h=ear.hear(x,y,z,reach*.75,.95);shot(name,'ocean',h,k*h.g,rate*blow*(.93+.14*rnd()),late,cap)};
