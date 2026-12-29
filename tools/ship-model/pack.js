@@ -16,6 +16,6 @@ for(const t of order){const k=keys[t];if(k!==last){last=k;const q=k.split('|');S
     const f=tk[t]==2,x=vb[j*4]/255;lists.b.push(Math.round(255*(f?.42+.58*x:Math.pow(x,.7))),vb[j*4+1],Math.round(vb[j*4+2]*(f?.3:.65)))}
    lists.r.push(Math.round(TH[j]*2000))}
   zz(lists.i,id-pi);pi=id}S[5]++}
-const old={};new Function('window',fs.readFileSync(process.argv[4],'utf8'))(old);const M={};for(const m of new Set(seg.map(s=>s[1])))M[m]=old.MODEL.mats[m]||{steel:{Kd:[.5,.505,.51]},window:{Kd:[0,0,0]},decal:{Kd:[1,1,1]}}[m];
+const old={};new Function('window',fs.readFileSync(process.argv[4],'utf8'))(old);const M={};for(const m of new Set(seg.map(s=>s[1])))M[m]=old.MODEL.mats[m]||{steel:{Kd:[.5,.505,.51]},window:{Kd:[0,0,0]},decal:{Kd:[1,1,1]},gun:{Kd:[.6,.61,.61]}}[m];
 const F={};let tot=0;for(const k in lists){const z=zlib.gzipSync(Buffer.from(Uint8Array.from(lists[k])),{level:9});F[k]=z.toString('base64');console.log(k,lists[k].length,z.length);tot+=F[k].length}
 fs.writeFileSync(out,'// PES 10714CO, made by tools/ship-model (hull.js ... pack.js). Metres: x forward of midships, y above the waterline, z to starboard.\nwindow.MODEL='+JSON.stringify({mats:M,points:np,triangles:nt,seg,data:F})+';\n');console.log('points',np,'triangles',nt,'segments',seg.length,'text',tot);

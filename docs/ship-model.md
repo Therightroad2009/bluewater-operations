@@ -54,7 +54,7 @@ Real card: not measured yet.
 - Clouds (clouds.js): a low heap beside a tall one is now shaded from the average around it; before it looked like a pale ball in front of the dark cloud.
 - Checks: ship movement identical, 88 shaders within 16 textures, 29 changed shaders pass the Windows compiler, drawing time without a graphics card 2,734 ms (before 2,768), flicker 1,447 bright dots per picture (before 1,664). A real graphics card has not been measured.
 
-## 76 mm gun (0.21.0)
+## 76 mm gun (0.21.0, replaced in 0.28.1, see below)
 
 The side walls of the housing were slightly bent: their upper and lower edges ran in different directions, so each wall was built from two triangles with a crease, which light showed as a slanting line. Every wall is one flat plate now (`plan` in arms.js); the sizes changed by at most 5 cm. The surface map was worked out again.
 
@@ -75,3 +75,11 @@ The side walls of the housing were slightly bent: their upper and lower edges ra
 - Funnel ladders follow both slopes of the wall (`F.wallLadder`).
 - Anchors: the deck has a real hole with a collar, the hawse pipe runs down to its mouth in the anchor pocket, and the chain goes link by link from the windlass to the ring of the anchor (fit.js). The deck pipe moved 1.3 m aft, straight above the anchor. EST: place and size of the pipe.
 - 341,104 triangles (before 333,011), most of them the new chain.
+
+## The 76 mm and 40 mm guns (0.28.1, 2026-12-29)
+
+- `tools/ship-model/guns.js`, drawn after the photographs Alcon sent. Shields are bodies enclosed by planes (`K.convex`), so every plate is flat. 76 mm: two halves with a slot, turning drum with a bolted ring, recoil cylinder, flange with lifting eye, polished sleeve, round fume extractor, stepped barrel with rifled bore, ejection chute, cables, foot ring of bolted plates. 40 mm: upper and lower plates that meet at a level line, black drum, bellows, flash hider, box above and camera below the barrel, ribbed foot ring.
+- One material, `gun`, with five surfaces chosen by the word after `~` in the name of a part: shield paint, black enamel, polished steel, worn foot plates, drum (shipmat.js). Both guns cost one more drawing step for the solid parts and one for the small fittings.
+- Left out on purpose: the drawing of a bear and the cloth cover on the muzzle. Kept: the small Strales radar dome on the roof, which the photographs do not show.
+- EST: sizes of all small parts, amount and place of the wear. Overall size as in the first model.
+- 404,902 triangles in the whole ship (0.28.0: 341,104). About half of the new ones are bolts and other small fittings, which cast no shadow and disappear beyond 340 m. Time per picture without a graphics card: 1,364 ms, 0.27.0 in the same run 1,404 ms, so no measurable cost. A real graphics card has not been measured.

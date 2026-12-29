@@ -111,11 +111,13 @@ window.SHIPMAT=function(o){const{R,U}=o;
  `;
  // ---- materials ----
  // rough, metal, brightness for each part that differs from its paint. Metal is only set where the real thing is bare or thinly coated metal.
- const PART={'gun_40mm|metal_dark':[.42,.75,1.25],'gun_76mm|metal_dark':[.42,.7,1.2],'gun_30mm|metal_dark':[.42,.75,1.25],'ground_tackle|metal_dark':[.62,.55,1.35],'rhibs|metal_dark':[.42,.1,1],'whip_antennas|metal_dark':[.5,0,1.2],
+ const PART={'gun_30mm|metal_dark':[.42,.75,1.25],'ground_tackle|metal_dark':[.62,.55,1.35],'rhibs|metal_dark':[.42,.1,1],'whip_antennas|metal_dark':[.5,0,1.2],
   'ground_tackle|weapon_grey':[.44,0,.9],'ground_tackle|steel':[.6,.55,.62],'anchors|steel':[.6,.4,.6],'bollards|weapon_grey':[.46,0,.84],'anchors|weapon_grey':[.58,.1,.62],'anchors|metal_dark':[.7,0,.9],'anchors|panel_grey':[.5,0,.96],'fairlead_slots|metal_dark':[.6,.3,1],'funnels|louvre_dark':[.66,.45,.8],'funnels|metal_dark':[.6,.45,1],
   'ssm_launchers|weapon_grey':[.5,0,.93],'ssm_launchers|metal_dark':[.55,.1,1.1],'boat_davits|weapon_grey':[.45,0,.95],'rhibs|weapon_grey':[.36,0,.95],'rhibs|panel_grey':[.3,0,.9],'pole_mast|weapon_grey':[.45,0,.92],'liferafts|radome_white':[.32,0,.97],'searchlights|weapon_grey':[.36,0,.95],'hangar_door|panel_grey':[.42,0,.97],
-  'panels|steel':[.5,0,1.12],'doors|steel':[.48,.1,1.1],'vents|steel':[.5,0,1.1],'side_doors|steel':[.5,0,1.1],'conduits|steel':[.5,.1,1.1],'gun_76mm|steel':[.5,.1,1.15],'coamings|steel':[.5,0,1.1],
+  'panels|steel':[.5,0,1.12],'doors|steel':[.48,.1,1.1],'vents|steel':[.5,0,1.1],'side_doors|steel':[.5,0,1.1],'conduits|steel':[.5,.1,1.1],'coamings|steel':[.5,0,1.1],
   'rhibs|rubber_black':[.62,0,1.25],'windows|rubber_black':[.6,0,1],'railings|panel_grey':[.42,.1,1],'flight_deck_nets|panel_grey':[.45,.2,.9],'flight_deck_nets|steel':[.5,.6,.8],'lashing_points|steel':[.55,.6,.7]};
+ // the two large guns (tools/ship-model/guns.js): the fourth number chooses the surface. 0 shield paint, 1 gun enamel, 2 polished steel, 3 worn foot plates, 4 the drum in the slot
+ for(const g of['gun_76mm','gun_40mm'])Object.assign(PART,{[g+'|gun']:[.46,0,1,0],[g+'~black|gun']:[.40,.12,1,1],[g+'~steel|gun']:[.27,.92,1,2],[g+'~base|gun']:[.62,.1,1,3],[g+'~drum|gun']:[.45,.42,1,4]});
  const BASE={hull_grey:[.47,0],panel_grey:[.44,0],weapon_grey:[.42,0],hull_black:[.55,0],deck_grey:[.86,0],louvre_dark:[.62,.2],metal_dark:[.5,.15],glass_dark:[.05,0],radome_white:[.34,0],marking:[.72,0],rubber_black:[.8,0],bronze:[.4,.86],steel:[.4,.82],window:[.04,0]};
  // the model's greys are a little too white in full sun for naval paint
  const TONE={hull_grey:.87,panel_grey:.95,weapon_grey:.84,radome_white:.95};
@@ -154,9 +156,9 @@ window.SHIPMAT=function(o){const{R,U}=o;
   vec2 seam(float x,float per,float w){float d=(fract(x/per-.5)-.5)*per,f=fwidth(x)+1e-5,c=clamp(1.-(abs(d)-w)/f,0.,1.)*min(1.,2.*w/f);return vec2(-d/w*exp(-d*d/(w*w)*1.6)*min(1.,w/f),c);}
   float lineN(vec2 p){return texture2D(ntex,p).r;}
 `;
- const make=(n,Kd)=>{const lid=n=='weapon_grey'||n=='panel_grey',hull=n=='hull_grey',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
+ const make=(n,Kd)=>{const lid=n=='gun'||n=='weapon_grey'||n=='panel_grey',hull=n=='hull_grey',gun=n=='gun',black=n=='hull_black',paintd=/hull|panel|weapon/.test(n),deck=n=='deck_grey',mark=n=='marking',glass=n=='glass_dark',pane=n=='window',steel=n=='steel',dome=n=='radome_white',rub=n=='rubber_black',decal=n=='decal',metal=/metal|bronze|louvre|steel/.test(n);
   const m=new THREE.MeshStandardMaterial({color:new THREE.Color(...Kd),roughness:1,metalness:1,side:THREE.FrontSide});if(pane)Object.assign(m,{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});if(decal){m.transparent=true;m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}
-  const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey'].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
+  const key='ship-'+[hull,black,paintd,deck,mark,glass,pane,steel,dome,rub,decal,metal,n=='weapon_grey'||n=='panel_grey',gun].map(Number).join('');m.customProgramCacheKey=()=>key; // materials with the same code share one program
   // centroid: a triangle smaller than a pixel is often touched beside the pixel's middle; without it the values run far past those of its corners and the pixel flashes white
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,S,pane?PANES.uniforms:{});
    s.vertexShader=(pane?'attribute vec3 pn;centroid varying vec3 vPn;\n':'')+'attribute float thin;uniform float s_px;attribute vec2 det;attribute vec4 pk,vb;centroid varying vec4 vVb;centroid varying vec3 hp,hn,hw,hr;uniform vec3 w_cam;centroid varying vec2 vDet,vAt;centroid varying vec4 vPk;attribute vec2 at;varying float vAv;uniform samplerCube s_env;\n'+s.vertexShader.replace('#include <normal_pars_vertex>','centroid varying vec3 vNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n/* rails and wires thinner than about a third of a pixel break into dots: they are drawn that wide, never more than ten times their size */if(thin>.5){float r_=thin*.0005;transformed+=normalize(normal)*clamp(.19*s_px*distance((modelMatrix*vec4(position,1.)).xyz,w_cam)-r_,0.,r_*9.);}\nhp=position;hn=normal;hw=(modelMatrix*vec4(position,1.)).xyz;hr=hw-w_cam;vDet=det;vAt=at;vPk=pk;vVb=vb;'+(pane?'vPn=pn;':'')+'vAv=dot(textureLod(s_env,vec3(0.,1.,0.),6.).rgb,vec3(.33));');
@@ -226,6 +228,26 @@ ${n=='weapon_grey'||n=='panel_grey'?`    // hands and ropes: polished edges on m
     c=mix(cn,c*(1.+(P.a-.5)*.06+(P2.a-.5)*.08)*1.02,bare);rough=mix(rough+(G.b-.5)*.2-feet*.07,.68+(P.b-.5)*.2,bare);
     vec2 w1=seam(d.y+.6,2.4,.016),w2=seam(d.x+1.1+floor((d.y+.6)/2.4)*2.7,7.2,.016);slopeN.xy+=vec2(w2.x,w1.x)*.25;c*=1.-close*vec3(.2,.2,.21);
 `:mark?`    vec4 G=texture2D(s_grit,d*1.6);slopeN.xy+=(G.rg*2.-1.)*.4;float worn=smoothstep(.56,.8,lineN(d*.11+.2)*.55+P2.a*.45);c*=.82+.2*G.a+(P2.a-.5)*.1;c=mix(c,vec3(.45,.46,.46),worn*.28*smoothstep(.2,.75,1.-G.a+.2));
+`:gun?`    // THE TWO LARGE GUNS. Five surfaces in one material, so both guns are drawn in one step. Approximation after photographs: amount and place of the wear are chosen by eye
+    int L_=int(vPk.w*5.+.5);float px_=length(fwidth(d)),fi_=1.-smoothstep(.002,.012,px_);vec4 P3=texture2D(s_paint,d*.43+.7);
+    if(L_==0){// low-reflection paint of the shield: sprayed, almost even; faint runs below joints and screws, dust that settles low, small chips along the edges
+     c=vec3(.635,.648,.65)*(1.+(P2.a-.5)*.05+(big-.5)*.07+(P3.a-.5)*.03);vec4 g=texture2D(s_paint,d*3.9+.2);slopeN.xy=slopeN.xy*.8+(g.rg*2.-1.)*.05*fi_;
+     float st=lineN(vec2(d.x*2.6,d.y*.035)),s2=lineN(vec2(d.x*7.1,d.y*.06)+.4),v_=smoothstep(.55,.2,abs(hn.y));float ru_=smoothstep(.60,.80,st*.72+big*.28)*smoothstep(.35,.7,s2)*v_;c*=1.-ru_*vec3(.075,.09,.115);rough+=ru_*.10;
+     float rn=run*smoothstep(.42,.68,st*.7+s2*.3);c*=1.-rn*vec3(.10,.12,.15);float sc_=smoothstep(.80,.90,texture2D(s_paint,vec2(d.x*.05+d.y*.013,d.y*.9)).a)*smoothstep(.5,.65,P3.a);c*=1.+sc_*.05;rough-=sc_*.06;
+     float ch=smoothstep(.955,.985,edge+(P.a-.5)*.03)*smoothstep(.63,.70,P3.a*.6+P.a*.4)*fi_;c=mix(c,vec3(.16,.165,.165),ch*.75);c*=1.+.05*smoothstep(.9,.985,edge)*(1.-ch);c*=1.-close*vec3(.15,.16,.175);
+    }else if(L_==1){// black gun enamel: wiped with oil along the barrel, rubbed grey on rims, a breath of dry salt
+     float w_=lineN(vec2(d.x*5.3,d.y*.21)),w2=lineN(vec2(d.x*.9,d.y*1.7)+.3);c=vec3(.026,.027,.029)*(.86+.28*P2.a+.22*(w_-.5));rough+=(w_-.5)*.16+(w2-.5)*.07;
+     float sa=smoothstep(.56,.80,P2.a*.5+P3.a*.3+w2*.2);c=mix(c,vec3(.115,.118,.118),sa*.16);rough+=sa*.16;vec4 g=texture2D(s_paint,d*4.3);slopeN.xy=slopeN.xy*.6+(g.rg*2.-1.)*.07*fi_;
+     float e_=smoothstep(.93,.99,edge+(P.a-.5)*.08);c=mix(c,vec3(.24,.24,.235),e_*.55);met+=e_*.5;c*=1.-close*.2;
+    }else if(L_==2){// turned and polished steel: fine rings round the axis, thin film of oil with a straw tint
+     float r1=lineN(vec2(d.x*.05,d.y*3.1)),r2=lineN(vec2(d.x*.09+.5,d.y*11.));slopeN.xy=slopeN.xy*.25+vec2(0.,(r1-.5)*.10+(r2-.5)*.13*fi_);c=vec3(.56,.555,.54)*(.92+.16*r1);
+     float oil=smoothstep(.45,.75,P2.a*.6+P3.a*.4);c*=mix(vec3(1.),vec3(.86,.79,.68),oil*.55);rough+=(r2-.5)*.10+oil*.07;c*=1.-close*.35;
+    }else if(L_==3){// foot plates: dark paint, walked on and struck by the sea, rubbed pale in places, a little rust at bolts and lower edges
+     c=vec3(.082,.086,.089)*(.8+.42*P2.a+.2*(P.a-.5));float wo=smoothstep(.56,.72,P3.a*.5+big*.3+P.a*.2);c=mix(c,vec3(.20,.21,.208),wo*.55);rough+=wo*.08;
+     float rs=smoothstep(.60,.76,P2.a*.38+lineN(vec2(d.x*3.7,d.y*.5))*.42+.16*close+.12*smoothstep(.85,.98,edge));c=mix(c,vec3(.155,.062,.026)*(.7+.7*P.a),rs*.62);rough+=rs*.2;met*=1.-rs;slopeN.xy+=(texture2D(s_paint,d*2.9).rg*2.-1.)*.12*(wo+rs)*fi_;c*=1.-close*.2;
+    }else{// drum: phosphated steel, brown-grey, with fine marks round it from rising and falling, grease towards the seals
+     float s1=lineN(vec2(d.x*.045,d.y*4.3)),s2=lineN(vec2(d.x*.12,d.y*15.)+.2);c=vec3(.235,.215,.195)*(.84+.30*s1+.10*(P2.a-.5));slopeN.xy=slopeN.xy*.5+vec2(0.,(s2-.5)*.12*fi_);rough+=(s1-.5)*.14;
+     float hz=smoothstep(.72,.86,s2)*smoothstep(.45,.7,P3.a)*fi_;c=mix(c,vec3(.42,.40,.375),hz*.45);float gr_=close*.8+.35*smoothstep(.6,.8,P2.a);c*=1.-.38*clamp(gr_,0.,1.);rough-=.08*clamp(gr_,0.,1.);}
 `:pane?`    // window glass, tinted, two smooth faces (n = 1.52). The water on it follows panes.js: cover, running drops, sheets of water, fog inside, and what the wiper has just cleared
     detK=vPn.xy;slopeN=vec3((P2.rg*2.-1.)*.0015,1.);rough=.03;c=vec3(.75);if(!sunk)paneWet_(vPn.xy,int(mod(vPn.z+.5,32.)),P2.a);rough=mix(.03,.14,paneD*.3);
 `:glass?`    // window: dark interior behind tinted glass, rubber seal around it
@@ -338,7 +360,7 @@ ${hull||black||decal?`     {vec2 q=vec2(hp.x,hy*1.6);float ca=lineN(q/31.+vec2(u
   const tx=new THREE.CanvasTexture(cv);tx.anisotropy=8;tx.generateMipmaps=true;tx.minFilter=THREE.LinearMipmapLinearFilter;S.s_dec.value=tx;}
  marks();const mark=(x,y,nz)=>{const x0=x>20?42.5:x>-20?3:-48.5,sd=nz<0?-1:1;return[Math.max(0,Math.min(65535,((x-x0)*sd/.4+.5)*65535)),Math.max(0,Math.min(65535,(y+3.92-2.55)/3.5*65535))]};
  // shine, metal, brightness and wear of a part, as bytes
- const part=(name,mt)=>{const q=PART[name+'|'+mt]||[...(BASE[mt]||[.6,0]),1];return[q[0]*255,q[1]*255,Math.min(255,q[2]*127.5),ROPE.test(name)?255:0]};
+ const part=(name,mt)=>{const q=PART[name+'|'+mt]||[...(BASE[mt]||[.6,0]),1];return[q[0]*255,q[1]*255,Math.min(255,q[2]*127.5),ROPE.test(name)?255:(q[3]||0)*51]};
  // sea level and slope beside the ship, from the drawn waves
  const level=(height,x,z,fx,fz)=>{const a=height(x+fx*38,z+fz*38),b=height(x-fx*38,z-fz*38),c=height(x,z),l=height(x+fz*9,z-fx*9),r=height(x-fz*9,z+fx*9),f=(a-b)/76,s=(r-l)/18;S.s_wl.value.set((a+b+c)/3,fx*f-fz*s,fz*f+fx*s);S.s_wp.value.set(x,z)};
  return{level,mats,part,mark,make,loaded,tile,join,environment:S.s_env,env:t=>S.s_env.value=t,get ready(){return mapped}}};

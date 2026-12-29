@@ -11,7 +11,7 @@ const {launch,serve,open}=require('../../tests/page.js'),fs=require('fs'),path=r
   const pos=[],nor=[],col=[];const tri=(P,N,c,k)=>{for(let i=0;i<3;i++){pos.push(...P[i]);nor.push(...N[i]);col.push(c[0],c[1],c[2],k)}};
   // the model itself: one list of points and triangles, cut into named pieces
   const solid=hullRoot.children.find(m=>m.name==='depth').geometry,full=hullRoot.children.find(m=>m.name==='hull_grey').geometry,P=full.attributes.position.array,NB=full.attributes.normal.data.array,I=full.index.array;let t=0;
-  for(const[layer,mt,name,,,nt]of KEEP.seg){const from=t;t+=nt;if(mt==='decal'||mt==='window'&&0)continue;const K=(KEEP.mats[mt]||{Kd:[.5,.5,.5]}).Kd.map(lin),glass=mt==='window'||mt==='glass_dark',c=glass?[.012,.02,.03]:mt==='marking'?[.8,.8,.78]:K;
+  for(const[layer,mt,full,,,nt]of KEEP.seg){const from=t,[name,look]=full.split('~');t+=nt;if(mt==='decal'||mt==='window'&&0)continue;const K=(KEEP.mats[mt]||{Kd:[.5,.5,.5]}).Kd.map(lin),glass=mt==='window'||mt==='glass_dark',c=glass?[.012,.02,.03]:mt==='marking'?[.8,.8,.78]:mt==='gun'?{black:[.022,.023,.025],steel:[.42,.42,.41],base:[.06,.063,.066],drum:[.22,.2,.18]}[look]||[.565,.58,.585]:K;
    for(let q=from;q<from+nt;q++){const v=[I[q*3],I[q*3+1],I[q*3+2]],A=v.map(j=>[P[j*3],P[j*3+1],P[j*3+2]]),x=(A[0][0]+A[1][0]+A[2][0])/3;tri(A,v.map(j=>[NB[j*4]/32767,NB[j*4+1]/32767,NB[j*4+2]/32767]),c,id(name,x)+(mt==='hull_grey'||mt==='hull_black'?100:0))}}
   // propellers, shafts and rudders are built by the game (propulsion.js)
   scene.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(hullRoot.matrixWorld).invert(),M=new THREE.Matrix4(),Q=new THREE.Matrix4(),v=new THREE.Vector3(),n3=new THREE.Matrix3();
