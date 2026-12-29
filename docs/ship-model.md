@@ -66,3 +66,12 @@ The side walls of the housing were slightly bent: their upper and lower edges ra
 - The shadow of the ship on the sea uses 15 points in a circle instead of 9 in a square.
 - The low Sun mirrored at a flat angle in a painted plate was far brighter than white: an evenly white plate with a hard outline and a square glow. The part of the reflection above the brightness of a sunlit wall is now compressed. Glass is unchanged, wet places may still shine more.
 - Cost: drawing time without a graphics card 1,565 ms against 1,412 ms per picture at full speed ahead (+10.9 %, just above the limit of the speed test). It comes from the edge work on the ship's surface; the size of the shadow picture makes no measurable difference. Not measured on a real card yet.
+
+## Corrections of 0.28.0 (2026-12-29)
+
+- Walls whose corners do not lie in one plane no longer show a slanting crease: `K.loft` and `K.tower` mark them as `bent`, and each corner gets its own direction (kernel.js). This cleared the hangar side, the roof edge of the bridge, the funnels, the bridge wings and the mast.
+- Stern: the side plating follows the lean of the transom (`XT` in deck.js). Before, a sliver of plating stood out behind the corner.
+- Bridge wing window: the pane is one flat sheet. Rail frames beside the 30 mm platform and the machine guns on the wings are gone; the target sight stands forward of the side door.
+- Funnel ladders follow both slopes of the wall (`F.wallLadder`).
+- Anchors: the deck has a real hole with a collar, the hawse pipe runs down to its mouth in the anchor pocket, and the chain goes link by link from the windlass to the ring of the anchor (fit.js). The deck pipe moved 1.3 m aft, straight above the anchor. EST: place and size of the pipe.
+- 341,104 triangles (before 333,011), most of them the new chain.

@@ -18,7 +18,7 @@ window.VESSEL={id:'pes-frigate',
  // Collision and buoyancy hull: [x from midships, deck half-beam, waterline half-beam, keel y]
  stations:[[-53.6,6.35,0,4.73],[-42.8,6.94,6.12,-1.41],[-32.1,6.98,6.24,-2.59],[-21.4,6.98,6.33,-3.47],[-10.7,6.98,6.41,-3.9],[0,6.98,6.33,-3.92],[10.7,6.98,6.37,-3.92],[21.4,6.91,5.44,-3.92],[32.1,6.36,3.31,-3.92],[42.8,4.55,1.2,-3.7],[53.6,.04,0,6.1]]};
 // Class-specific handling. All values are calibration ESTIMATES, not operating limits of any real ship.
-VESSEL.physics={maxMs:14.4,turnRadius:232,turnGrowth:.75,rudRate:4,rudArea:9.5,dragLow:1e4,GM:1.4,freeboard:5.2,draftEff:2.2,rollDamp:.12,pitchDamp:.55,heaveDamp:.45,bowTake:.35,propDepth:3.4};
+VESSEL.physics={maxMs:14.4,turnRadius:180,turnGrowth:.5,turnLoss:4,rudRate:4,rudArea:9.5,dragLow:1e4,GM:1.4,freeboard:5.2,draftEff:2.2,rollDamp:.12,pitchDamp:.55,heaveDamp:.45,bowTake:.35,propDepth:3.4};
 // GIVEN (project brief) for waves from ahead, at the middle of each sea state: 0-3 28 kn, 4 26, 5 24, 6 18, 7 12, 8 and 9 8. [significant wave height m, knots]
 VESSEL.speedEnvelope=[[0,28],[1.25,28],[1.9,26],[3.25,24],[5,18],[7.5,12],[11.5,8],[15.2,8]];
 // WIND AND DRIFT. side, front: silhouette above the waterline, m2; sideX, sideH: its centre, m forward of midships and above the water. All MODEL (test-harness/area.js).

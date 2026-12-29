@@ -1,4 +1,4 @@
-# Unit Reference (0.27.0, 2026-12-29)
+# Unit Reference (0.27.0, 2026-12-29; 0.28.0: without the wing machine guns, 28 parts)
 
 A window with everything that is known about the ship. Alcon named the one of Sea Power as inspiration; drawing, arrangement and behaviour are our own. First version, to be polished with Alcon.
 
@@ -12,7 +12,7 @@ A window with everything that is known about the ship. Alcon named the one of Se
 | File | Content |
 |---|---|
 | `game/ui/reference.js`, `reference.css` | the window; knows nothing about the PES |
-| `game/content/vessels/pes/reference.js` | texts, numbers, sources and order of the 29 parts |
+| `game/content/vessels/pes/reference.js` | texts, numbers, sources and order of the 28 parts |
 | `game/content/vessels/pes/reference.webp`, `reference-mask.js` | the drawing and, for each point of it, which part stands there |
 | `tools/unit-reference/` | makes both from the ship's model: `node draw.js` (about 1 minute). Run it after every change of the model. `parts.js` says which pieces belong to which part |
 

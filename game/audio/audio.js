@@ -114,9 +114,9 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   // idle 400 (estimate) to 1032 (published naval rating) at the shaft's top speed. Load is shaft torque as a share of the highest.
   const f=cl(P.shaft/3.9),dir=Math.sign(e.order),T=Math.max(0,P.T*dir),pw=T*Math.max(Math.abs(P.u),Math.sqrt(T/20300))/.62;
   // The heavy ship and her shafts need half a minute to follow an order; engines are heard to answer at once. So the sound goes most of the way to the ordered speed
-  // within two seconds (Alcon's wish) and the rest with the shafts. fo, lo: engine speed and load of a steady run at the ordered speed, measured with physics.js
+  // within four to five seconds (Alcon's wish), gently at first like an engine that gathers speed, and the rest with the shafts. fo, lo: engine speed and load of a steady run at the ordered speed, measured with physics.js
   const o_=e.order/28,fo=o_<0?-1.39*o_:.97*o_,lo=o_<0?.1:.95*Math.pow(o_,1.87),pull=fo-f;
-  rpm=slow('rpm',400+632*cl(mix(f,fo,.75)),.7);load=slow('load',dir?cl(mix(pw/2.34e7/Math.max(f,.22),lo,.6)+.7*pull,.04,1.1):.04,.6);const x=(rpm-400)/632;
+  rpm=slow('rpm',slow('rpm_',400+632*cl(mix(f,fo,.75)),.95),.95);load=slow('load',slow('load_',dir?cl(mix(pw/2.34e7/Math.max(f,.22),lo,.6)+.7*pull,.04,1.1):.04,.85),.85);const x=(rpm-400)/632;
   for(const q of g.eng.srcs){const r=rpm/q.n*(1+(q.i?.0045:-.003)+.0022*Math.sin(t*(.31+.24*q.i)));set(q.s.playbackRate,r,.1);const o=Math.log(rpm/q.n)/Math.log(1.55),w=Math.cos(cl(Math.abs(o))*Math.PI/2)||0,top=q.n===1000&&rpm>1000?1:w;// the second engine is a little further off: two equal ones would cancel each other in slow waves
    const own_=q.i?.3:1;set(q.a.gain,top*own_);set(q.b.gain,top*own_)}
   // more load: louder, a little brighter, more gas. All of it moves slowly; nothing here trembles

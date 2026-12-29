@@ -2,7 +2,7 @@
 // Everything runs on SIMULATION time in fixed steps: manoeuvring (surge, sway, yaw) 1/20 s, seakeeping (heave, pitch, roll) 1/60 s.
 // All coefficients below are ESTIMATES, not builder's or towing-tank data.
 (function(root){
-const P={L:107.11,m:2.8e6,addSurge:.05,addSway:.8,Iz:2.8e9,maxMs:14.4,Rhull:1.0e6,thrust:1.1e6,astern:.6,shaftLag:11,dragLow:3e4,rudMax:35,rudRate:5,rudArea:12,rudArm:48,rudDepth:4,straighten:.5,asternRud:.5,turnGrowth:0,yawDamp:1,turnRadius:250,Ix:1.1e8,Iy:4e9,GM:1.4,heelArm:4};
+const P={L:107.11,m:2.8e6,addSurge:.05,addSway:.8,Iz:2.8e9,maxMs:14.4,Rhull:1.0e6,thrust:1.1e6,astern:.6,shaftLag:11,dragLow:3e4,rudMax:35,rudRate:5,rudArea:12,rudArm:48,rudDepth:4,straighten:.5,asternRud:.5,turnGrowth:0,yawDamp:1,turnRadius:250,turnLoss:6,Ix:1.1e8,Iy:4e9,GM:1.4,heelArm:4};
 const DEF={...P};
 function create(cfg){const P={...DEF,...cfg.physics},env=cfg.speedEnvelope;const s={x:0,z:0,psi:0,u:0,v:0,r:0,delta:0,T:0,uw:0,vw:0,rw:0,limit:28,bow:0,ve:0,vn:0,h:0,dh:0,pitch:0,dp:0,roll:0,dr:0,wy:0,Y:0,yw:0,shaft:0,pitchP:0,dd:0,push:0,drag:0,grip:1,log:0,vt:0,vd:0,ce:0,cn:0,wx:0,en:0,hy:0,trim:0};
  // SHAFT OBSERVER: shaft speed (turns per second) and blade pitch (pitch/diameter) that would produce the thrust already calculated above.
@@ -56,7 +56,7 @@ function create(cfg){const P={...DEF,...cfg.physics},env=cfg.speedEnvelope;const
   const sp=Math.sin(s.psi),cp=Math.cos(s.psi),to=c.windFrom+Math.PI,re=Math.sin(to)*c.wind-s.ve,rn=Math.cos(to)*c.wind-s.vn;
   const F=air(re*sp+rn*cp,re*cp-rn*sp),F0=air(-u,-s.v);s.wx=F[0]-F0[0];s.wy=F[1]-F0[1];
   let Yw=0;s.en=F[2]-F0[2];if(A){const w=water(u,s.vd,s.r);Yw=w[0];s.en+=w[1]}s.hy=Yw;
-  const lost=u>0&&s.T>0?1-s.grip:0,loss=6*P.m*Math.abs(s.v*s.r)*Math.sign(u);
+  const lost=u>0&&s.T>0?1-s.grip:0,loss=P.turnLoss*P.m*Math.abs(s.v*s.r)*Math.sign(u);
   s.u+=(s.T*(1-lost)+s.push/dt-s.drag-kR*u*Math.abs(u)-slow(u)-loss+s.wx)/(P.m*(1+P.addSurge))*dt;s.push=0;
   // water speed at the rudder: ship speed plus propeller race when driving ahead
   const flow=(u<-.1||s.T<0&&u<.1)?u:Math.sqrt(u*u+8*Math.max(0,s.T)/P.thrust),fl=Math.abs(flow),ua=Math.abs(u);hull(ua);

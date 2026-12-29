@@ -14,6 +14,6 @@ root.HELM={create(){let lock=null,drift=0;const H={auto:false,get lock(){return 
   if(q.cmd!==null)lock=null; // back to hand steering later: hold what she has then, not an old course
   drift+=(Math.max(-.6,Math.min(.6,now))-drift)*Math.min(1,dt/25);H.auto=true;
   const err=wrap((q.cmd===null?lock:q.cmd)-drift-(s.psi-s.yw))/D,kn=Math.max(3,Math.abs(s.u/.5144)),k=back?-1:1;
-  return Math.max(-35,Math.min(35,k*(err*1.6-s.r/D*9*Math.min(2,Math.max(.8,18/kn)))+s.trim/D))}};return H}};
+  return Math.max(-35,Math.min(35,k*(err*1.6-s.r/D*12*Math.min(2,Math.max(.8,18/kn)))+s.trim/D))}};return H}};
 if(typeof module!=='undefined')module.exports=root.HELM;
 })(typeof window!=='undefined'?window:globalThis);

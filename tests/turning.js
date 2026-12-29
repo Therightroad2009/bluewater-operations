@@ -1,0 +1,12 @@
+// TURNING CIRCLE of the PES, calculation only: node tests/turning.js [game folder] [turnRadius turnGrowth rudArea ...as key=value]
+// Calm sea, no wind. Tactical diameter: sideways distance when she heads the other way. Final: diameter of the steady circle.
+const path=require('path'),g=path.resolve(process.argv[2]||path.join(__dirname,'../game'));global.window=global;require(g+'/content/vessels/pes/vessel.js');const N=require(g+'/ship/physics.js'),K=.5144,D=Math.PI/180;
+for(const a of process.argv.slice(3)){const[k,v]=a.split('=');VESSEL.physics[k]=+v}
+const run=(kn,rud)=>{const p=N.create(VESSEL),s=p.s;s.u=kn*K;let c={hs:0,tp:7,waveFrom:0,speed:kn*K,rudder:0,wind:0,windFrom:0,curE:0,curN:0};for(let t=0;t<120;t+=.05)p.manoeuvre(.05,c);const x0=s.x,z0=s.z;c.rudder=rud;let tot=0,l=s.psi,adv,tac,t90,t180,t=0,heel=0,h1=0;
+ for(;t<900&&tot<900;t+=.05){p.manoeuvre(.05,c);for(let i=0;i<3;i++)p.sea(1/60,()=>0);heel=Math.max(heel,Math.abs(s.roll/D));let d=s.psi-l;if(d>3)d-=2*Math.PI;if(d<-3)d+=2*Math.PI;tot+=d/D;l=s.psi;if(!t90&&tot>=90){t90=t;adv=z0-s.z}if(!t180&&tot>=180){t180=t;tac=s.x-x0}}
+ const V=Math.hypot(s.u,s.v);return{kn,rud,tac,adv,final:2*V/s.r,kept:s.u/K,rate:s.r/D,drift:Math.atan2(-s.v,s.u)/D,t90,t180,heel,h1:Math.abs(s.roll/D)}};
+// change of course by the helmsman: how far she swings past the new course
+const over=(kn,by)=>{const H=require(g+'/ship/helm.js').create(),p=N.create(VESSEL),s=p.s;s.u=kn*K;let mx=0,end=0;for(let t=0;t<400;t+=.05){const c={hs:0,tp:7,waveFrom:0,speed:kn*K,rudder:0,wind:0,windFrom:0,curE:0,curN:0};c.rudder=H.step(.05,{speed:c.speed,rud:0,cmd:t<60?0:by*D,s});p.manoeuvre(.05,c);let a=s.psi/D;if(a>270)a-=360;mx=Math.max(mx,a-by);if(Math.abs(a-by)>1)end=t}return{kn,by,mx,end:end-60}};
+if(require.main===module)for(const[kn,by]of[[28,30],[28,90],[14,30],[14,90],[6,90]]){const o=over(kn,by);console.log(`${String(kn).padStart(2)} kn, course ${by}: past it by ${o.mx.toFixed(1)} deg, on it after ${o.end.toFixed(0)} s`)}
+if(require.main===module)for(const[kn,r]of[[28,35],[24,35],[18,35],[14,35],[10,35],[7,35],[4,35],[28,20],[28,10],[28,5],[14,20],[14,10]]){const o=run(kn,r);console.log(`${String(kn).padStart(2)} kn, ${String(r).padStart(2)} deg | tactical ${o.tac?.toFixed(0)} m | advance ${o.adv?.toFixed(0)} | steady ${o.final.toFixed(0)} | speed kept ${o.kept.toFixed(1)} kn | ${o.rate.toFixed(2)} deg/s | drift ${o.drift.toFixed(1)} deg | heel most ${o.heel.toFixed(1)}, steady ${o.h1.toFixed(1)} | 90 deg ${o.t90?.toFixed(0)} s, 180 deg ${o.t180?.toFixed(0)} s`)}
+module.exports={run};

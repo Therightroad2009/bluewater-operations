@@ -1,21 +1,29 @@
 // Deck fittings: mooring gear, hatches, flight deck edge rails and markings, staffs, whip antennas. Places as in the first model.
 'use strict';
-const{V,T,circle,rrect,mm}=require('./kernel.js');
+const{V,T,circle,rrect,mm,pt}=require('./kernel.js');
 module.exports=(K,H)=>{const F=H.F,P=(n,m,f)=>K.part(n,m,{fine:!!f}),at=(...a)=>{const f=a.pop();return K.at(a.reduce(mm),f)},D=x=>H.deckY(x);
  const slope=x=>{const s=(D(x+.05)-D(x-.05))/.1;return Math.abs(s)<.2?s:0},on=(x,z,a,f)=>at(T.move(x,D(x),z),T.rz(Math.atan(slope(x))),T.ry(a),f);
- const Y=[0,1,0];
+ const Y=[0,1,0];let pipeCut=false;
  // windlass: bed, gear case, chain wheel with band brake, warping drum
  K.both(()=>{const n='ground_tackle';on(42.1,1.04,0,()=>{P(n,'weapon_grey');K.box(-.58,.58,0,.07,-.56,.56,.015,2);K.box(-.5,.42,.06,.62,-.52,-.3,.05,3);K.box(-.2,.2,.55,.86,-.5,-.32,.06,3);K.box(-.16,.16,.06,.7,.17,.25,.03,2);
    P(n,'steel');K.cyl([0,.6,-.34],[0,.6,.5],.055,18);P(n,'metal_dark');K.lathe([[.14,-.13],[.36,-.12],[.36,-.09],[.24,-.05],[.21,0],[.24,.05],[.36,.09],[.36,.12],[.14,.13]],32,[0,.6,.02],[0,0,1]);P(n,'steel');for(let i=0;i<8;i++){const a=i/8*6.2832;K.at(mm(T.move(0,.6,.02),T.rz(a)),()=>K.box(.2,.31,-.035,.035,-.045,.045,.01))}
    P(n,'weapon_grey');K.lathe([[.1,.27],[.27,.28],[.27,.31],[.17,.36],[.16,.44],[.19,.5],[.24,.53],[.24,.56],[.06,.565]],28,[0,.6,0],[0,0,1]);P(n,'rubber_black');K.lathe([[.375,-.21],[.385,-.205],[.385,-.145],[.375,-.14],[.34,-.14],[.34,-.21]],32,[0,.6,0],[0,0,1]);
    P(n,'steel',1);K.rod([.36,.1,-.18],[.36,.82,-.18],.018,8);K.tube(circle(.11,16).map(p=>[.36+p[0],.84,-.18+p[1]]),.012,6,{closed:1});K.rod([.25,.84,-.18],[.47,.84,-.18],.009,6);K.rod([.36,.84,-.29],[.36,.84,-.07],.009,6);for(const x of[-.5,.5])for(const z of[-.48,0,.48])K.cyl([x,.07,z],[x,.1,z],.022,6);
    P(n,'weapon_grey');K.lathe([[0,-.52],[.15,-.51],[.17,-.47],[.17,-.2],[.1,-.16]],22,[-.05,.36,-.32],[0,0,1].map((v,i)=>i==2?1:0));});
-  // chain, link by link, from the wheel over the stopper into the deck pipe
-  const a=[42.18,D(42.1)+.92,1.06],b=[42.62,D(42.6)+.3,1.12],C=[a,[42.42,D(42.4)+.72,1.09],b,[43.0,D(43)+.09,1.17],[43.6,D(43.6)+.05,1.29],[44.5,D(44.5)+.09,1.45],[45.05,D(45)+.18,1.53]];const S=[];for(let i=0;i<C.length-1;i++){const L=V.len(V.sub(C[i+1],C[i])),m=Math.max(1,Math.round(L/.02));for(let k=0;k<m;k++)S.push(V.lerp(C[i],C[i+1],k/m))}
-  P(n,'steel');const step=.135;let acc=0,j=0,prev=S[0];for(let i=1;i<S.length;i++){acc+=V.len(V.sub(S[i],S[i-1]));if(acc>=step){const m=V.lerp(prev,S[i],.5),d=V.nrm(V.sub(S[i],prev)),s=V.nrm(V.cross(d,Y)),u=V.cross(s,d),q=j++%2?s:u;K.tube([[-.085,-.022],[-.055,-.052],[.055,-.052],[.085,-.022],[.085,.022],[.055,.052],[-.055,.052],[-.085,.022]].map(p=>V.add(m,V.add(V.mul(d,p[0]),V.mul(q,p[1])))),.021,8,{closed:1});prev=S[i];acc=0}}
-  // chain stopper and deck pipe
-  on(44.72,1.47,-.17,()=>{P(n,'weapon_grey');K.box(-.2,.2,0,.05,-.24,.24,.01);for(const s of[-1,1])K.box(-.13,.13,.04,.22,s*.13-.03,s*.13+.03,.012);P(n,'metal_dark');K.box(-.03,.03,.16,.2,-.2,.2,.01);K.cyl([0,.19,-.2],[0,.19,-.16],.04,10)});
-  on(45.25,1.56,-.17,()=>{P(n,'panel_grey');K.lathe([[.3,0],[.3,.04],[.25,.06],[.24,.2],[.21,.24],[.17,.22],[.15,.1]],30,[0,0,0],Y);P(n,'rubber_black');K.lathe([[.17,.12],[0,.12]],24,[0,0,0],Y)});
+  // deck pipe: a hole in the deck, a collar round it, and the hawse pipe that runs down to the mouth in the anchor pocket (deck.js)
+  const{M,mouth}=H.hawse,m=pt(M,mouth),dn=V.nrm([M[2],M[6],M[10]]),X=43.92,Zp=1.83,d0=D(X),top=[X,d0+.1,Zp],N=36,RI=.215;
+  if(!pipeCut){pipeCut=true;for(const s of[1,-1])K.cut('hull|deck_grey|big',p=>p[1]>5&&p[1]<5.6?[p[0],p[2]*s]:null,circle(.25,14,X,Zp))}
+  on(X,Zp,0,()=>{P(n,'weapon_grey');K.lathe([[.38,0],[.38,.03],[.36,.045],[.3,.05],[.29,.075],[.285,.17],[.3,.19],[.31,.215],[.3,.245],[.27,.262],[.24,.25],[.222,.215],[RI,.16],[RI,.1]],N,[0,0,0],Y);P(n,'steel',1);for(let i=0;i<10;i++){const a=(i+.5)/10*6.2832;K.cyl([.337*Math.cos(a),.045,.337*Math.sin(a)],[.337*Math.cos(a),.066,.337*Math.sin(a)],.016,6)}});
+  P('anchors','panel_grey');{const R=[];for(let k=0;k<=12;k++){const t=k/12,c0=[X,d0+.1-.34*t,Zp],c1=V.add(m,V.mul(dn,-.62*(1-t))),w=t*t*(3-2*t),r=[];for(let i=0;i<=N;i++){const a=-i/N*6.2832,c=Math.cos(a),s=Math.sin(a),A=V.add(c0,[RI*c,0,RI*s]),B=V.add(c1,V.add(V.mul([M[0],M[4],M[8]],.2*c),V.mul([M[1],M[5],M[9]],.2*s)));r.push(V.lerp(A,B,w))}R.push(r.reverse())}H.grid(R)}
+  // chain, link by link, from the wheel through the stopper, over the rim of the deck pipe, down the hawse pipe and to the ring of the anchor
+  const loc=p=>pt(M,p),sag=(p,y)=>[p[0],p[1]-y,p[2]],bend=V.add(m,V.mul(dn,-.62));
+  const C=[[42.18,D(42.1)+.92,1.06],[42.42,D(42.4)+.72,1.09],[42.62,D(42.6)+.3,1.13],[42.82,D(42.8)+.1,1.23],[43.1,D(43.1)+.09,1.382],[43.42,D(43.4)+.14,1.557],[43.62,d0+.27,1.666],[43.72,d0+.315,1.721],[43.80,d0+.27,1.765],[43.855,d0+.14,1.797],[43.88,d0-.02,1.83],V.lerp(bend,m,.35),V.lerp(bend,m,.75),loc([.05,.43,-.6]),loc([.05,.47,-.44]),loc([.05,.52,-.335])],S=[];
+  for(let i=0;i<C.length-1;i++)for(let k=0;k<30;k++){const t=k/30,q=[C[Math.max(0,i-1)],C[i],C[i+1],C[Math.min(C.length-1,i+2)]];S.push([0,1,2].map(e=>.5*(2*q[1][e]+(q[2][e]-q[0][e])*t+(2*q[0][e]-5*q[1][e]+4*q[2][e]-q[3][e])*t*t+(3*q[1][e]-q[0][e]-3*q[2][e]+q[3][e])*t*t*t)))}S.push(C[C.length-1]);S.reverse();
+  // links are 17 cm long and turned a quarter against each other; the last one hangs in the ring
+  P(n,'steel');const link=[];for(let i=0;i<=5;i++){const a=-Math.PI/2+i/5*Math.PI;link.push([.047+.047*Math.cos(a),.05*Math.sin(a)])}for(let i=0;i<=5;i++){const a=Math.PI/2+i/5*Math.PI;link.push([-.047+.047*Math.cos(a),.05*Math.sin(a)])}
+  let acc=0,j=0,prev=S[0];for(let i=1;i<S.length;i++){acc+=V.len(V.sub(S[i],S[i-1]));if(acc>=.137){const c=V.lerp(prev,S[i],.5),d=V.nrm(V.sub(S[i],prev)),s=V.nrm(V.cross(d,Math.abs(d[1])>.95?[1,0,0]:Y)),u=V.cross(s,d),q=j++%2?s:u;K.tube(link.map(p=>V.add(c,V.add(V.mul(d,p[0]),V.mul(q,p[1])))),.021,10,{closed:1});prev=S[i];acc=0}}
+  // chain stopper: two cheeks with a bar across the chain
+  on(43.2,1.437,-.503,()=>{P(n,'weapon_grey');K.box(-.2,.2,0,.05,-.24,.24,.01);for(const s of[-1,1])K.box(-.13,.13,.04,.22,s*.13-.03,s*.13+.03,.012);P(n,'metal_dark');K.box(-.03,.03,.16,.2,-.2,.2,.01);K.cyl([0,.19,-.2],[0,.19,-.16],.04,10)});
   // bollards on their base plates; small vent posts
   for(const[x,z,ang,w]of[[39.7,3.735,.23,1.2],[45.48,2.54,.34,1.15],[35.1,4.885,.13,1.25],[-31.6,0,0,0]])if(w)on(x,z,-ang*-1,()=>bollard(w));
   P('deck_hatches','panel_grey');on(43.3,2.59,0,()=>hatch(.78,.78));});

@@ -111,7 +111,7 @@ window.SHIPMAT=function(o){const{R,U}=o;
  `;
  // ---- materials ----
  // rough, metal, brightness for each part that differs from its paint. Metal is only set where the real thing is bare or thinly coated metal.
- const PART={'gun_40mm|metal_dark':[.42,.75,1.25],'gun_76mm|metal_dark':[.42,.7,1.2],'gun_30mm|metal_dark':[.42,.75,1.25],'heavy_machine_guns|metal_dark':[.4,.8,1.3],'ground_tackle|metal_dark':[.62,.55,1.35],'rhibs|metal_dark':[.42,.1,1],'whip_antennas|metal_dark':[.5,0,1.2],
+ const PART={'gun_40mm|metal_dark':[.42,.75,1.25],'gun_76mm|metal_dark':[.42,.7,1.2],'gun_30mm|metal_dark':[.42,.75,1.25],'ground_tackle|metal_dark':[.62,.55,1.35],'rhibs|metal_dark':[.42,.1,1],'whip_antennas|metal_dark':[.5,0,1.2],
   'ground_tackle|weapon_grey':[.44,0,.9],'ground_tackle|steel':[.6,.55,.62],'anchors|steel':[.6,.4,.6],'bollards|weapon_grey':[.46,0,.84],'anchors|weapon_grey':[.58,.1,.62],'anchors|metal_dark':[.7,0,.9],'anchors|panel_grey':[.5,0,.96],'fairlead_slots|metal_dark':[.6,.3,1],'funnels|louvre_dark':[.66,.45,.8],'funnels|metal_dark':[.6,.45,1],
   'ssm_launchers|weapon_grey':[.5,0,.93],'ssm_launchers|metal_dark':[.55,.1,1.1],'boat_davits|weapon_grey':[.45,0,.95],'rhibs|weapon_grey':[.36,0,.95],'rhibs|panel_grey':[.3,0,.9],'pole_mast|weapon_grey':[.45,0,.92],'liferafts|radome_white':[.32,0,.97],'searchlights|weapon_grey':[.36,0,.95],'hangar_door|panel_grey':[.42,0,.97],
   'panels|steel':[.5,0,1.12],'doors|steel':[.48,.1,1.1],'vents|steel':[.5,0,1.1],'side_doors|steel':[.5,0,1.1],'conduits|steel':[.5,.1,1.1],'gun_76mm|steel':[.5,.1,1.15],'coamings|steel':[.5,0,1.1],

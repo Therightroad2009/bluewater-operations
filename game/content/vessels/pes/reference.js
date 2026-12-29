@@ -34,7 +34,6 @@ window.REFERENCE={
    note:'Elevation and weight are those of the Sentinel 30.',from:'Escribano data sheet, Zona Militar, Infodefensa'},
   sentinel2:{group:'weapons',name:'Sentinel 2.0 weapon stations',maker:'Escribano M&E, Spain',sure:1,count:'2, port and starboard',role:'Remote controlled machine guns behind the bridge',
    text:'Smaller stations of the same family for close range on both sides.',info:[['Calibre','12.7 mm'],['Gun','Browning M2A2']],from:'Zona Militar, Infodefensa'},
-  mg:{group:'weapons',name:'Machine guns at the bridge wings',sure:0,count:'2, port and starboard',role:'Crewed guns for close range',text:'Used by hand from the open wings of the bridge.',info:[],note:'Seen on the drawing this model follows. No public source names the type.'},
   torpedo:{group:'weapons',name:'B515/3 torpedo tubes',maker:'Leonardo, Italy',sure:1,count:'2 launchers of three',role:'Light torpedoes against submarines',
    text:'Three tubes stand together on one launcher, which can be turned. It takes the A244/S, the MU90 and the Mk 46.',
    info:[['Calibre','324 mm'],['Length of the tubes','3.4 m']],note:'The torpedo has not been named. That the launchers stand behind this long shutter is an assumption of the model.',from:'Infodefensa, Zona Militar, Seaforces'},

@@ -18,10 +18,10 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,
  const V=Array.from({length:9},(_,i)=>drift(.19+.11*i,.8,1.16)),st={n:0,tell:null,zone:{},E:0};
  // what is felt in one stretch of hull on one side: push, white water, rise of the water; and its last blow
  const cell=(n,s)=>({n,s,push:0,white:0,rise:0,was:0,top:0,free:0,last:0}),C={};for(const n in zone)C[n]=SIDES.map(s=>cell(n,s));
- let speedy=0,seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,hitV=0,way=0,heave=0,stress=0;
+ let speedy=0,seen=new WeakMap(),t=0,trailE=0,surge=[],budget=4,hitN=-1,hitAt=-9,hitV=0,way=0,heave=0,stress=0,low=1; // low: half as loud when she goes slowly in a calm sea (Alcon, 0.28.0)
  const zoneOf=x=>{const u=x/L;for(const n in zone)if(u>=zone[n][0]&&u<zone[n][1])return n;return u>0?'bow':'stern'};
  // a short sound at a place. k: strength; the same recipe under water gives the dull push and the cloud of air instead
- const say=(name,x,z,k,rate,late=0,cap=16000,y=0)=>{if(q.under)return;const h=ear.hear(x,y,z,reach*.75,.95);shot(name,'ocean',h,k*h.g,rate*blow*(.93+.14*rnd()),late,cap)};
+ const say=(name,x,z,k,rate,late=0,cap=16000,y=0)=>{if(q.under)return;const h=ear.hear(x,y,z,reach*.75,.95);shot(name,'ocean',h,k*low*h.g,rate*blow*(.93+.14*rnd()),late,cap)};
  const deep=(x,z,a,late=0)=>{const h=kit.wet(x,-1.5,z,reach*1.3);shot('udeep','ocean',h,a*h.g,mix(1.5,.72,cl(a))*blow*(.9+.2*rnd()),late,1400,true)};
  const steel=(x,a)=>{if(ear.inside>.02){const h=ear.steel(x);shot('thud','ocean',h,1.2*Math.pow(a,1.1)*h.g,mix(1.12,.8,a)*Math.sqrt(blow),0,240)}};
  // ONE BLOW of water against a stretch of plating. v: m/s, x: where, s: side
@@ -36,10 +36,10 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,
  // The stem strikes with both sides at once: the listener hears the side that faces them, as strong as its share. Only a blow that falls wholly on the far side comes from behind the hull.
  const plunge=(v,off,side,lean)=>{const near=ear.at.z>=0?1:-1,share=.5+.5*lean*near,s=share>.08?near:-near,a=cl((v-.3)/5.6),k=.87*(s===near?Math.sqrt(cl(2*share)):1)*(off?1.12:.92)*(q.fast>5?.6:1),x=.43*L,z=s*3,b=cl((a-.1)/.9);st.n++;if(st.tell)st.tell({t,zone:'fall',side,v:+v.toFixed(2),out:off});surge.push({x:.4*L,e:.35+.9*a,s:0});stress=Math.max(stress,a*(off?1:.7));steel(x,cl(.15+a));
   if(q.under){deep(x,z,(.3+a)*k);return}
-  const big=(n,x,y,z,g,r,late,cap)=>{const h=ear.hear(x,y,z,reach*(1.6+1.7*a),.85);fall(n,'ocean',h,g*h.g*k,r*blow*(.94+.12*rnd()),late,cap)};
+  const big=(n,x,y,z,g,r,late,cap)=>{const h=ear.hear(x,y,z,reach*(1.6+1.7*a),.85);fall(n,'ocean',h,g*low*h.g*k,r*blow*(.94+.12*rnd()),late,cap)};
   big('plunge',x,.5,z,.10+1.45*Math.pow(a,.85),mix(1.15,.78,Math.sqrt(a)),0,2600+9000*Math.sqrt(a));
   if(b>0){big('bowburst',x-2,1.5,s*4,.10+1.35*Math.pow(b,.85),mix(1.2,.88,b),.04+.05*b,5000+11000*b);big('bowslap',x+1,2,z,(.05+1.7*Math.pow(b,1.05))*(off?1.1:.6),mix(1.15,.85,b),0,6000+10000*b);
-   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);fall('bowhit','ocean',h,(.2+1.5*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
+   if(off||b>.15){const h=ear.hear(x-3,1,s,reach*(1.6+1.7*a),.8);fall('bowhit','ocean',h,low*(.2+1.5*Math.pow(b,.9))*h.g*k*weight,mix(1.3,.8,b)*Math.sqrt(blow),0,16000)}}
   if(a>.3)say('drain',x-8,-s*5,.5*a*k,.9,.7+.6*rnd());if(a>.62)big('bowburst',x-9,2,-s*5,.8*a,mix(1.05,.72,a),.16+.12*rnd(),7000)};
  let q=null;
  // Between two waves the water along the hull is nearly silent; the sound comes with the wave. A rush that never stops is heard as a hiss (Alcon, 2026-12-28)
@@ -51,7 +51,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,
   const f=1-Math.exp(-q.dt/.28);for(const n in C)for(const c of C[n])if(c.k){c.push+=(c.p/c.k-c.push)*f;c.mean=c.mean===undefined?c.push:c.mean+(c.push-c.mean)*(1-Math.exp(-q.dt/6));c.gush=gushOf(c.push,c.mean);c.white+=(cl(c.w/c.k)-c.white)*f;c.rise+=(c.r/c.k-c.rise)*f}};
  return{state:st,sound,get stress(){const s=stress;stress=0;return s},
  step(q_){q=q_;const{P,dt,fast,under,hs}=q;t=q.t;feel();
-  const U=Math.abs(P.u),F=Math.pow(U/14.4,1.5);speedy=cl(F);const flow=ss(.15,2.2,U),sea=1-Math.exp(-hs/2.6),v=V.map(f=>f()),X=ear.at.x,lag=(k,to,tc)=>k+(to-k)*(q.snap?1:1-Math.exp(-dt*Math.min(fast,8)/tc));
+  const U=Math.abs(P.u),F=Math.pow(U/14.4,1.5);speedy=cl(F);low=1-.5*(1-ss(5.2,9.3,U))*(1-ss(1.25,3.25,hs));const flow=ss(.15,2.2,U),sea=1-Math.exp(-hs/2.6),v=V.map(f=>f()),X=ear.at.x,lag=(k,to,tc)=>k+(to-k)*(q.snap?1:1-Math.exp(-dt*Math.min(fast,8)/tc));
   // stern: the race of the propellers and the water that closes behind the hull. The wake keeps its strength for a while and fades by itself when she slows down
   const turn=ss(.1,1.2,P.shaft),race=turn*Math.pow(cl(Math.abs(P.T)/1e6),.8),churn=cl(.55*race+.45*turn*(U/14.4)*cl(P.shaft/3.9)+.25*F);way=lag(way,churn,1.6);trailE=lag(trailE,cl(.75*Math.pow(U/14.4,1.3)+.35*race*flow),7);
   heave=lag(heave,cl((Math.abs(P.dh)+Math.abs(P.dp)*L*.3)/4),.5);
@@ -67,7 +67,7 @@ window.HULLSOUND=function({kit,ship,ear}){const{gain,src,spot,wspot,lv,set,shot,
   if(hitN<0)hitN=q.hit.n;if(q.hit.n!==hitN){hitN=q.hit.n;const w_=t-hitAt;if(w_>(fast>1?1.3:.35)||w_>.1&&q.hit.v>hitV*1.25){hitAt=t;hitV=q.hit.v;plunge(q.hit.v,q.hit.out,q.hit.side,q.hit.lean||0)}}
   const b=C.bow,bp=(b[0].push+b[1].push)/2,bw=(b[0].white+b[1].white)/2,near=(z,lo=0,hi=1)=>cl(X,L*mix(z[0],z[1],lo),L*mix(z[0],z[1],hi)),near_=Math.tanh(ear.at.z/3.5); // no jump of the sound when the camera crosses the middle of the ship
   // near[0..1]: strength of each loop, y: height, cap: brightest note that this water can make now
-  const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.52*k*h.g,.18);set(s.f.frequency,Math.min(cap,h.lp),.18);set(s.p.pan,h.pan,.18);G.forEach((g,i)=>set(s.part[i].gain,g,.22))};
+  const play=(s,x,y,z,ref,roll,k,G,cap)=>{const h=ear.hear(x,y,z,ref,roll);lv(s,.52*low*k*h.g,.18);set(s.f.frequency,Math.min(cap,h.lp),.18);set(s.p.pan,h.pan,.18);G.forEach((g,i)=>set(s.part[i].gain,g,.22))};
   if(!under||q.wetK<1){
    const s0=stir(.42*L,0);
    play(sound.bow,.44*L,.4,near_*1.6,reach*1.1,.95,v[0]*gush(b[0],b[1]),[weight*(.72*ss(.3,2.8,bp)*flow+.18*F+.36*s0),spark*(.62*Math.pow(ss(.6,3.3,bp),1.2)*flow+.3*bw*flow),.42*F+.28*ss(.2,1.6,bp)*flow+.18*s0],1500+2800*Math.sqrt(U/14.4)+2600*bw);

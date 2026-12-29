@@ -107,3 +107,8 @@ Since 0.25.0 the levels stand in Settings, Sound, and no longer in the developer
 - Since 0.11.1, 100 % means what Alcon had chosen by ear: All sound 75, Engine 85, Sea and hull water 85 and Wind 50 of the former scale (last numbers of `CATS` and `ALL` in audio/audio.js).
 - Loudness goes with the square of the value: 75 % is 5 dB below 100 %.
 - Levels saved before 0.11.1 are not taken over; the game starts once with the new defaults. The mute state and the music switch are kept.
+
+## 0.28.0 (2026-12-29)
+
+- Bow spray and water at the hull are 50 % (6 dB) lower at up to about 10 kn in seas up to state 3. The cut fades out until 18 kn or 3.25 m waves. Measured, ship in the water alone: slow in a calm sea 6.1 dB lower, stopped in sea state 4 4.1 dB lower, Flank unchanged. Under water nothing changed.
+- The engine answers an order over about 4.5 seconds: speed and load each pass two delays in a row, so the change starts softly.
