@@ -80,6 +80,7 @@ button[aria-disabled=true],button[aria-disabled=true]:active,:disabled{cursor:va
 #wpmenu button::before{content:"";box-sizing:border-box;width:5px;height:9px;margin:-2px 4px 0 3px;rotate:45deg;border:solid transparent;border-width:0 1.6px 1.6px 0}
 #wpmenu button[aria-checked=true]::before{border-color:var(--accent)}
 #wpmenu button[aria-disabled=true]{background:none}
+#wpmenu button[role=menuitem]{padding-left:12px}#wpmenu button[role=menuitem]::before{display:none}
 
 /* TIME (ui.js): a scale from pause at the bottom to the fastest at the top. The marks on the left are lit up to the chosen speed. */
 #pace button{position:relative;display:flex;align-items:center;justify-content:center;font:500 12.5px/1 var(--technical);color:var(--ink-2);background:none;border-color:transparent;padding-left:7px}

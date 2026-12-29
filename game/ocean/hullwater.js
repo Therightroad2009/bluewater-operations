@@ -30,8 +30,8 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
  const rnd=r2,HF=THREE.HalfFloatType,rt=n=>new THREE.WebGLRenderTarget(n,n,{type:HF,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  let wa=rt(NW),wb=rt(NW),fa=rt(NF),fb=rt(NF);const fv=rt(NF),ws=rt(NW),wh=new THREE.WebGLRenderTarget(NW,NW,{type:THREE.FloatType,format:THREE.RGFormat,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),SN=56,sd=new Float32Array(64*2*4),st=new THREE.DataTexture(sd,64,2,THREE.RGBAFormat,THREE.FloatType);st.minFilter=st.magFilter=THREE.NearestFilter;st.needsUpdate=true;
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const eye=new THREE.Camera();
- const u={old:{value:null},wat:{value:null},foam:{value:null},st:{value:st},ntex:U.ntex,sh:{value:new THREE.Vector2()},cen:{value:new THREE.Vector2()},hp:{value:new THREE.Vector4()},dt:{value:.01},c2:{value:4},spd:{value:0},thr:{value:0},time:{value:0},cur:{value:new THREE.Vector2()},fof:{value:new THREE.Vector2()},k:{value:1},hs:{value:0},hol:{value:0},stm:{value:new THREE.Vector4(48,0,0,0)}};
- const HEAD=`uniform sampler2D old,wat,foam,st,ntex;uniform vec2 sh,cen,cur,fof;uniform vec4 hp;uniform float dt,c2,spd,thr,time,hs,hol;uniform vec4 stm;varying vec2 q;
+ const u={old:{value:null},wat:{value:null},foam:{value:null},st:{value:st},ntex:U.ntex,sh:{value:new THREE.Vector2()},cen:{value:new THREE.Vector2()},hp:{value:new THREE.Vector4()},dt:{value:.01},c2:{value:4},spd:{value:0},thr:{value:0},time:{value:0},cur:{value:new THREE.Vector2()},fof:{value:new THREE.Vector2()},k:{value:1},hs:{value:0},hol:{value:0},rv:{value:0},bck:{value:0},stm:{value:new THREE.Vector4(48,0,0,0)}};
+ const HEAD=`uniform sampler2D old,wat,foam,st,ntex;uniform vec2 sh,cen,cur,fof;uniform vec4 hp;uniform float dt,c2,spd,thr,time,hs,hol,rv,bck;uniform vec4 stm;varying vec2 q;
   // b half breadth at the waterline, y push m/s, z white water made there, w wet
   vec4 S_(float X,float Y){float k=clamp((X+56.)*.5,0.,55.),i=floor(k);int r=Y>0.?1:0;return mix(texelFetch(st,ivec2(int(i),r),0),texelFetch(st,ivec2(int(min(i+1.,55.)),r),0),k-i);}
   float sqr(float x){return x*x;} // pow() of a number below zero is not a number on some graphics cards
@@ -47,6 +47,7 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
    vec2 w=cen+(q*2.-1.)*${E}.,rel=w-hp.xy;float X=dot(rel,hp.zw),Y=dot(rel,vec2(-hp.w,hp.z)),n=abs(Y),ins=0.,src=0.,tb=0.;
    if(X>-90.&&X<62.&&n<20.){vec4 s=S_(X,Y);float g=n-s.x;if(X>-53.6&&s.x>.06){ins=step(g,0.);if(ins<.5)src=(s.y*(1.+.95*smoothstep(8.,13.,spd)*smoothstep(4.,26.,X))*(.3+1.4*smoothstep(.25,.75,ns_(w+time*vec2(2.3,-1.9),17.,1.)))
     -spd*.055*smoothstep(26.,8.,X)*smoothstep(-34.,-8.,X)*s.w)*exp(-g*g/1.3);} // water runs faster past the middle of the ship and stands lower there
+    else if(rv>.01&&X>-60.&&n<8.)src+=rv*spd*spd*.014*exp(-sqr((X+55.)/2.2))*smoothstep(8.,5.,n)*(.4+1.2*ns_(w+time*vec2(1.7,-1.1),13.,1.)); // astern the flat transom shoves a heap of water in front of it
     tb=textureLod(foam,q+fof,0.).g;tb*=tb;}
    if(ins>.5){float s=smoothstep(-40.,-52.,X);gl_FragColor=vec4(-hol*s*(1.-.35*n/6.),0.,1.,0.);return;}
    vec2 L=mix(l.rg,a.rg,l.b)+mix(r.rg,a.rg,r.b)+mix(d.rg,a.rg,d.b)+mix(t.rg,a.rg,t.b)-4.*a.rg;
@@ -76,20 +77,22 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
    vec2 ed=vec2(-n1.y,n1.x)*2.6+vec2(-n2.y,n2.x)*2.2+vec2(-n3.y,n3.x)*.9;vec2 vel=ed*(.3+4.6*tb0/(1.+.5*tb0));
    if(by&&s.x>.06&&g>-1.){float gg=max(g,0.);vel+=S*sy*(max(s.y,0.)*.75*exp(-gg/3.)+.3*min(spd*.12,1.)*exp(-gg/6.))+F*spd*.2*exp(-gg/1.4);}
    float beh=-53.-X;if(beh>-1.&&n<14.)vel+=(-F*thr*2.6*exp(-n*n/22.)+S*sy*(.35+.5*thr)*exp(-abs(n-5.)/3.))*exp(-max(beh,0.)/38.);
+   // the race of backing propellers runs forward along both sides of the hull and spreads
+   float fwd=X+50.;if(bck>.01&&fwd>-6.&&fwd<75.&&n<34.){float gg=max(g,0.);vel+=bck*exp(-max(fwd,0.)/38.)*(F*2.6*exp(-gg/6.)+S*sy*.8*exp(-gg/9.));}
    vec2 bk=q+sh-(vel+cur)*dt/${2*E}.;vec4 a=vec4(0.);if(bk.x>0.&&bk.y>0.&&bk.x<1.&&bk.y<1.)a=textureLod(old,bk,0.);
    a.ba+=vel*dt;a.ba*=exp(-dt/.75);
    // it dissolves in pieces: thin places open first, water full of bubbles holds its foam longer
    vec2 pq=w-a.ba;float h1=nz(pq,11.3),h2=nz(pq.yx+31.,4.3),un=clamp((h1*.6+h2*.4-.5)*3.4+.5,0.,1.);
-   a.r*=exp(-dt*(.04+.42*un*un+.012*hs)/(1.+2.6*a.g));a.r=max(a.r-dt*.008,0.);a.g*=exp(-dt/(9.+7.*a.g));
+   a.r*=exp(-dt*(.04+.42*un*un+.012*hs)/(1.+2.6*a.g));a.r=max(a.r-dt*.008,0.);a.g*=exp(-dt/((9.+7.*a.g)*(1.+2.5*rv)));
    // wb: how far the sheet of the bow wave reaches from the hull (see WAKE.WB); bl: width of the layer of water the hull drags along, 0 at the bow, 2.1 m at the stern at 15 knots
-   float wb=max(5.5*pow(min(spd,16.)/7.7,1.8),.5),aft_=clamp((54.-X)/107.,0.,1.),bl=2.1*pow(max(spd,0.)/7.7,1.35)*aft_;
+   float wb=max(5.5*pow(min(spd,16.)/7.7,1.8),.5),aft_=clamp(mix(54.-X,X+53.,rv)/107.,0.,1.),bl=2.1*pow(max(spd,0.)/7.7,1.35)*aft_;
    // aft of midships the sheet opens slowly between the hull's own froth and its outer band
-   if(by&&s.x>.06&&g>0.&&X<8.)a.r*=exp(-dt*.2*smoothstep(8.,-25.,X)*smoothstep(bl,bl+1.5,g)*(1.-smoothstep(.45*wb,.75*wb,g)));
+   if(by&&s.x>.06&&g>0.&&X<8.)a.r*=exp(-dt*.2*(1.-rv)*smoothstep(8.,-25.,X)*smoothstep(bl,bl+1.5,g)*(1.-smoothstep(.45*wb,.75*wb,g)));
    // FROM THE STERN ON the ship leaves one wake, not one from each side: the foam of the sides thins out along the after half of the hull, and astern only what the boil has made stays.
    // so: from a crawl to full speed. fl: the last knots of flank speed. LB: length of the closed boil behind the transom, m. trk: the two tracks into which it opens further aft
-   float so=smoothstep(2.5,13.,spd),fl=smoothstep(12.4,13.8,spd),bh=max(beh,0.),LB=6.+9.*so+9.*so*so+18.*fl,hw_=6.5+.05*bh*(1.+so)+(nz(w+time*vec2(.8,-.5),8.3)-.5)*2.6,trk=exp(-sqr((n-3.4-.045*min(bh,60.))/(1.6+.02*bh)));
-   if(by&&s.x>.06&&g>0.)a.r*=exp(-dt*.42*(1.-.45*fl)*smoothstep(4.,-40.,X)*smoothstep(bl*.7,bl+2.,g));
-   if(beh>0.&&beh<130.&&n<40.)a.r*=exp(-dt*(.5*(1.-.45*fl)*smoothstep(hw_-.5,hw_+2.,n)+(.62-.2*so)*smoothstep(LB*.7,LB*1.8,beh)*(1.-.85*trk)*smoothstep(hw_+2.,hw_-.5,n)));
+   float so=smoothstep(2.5,13.,spd),fl=smoothstep(12.4,13.8,spd),bh=max(beh,0.),LB=9.+14.*so+14.*so*so+28.*fl,hw_=6.5+.05*bh*(1.+so)+(nz(w+time*vec2(.8,-.5),8.3)-.5)*2.6,trk=exp(-sqr((n-3.4-.045*min(bh,60.))/(1.6+.02*bh)));
+   if(by&&s.x>.06&&g>0.)a.r*=exp(-dt*.42*(1.-rv)*(1.-.45*fl)*smoothstep(4.,-40.,X)*smoothstep(bl*.7,bl+2.,g));
+   if(beh>0.&&beh<130.&&n<40.)a.r*=exp(-dt*(1.-rv)*(.5*(1.-.45*fl)*smoothstep(hw_-.5,hw_+2.,n)+(.38-.12*so)*smoothstep(LB*.7,LB*1.8,beh)*(1.-.85*trk)*smoothstep(hw_+2.,hw_-.5,n)));
    // new white water
    float mk=0.,bb=0.;
    if(by&&s.x>.06&&g>-.6){float gg=max(g,0.),pt=nz(w+F*time*spd*.12,9.7)*.6+nz(w.yx+time*.8,3.9)*.4,pa=smoothstep(.38,.7,pt);
@@ -100,20 +103,28 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
     // THE BOW WAVE BREAKS. As on pictures of the ship at speed: the white water begins as a point where the hull side enters the water, its edge moves outwards
     // evenly and reaches its full distance wb a little forward of midships. Inside that edge the water keeps tumbling, so a dense sheet lies there, not a band.
     // Lumps along the outer edge, fine streaks across the track, here and there a strip of clean water next to the plating
-    float bk=smoothstep(4.,12.5,spd),lw=38.*pow(wb/14.8,.55),tw=(42.5-X)/lw,lp=nz(w+F*time*spd*.10,12.1)*.6+nz(w.yx+F*time*spd*.10,5.3)*.4,go=wb*1.05*(1.-pow(max(1.-tw,0.),1.3))*(.80+.40*lp);
+    float bk=smoothstep(4.,12.5,spd)*(1.-rv),lw=38.*pow(wb/14.8,.55),tw=(42.5-X)/lw,lp=nz(w+F*time*spd*.10,12.1)*.6+nz(w.yx+F*time*spd*.10,5.3)*.4,go=wb*1.05*(1.-pow(max(1.-tw,0.),1.3))*(.80+.40*lp);
     if(tw>0.&&bk>.002&&X>-56.){vec2 a_=vec2(dot(w,F),dot(w,S));float sk=nz(vec2(a_.x+a_.y*.35,a_.y*.22),3.3)*.55+pt*.45,on=smoothstep(0.,.07,tw)*mix(1.,.05,smoothstep(8.,-42.,X)),ho=max(go,.25),
       cr=exp(-sqr((gg-ho*.84)/(.13*ho+.28))),sh_=smoothstep(ho*1.02+.12,ho*.84,gg)*smoothstep(-.2,.7,gg-1.5*smoothstep(.52,.7,nz(w+F*time*spd*.3,27.))*smoothstep(.15,.5,tw)),
       bw=bk*on*(5.*cr*smoothstep(.22,.5,sk)+smoothstep(5.5,12.,spd)*(3.4-1.5*min(tw,1.))*sh_*smoothstep(.26,.58,sk));mk+=bw;bb+=bw*.07;}}
    // BEHIND THE TRANSOM the streams of both propellers and the water closing in from below and from the sides meet in ONE boil over the whole width of the stern. It starts at the plating itself,
    // welling up and tumbling, closed white at speed and only lace at a crawl. After its length LB it opens into two tracks, which go on foaming a while
    if(beh>-.8&&beh<110.&&n<16.){float nn=nz(w+time*vec2(1.9,-2.3),6.7)*.55+nz(w.yx-time*1.4,2.9)*.45,nb=nz(w+time*vec2(1.1,-1.6),13.1)*.5+nn*.5,tq=pow(max(thr,.001),.6),bo=tq*exp(-sqr(bh/LB))*smoothstep(hw_+.4,hw_-1.3,n);
-    mk+=bo*(3.4+7.6*so+6.*fl)*smoothstep(.46-.38*so,.70-.34*so,nb)+tq*(.7+.8*so+.9*fl)*trk*smoothstep(0.,6.,beh)*exp(-bh/(14.+22.*so+22.*fl))*smoothstep(.42,.68,nn);bb+=bo*(.5+1.9*so+.8*fl);}
+    mk+=bo*(3.4+7.6*so+6.*fl)*smoothstep(.46-.38*so,.70-.34*so,nb)+tq*(.7+.8*so+.9*fl)*trk*smoothstep(0.,6.,beh)*exp(-bh/(28.+44.*so+44.*fl))*smoothstep(.42,.68,nn);bb+=bo*(.5+1.9*so+.8*fl);}
+   // GOING ASTERN. The blades push the water forward against the after body: it wells up on both sides from the transom to about amidships, white and full of air, ragged at its outer edge,
+   // and the ship slides back over it. bck: how hard the propellers back, rv: 1 with sternway
+   if(bck>.01&&X>-62.&&X<30.&&n<34.&&(s.x<.06||g>-.6)){float gg=max(g,0.),up_=max(fwd,0.),e1=nz(w-F*time*2.1,8.9)*.55+nz(w.yx-time*vec2(1.3,.9),3.7)*.45,e2=nz(w-F*time*1.2,17.),wd=(1.6+.15*up_)*(.45+1.1*e2),
+      in_=1.-smoothstep(.6*wd,wd+.8,gg),st_=fwd<0.?exp(-sqr(fwd/6.))*smoothstep(8.,6.,n):exp(-sqr(up_/(20.+14.*bck))),on=bck*in_*st_;
+    mk+=on*7.*smoothstep(.62-.24*bck,.86-.24*bck,e1+.10*st_);bb+=on*1.6*(.5+e1);}
+   // the transom itself goes first and shoves a tumbling roll in front of it, which peels off round both corners
+   if(rv>.01&&X<0.&&X>-64.&&n<24.){float ru=rv*smoothstep(.8,4.6,spd),o_=X>-53.?max(n-s.x,0.):0.,c_=X>-53.?o_-.35-.2*(X+53.):-54.4-X-.03*n*n,pt=nz(w+time*.9,7.3)*.6+nz(w.yx-time*1.4,2.9)*.4,
+      bw=ru*exp(-sqr(c_/(1.2+.04*max(X+53.,0.))))*exp(-max(X+53.,0.)/17.)*smoothstep(7.6,6.2,X>-53.?0.:n)*smoothstep(.34,.62,pt);mk+=bw*13.;bb+=bw*1.5;}
    // AT THE STEM. The bow cuts the water open: a narrow roll of white begins at the stem itself, clings to the plating and peels away from it. stm: place of the stem in the water, strength port and
    // starboard with the pulse of each wave that meets it
    {float d_=stm.x-X,st_=Y<0.?stm.y:stm.z;if(st_>.01&&d_>-1.4&&d_<20.&&n<9.){float gg=max(n-s.x,0.),dd=max(d_,0.),nn=nz(w+F*time*spd*.33,5.3)*.55+nz(w.yx-time*1.5,2.3)*.45,go=.3+dd*(.13+.015*min(spd,14.))*(.65+.7*nz(w+time*.9,6.1)),
       cling=exp(-gg*gg/(.35+.09*dd))*exp(-dd/9.),curl=exp(-sqr((gg-go)/(.38+.06*dd)))*exp(-dd/(6.+.6*spd)),nose=exp(-n*n/1.1-d_*d_/1.6),bw=st_*(9.*cling+13.*curl+12.*nose)*smoothstep(.30,.58,nn+.12*st_);mk+=bw;bb+=bw*.12;}}
    // the first crest of the stern's waves breaks too, from the corners of the transom outwards
-   if(beh>0.&&beh<45.){float o_=n-6.2,c_=beh-3.-max(o_,0.)*1.43,bk=smoothstep(4.,12.5,spd),pt=nz(w+F*time*spd*.12,9.7)*.6+nz(w.yx+time*.8,3.9)*.4,bw=bk*(2.4+2.6*fl)*exp(-c_*c_/(6.+.6*wb))*smoothstep(-1.5,1.,o_)*(1.-smoothstep(.5*wb,.78*wb+.2,o_+(pt-.5)*.35*wb))*smoothstep(.6-.42*bk,.82-.4*bk,pt);mk+=bw;bb+=bw*.4;}
+   if(rv<.99&&beh>0.&&beh<45.){float o_=n-6.2,c_=beh-3.-max(o_,0.)*1.43,bk=smoothstep(4.,12.5,spd)*(1.-rv),pt=nz(w+F*time*spd*.12,9.7)*.6+nz(w.yx+time*.8,3.9)*.4,bw=bk*(2.4+2.6*fl)*exp(-c_*c_/(6.+.6*wb))*smoothstep(-1.5,1.,o_)*(1.-smoothstep(.5*wb,.78*wb+.2,o_+(pt-.5)*.35*wb))*smoothstep(.6-.42*bk,.82-.4*bk,pt);mk+=bw;bb+=bw*.4;}
    // waves of the ship that are steep enough to break
    vec4 wv=textureLod(wat,q+fof,0.);float sl=length(wv.yz),pt2=nz(w,13.7)*.6+nz(w.yx+time*.6,5.1)*.4;float br=smoothstep(.2,.44,sl+(pt2-.5)*.22)*smoothstep(-.02,.16,wv.x);if(by&&X<48.)br*=1.-smoothstep(.75*wb,1.15*wb,g);mk+=br*2.4;bb+=br*.9;
    if(by&&g<-.4&&s.x>.06){mk=0.;bb=0.;a.r*=exp(-dt*3.);}
@@ -128,7 +139,7 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
  let ns=0;const splat=(x,z,r,s)=>{if(ns<MS){const j=4*ns++;sb[j]=x;sb[j+1]=z;sb[j+2]=r;sb[j+3]=s}};
  // all stations of each side, from the stern to the bow
  const all=[[],[]];for(const s of[...M.S,...bow.contact.S])all[s.side>0?1:0].push(s);
- let wc=null,fc=null,fo=null,wd=null,fg=.04,T=0,fT=0,c_=2,live=false,ji=[new Uint8Array(SN),new Uint8Array(SN)],height=o.height,thr=0,simT=0,surge=0;const falls=bow.falls,bursts=[],stt={bursts:0,last:null,S:M.S,push:0,stm:u.stm.value};
+ let wc=null,fc=null,fo=null,wd=null,fg=.04,T=0,fT=0,c_=2,live=false,ji=[new Uint8Array(SN),new Uint8Array(SN)],height=o.height,thr=0,rev=0,bk_=0,ctr=CX,simT=0,surge=0;const falls=bow.falls,bursts=[],stt={bursts:0,last:null,S:M.S,push:0,stm:u.stm.value};
  const clear=()=>{for(const t of[wa,wb,fa,fb,fv,ws]){R.setRenderTarget(t);R.setClearColor(0,0);R.clear()}R.setRenderTarget(null);wc=fc=fo=null};
  U.bfoam.value=fv.texture;U.bwave.value=ws.texture;
  const snap=v=>Math.round(v*2)/2,shift=(a,x,z)=>u.sh.value.set((x-a[0])/(2*E),(z-a[1])/(2*E)),off=(x,z,a)=>u.fof.value.set((x-a[0])/(2*E),(z-a[1])/(2*E)); // the maps move with the ship at different moments; off: from a place in one to the same water in the other
@@ -160,7 +171,7 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
      if(rnd()<.7)falls.push([bow.now()+life*.95,px+v[0]*life*.85,pz+v[2]*life*.85,.5+sz*.7,.14+.1*Math.min(P,3)])}
     if(b.t>=b.d){bursts[i]=bursts[bursts.length-1];bursts.pop()}}
    // STERN: the boil behind the transom throws low lumps of white water over its whole width, stronger with thrust and speed, in surges
-   if(e.wake&&lod>0){surge+=dt*(1.3+rnd()*1.6);const Et=thr,pulse=.6+.55*Math.sin(surge*2.1)*Math.sin(surge*3.7+1);const fs=cl((us-7)/6),fl=cl((us-12.4)/1.4);let n=Et*Et*(24+115*fs+120*fl)*Math.max(.12,pulse)*dt*lod;n=(n|0)+(rnd()<n%1?1:0);
+   if(e.wake&&lod>0){surge+=dt*(1.3+rnd()*1.6);const Et=thr*(1-bk_),pulse=.6+.55*Math.sin(surge*2.1)*Math.sin(surge*3.7+1);const fs=cl((us-7)/6),fl=cl((us-12.4)/1.4);let n=Et*Et*(24+115*fs+120*fl)*Math.max(.12,pulse)*dt*lod;n=(n|0)+(rnd()<n%1?1:0);
     while(n-->0){const sdx=rnd()<.5?-1:1,b=Math.pow(rnd(),1.7)*(9+13*fs+10*fl),la=sdx*(Math.sqrt(rnd())*6+b*.06),X=-53.9-b,px=x+fx*X-fz*la,pz=z+fz*X+fx*la,y0=o.height(px,pz)-.15,k=Math.exp(-b/13),up=(1+rnd()*rnd()*(3.4+1.6*fs+1.5*fl))*(.5+.6*Et)*(.5+.5*pulse)*k+.5,fw=us*(.05+.15*rnd())-Et*.8,ou=sdx*(.2+rnd()*1.3),sz=(.5+rnd()*rnd()*1.7)*(1+.25*fs),life=up*.204+.45;
      bow.emit(px,y0,pz,fx*fw-fz*ou+(rnd()-.5)*.6,up,fz*fw+fx*ou+(rnd()-.5)*.6,life,sz,.4+.35*rnd(),.15+.2*rnd(),y0,y0);
      if(rnd()<.5)bow.emit(px,y0+.1,pz,fx*fw-fz*ou*1.3,up*1.25,fz*fw+fx*ou*1.3,life*1.1,.5+rnd()*1.1,.45+.3*rnd(),1,y0,y0)}}
@@ -181,11 +192,11 @@ root.HULLWATER=function(o){const{U,R,flow,bow}=o,{B,keel}=bow,M=mid(B,keel),E=12
    if(root.WETSHIP){const Z=root.WETSHIP,at=(k,i)=>{const L=all[k],X=-56+2*i;let j=ji[k][i];const a=L[j],b=L[j+1];return mix(a.yl,b.yl,cl((X-a.x)/(b.x-a.x)))};
     for(const k of[0,1]){let j=0;for(let i=0;i<SN;i++){while(j<all[k].length-2&&all[k][j+1].x<-56+2*i)j++;ji[k][i]=j}}
     Z.step(dt,at)}
-   thr+=((e.wake?e.wake.energy:0)-thr)*Math.min(1,dt*2);
+   thr+=((e.wake?e.wake.energy:0)-thr)*Math.min(1,dt*2);bk_=e.wake?e.wake.back:0;rev+=((us<0?1:0)-rev)*Math.min(1,dt/2);ctr+=((us<-.5?-CX:us>.5?CX:ctr)-ctr)*Math.min(1,dt/12); // the map reaches farther to the side where the wake lies
    // crests run off at about 22 degrees when the ship moves; around a stopped ship they spread with a slow wave speed
    const au=Math.abs(us),c=Math.min(5.6,Math.max(.39*au,3.2*Math.exp(-au/2.6)+1.2));c_+=(c-c_)*Math.min(1,dt/2);
-   const nx=snap(x-fx*CX),nz=snap(z-fz*CX);if(!wc||Math.hypot(nx-wc[0],nz-wc[1])>E){clear();wc=[nx,nz];fc=[nx,nz];fo=fc}
-   u.time.value=simT%4096;u.hp.value.set(x,z,fx,fz);u.spd.value=au;u.thr.value=thr;u.hs.value=e.hs;u.c2.value=c_*c_;u.hol.value=Math.min(.95,.0075*us*us);u.dt.value=dt;u.cen.value.set(nx,nz);
+   const nx=snap(x-fx*ctr),nz=snap(z-fz*ctr);if(!wc||Math.hypot(nx-wc[0],nz-wc[1])>E){clear();wc=[nx,nz];fc=[nx,nz];fo=fc}
+   u.time.value=simT%4096;u.hp.value.set(x,z,fx,fz);u.spd.value=au;u.thr.value=thr*(1-bk_);u.bck.value=thr*bk_;u.rv.value=rev;u.hs.value=e.hs;u.c2.value=c_*c_;u.hol.value=Math.min(.95,.0075*us*us)*(1-rev);u.dt.value=dt;u.cen.value.set(nx,nz);
    off(nx,nz,fc);shift(wc,nx,nz);u.old.value=wa.texture;u.foam.value=fa.texture;run(wb,wave);[wa,wb]=[wb,wa];wc=[nx,nz];
    // foam: 25 steps a simulated second, fewer and longer ones when time runs very fast
    fT+=dt;const gap=e.tc>5?.04*e.tc/5:.04;if(fT>=gap-1e-6){const d=fT;fT=0;u.dt.value=d;u.cur.value.set((e.curX||0)+e.windX*.012,(e.curZ||0)+e.windZ*.012);

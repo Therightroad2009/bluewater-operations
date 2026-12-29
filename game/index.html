@@ -26,7 +26,7 @@ input{vertical-align:middle;width:140px}
 #compass{position:fixed;left:50%;top:8px;height:44px;z-index:7;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.3,.7,.2,1)}#compass.off{opacity:0}
 @media(max-width:700px){#ctl{max-height:38vh;overflow:auto}button{padding:5px 6px!important}}
 </style>
-<link rel="stylesheet" href="ui/identity/theme.css"><link rel="stylesheet" href="ui/pause.css">
+<link rel="stylesheet" href="ui/identity/theme.css"><link rel="stylesheet" href="ui/pause.css"><link rel="stylesheet" href="ui/reference.css">
 <style>/* the loading screen (ui/loading.js) */
 #load{position:fixed;inset:0;z-index:80;overflow:hidden;background:#050d15;color:#e9f3f8;font-family:var(--interface);transition:opacity .8s ease}#load.off{opacity:0;pointer-events:none}
 #load .pic{position:absolute;inset:-14px;background:url(ui/loading.jpg) center/cover;filter:blur(1.2px)}#load .pic::after{content:"";position:absolute;inset:0;background:rgba(4,12,20,.34)}
@@ -65,7 +65,7 @@ input{vertical-align:middle;width:140px}
 <script src="core/geo.js"></script>
 <script src="content/vessels/pes/vessel.js"></script><script src="content/vessels/pes/sound.js"></script>
 <script src="content/vessels/pes/model.js"></script><script src="content/vessels/pes/shipmap.js"></script><script src="ship/wetship.js"></script><script src="ship/hullfilm.js"></script><script src="ship/anchors.js"></script><script src="ship/panes.js"></script><script src="ship/shipmat.js"></script><script src="content/vessels/pes/bridge.js"></script><script src="ship/bridge/surfaces.js"></script><script src="ship/bridge/prints.js"></script><script src="ship/bridge/screens.js"></script><script src="ship/bridge/shades.js"></script><script src="ship/bridge/glow.js"></script><script src="ship/bridge/glare.js"></script><script src="ship/bridge/room.js"></script><script src="ship/solid.js"></script><script src="ship/shipmodel.js"></script>
-<script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script>
+<script src="content/maps/san-andres/coasts.js"></script><script src="ui/map.js"></script><script src="content/vessels/pes/reference.js"></script><script src="content/vessels/pes/reference-mask.js"></script><script src="ui/reference.js"></script>
 <script src="content/maps/san-andres/bathy.js"></script>
 <script src="ocean/medium.js"></script><script src="land/terrain.js"></script><script src="land/island.js"></script>
 <script src="ui/camera.js"></script><script src="ui/compass.js"></script>
@@ -254,7 +254,7 @@ R.setAnimationLoop(now=>{if(!go||!settings.pace(now))return;
  {const u_=P.log,sd=P.v,ax=wx_*fx+wz_*fz-u_,az=wz_*fx-wx_*fz-sd;WETSHIP.draw(sdt,{rain:Math.min(1,E.out.rain),ax,az,sun:Math.max(0,Math.min(1,y*1.6))*(1-U.gloom.value)*(1-.7*skyfx.shade),mist:Math.max(0,Math.min(1,(U.mist.value-.35)/.5))});PANES.step(wdt,sdt,WETSHIP,E.out.humid)}
  if(now-uiT>500){uiT=now;const f=document.activeElement,put=(i,v)=>{if(f!==$(i)&&$(i).value!==String(v))$(i).value=v};if(E.windAuto){put('wf',Math.round(W.from)%360);put('ws',Math.round(W.mean));if(!$('dev').hidden)draw()}if(E.swellAuto)put('wd',Math.round(Sea.swellFrom)%360);if(!$('dev').hidden)status()}
  perf.sec('sky, clock');surf.level(height,x,z,fx,fz);
- if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
+ if(!perf.off.wake)wake.update(sdt,{x,z,fx,fz,u:P.u,ve:P.ve-Math.sin(cd)*cu,vs:-P.vn+Math.cos(cd)*cu,thrust:P.T/1.1e6,pitch:P.pitchP,hs,windX:wx_,windZ:wz_,curX:Math.sin(cd)*cu,curZ:-Math.cos(cd)*cu});
  if(!perf.off.spray){bow.draw(wdt,{x,z,fx,fz,hs,tc});hullw.draw();deckw.draw();film.draw(sdt,Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z)>900,P.u)}else U.bfc.value.w=0;
  const way=Math.min(1,Math.max(0,v)/24);
  U.hullp.value.set(x,z,fx,fz);U.hullt.value.set(Q.h,Q.pitch,Q.roll);U.spd.value=way;
@@ -312,6 +312,7 @@ const pause=PAUSE({settings,audio,music,stop:exit});
 const under_=SEEN({cam,hullRoot,bed:(X,Z)=>terrain?terrain.bed(X,Z):null,visible:()=>E.visNow||E.cur.vis,at:()=>({x,z}),inverse:(a,b)=>Geo.inverse(Geo.toGeo(a.x,-a.z),Geo.toGeo(b.x,-b.z))});
 const hints=HINTS(HINT_TEXTS({audio,compass,E,NAV,UI,FREE,ENV,VESSEL,orders,waves:()=>U.sea.value*2,speed:()=>v,limit:()=>phys.s.limit,heading:()=>NAV.heading||0,
  seen:under_}));
+const unitRef=UNITREF({NAV,WALK,canvas:R.domElement,seen:under_});
 // the letters of keys that stand on buttons follow the settings
 KEYS.changed(()=>{for(const[k,id,t]of[['a','port','Port'],['x','mid','Midships'],['d','stbd','Stbd']]){const b=document.querySelector(`[data-k=${k}]`),e=b.querySelector('.keep')||b,s=`${t} (${KEYS.label(id)||'-'})`;if(e.textContent!==s)e.textContent=s}const h=document.querySelector('#dev>b'),e=h.querySelector('.keep')||h,s=`DEVELOPER (${KEYS.label('dev')||'-'})`;if(e.textContent!==s)e.textContent=s});
 LOADING.run({R,scene,cam,passes:PASSES,ready:()=>{last=performance.now();go=true},parts:[[4,()=>terrain&&reef],[3,()=>surf.ready],[1,()=>R.info.render.frame>30],[6,()=>terrain.islands.near],[8,()=>audio.ready]]});

@@ -314,7 +314,7 @@ ${COMMON}uniform sampler2D skyt;uniform vec2 res;varying vec3 v;void main(){vec3
   if(pour_>0.){float r_=pour_;foam=max(foam,r_*smoothstep(.75-.6*r_,1.05-.6*r_,web(p*1.7)+.12));} // tumbling where it pours over the bulwark
   // WATER MOVED BY THE SHIP: slopes, white water, bubbles, and how far the water has been carried (qf), from hullwater.js
   vec2 qf=vec2(0.);if(bfc.w>.5){vec2 fq=(p-bfc.xy)*bfc.z;float fe=1.-smoothstep(.82,.98,max(abs(fq.x),abs(fq.y)));if(fe>0.){vec2 hs_=textureLod(bwave,(p-bwc)*bfc.z*.5+.5,0.).gb;N.xz-=hs_*fe;vec4 fm=textureLod(bfoam,fq*.5+.5,0.);qf=fm.ba*fe;
-   foam=mix(foam,max(fm.r,foam*smoothstep(-66.,-108.,dot(p-hullp.xy,hullp.zw))),fe);aer=mix(aer,min(fm.g,1.),fe);}}
+   foam=mix(foam,max(fm.r,foam*smoothstep(66.,108.,abs(dot(p-hullp.xy,hullp.zw)))),fe);aer=mix(aer,min(fm.g,1.),fe);}}
   // SLOPES TOO SMALL TO SEE. Waves finer than a pixel are averaged away by distance. Their steepness must not vanish with them: it becomes roughness
   // (lost, a variance of slope). This is what spreads the Sun into a broad path and keeps the far sea from turning into a mirror.
   float far1=smoothstep(500.,5000.,dist),kp=(1.-far1)*(1.-far1);vec4 ls=smoothstep(vec4(-.1,-.7,-2.1,-3.5),vec4(3.6,2.9,1.5,.15),vec4(mp));

@@ -9,6 +9,8 @@
 //             deeper than they are high. What leaves one cell arrives in the next, so none is lost or made.
 // 3 LEAVING   Through the openings of the bow bulwark (OUT in wetship.js), or over it when it is deep. It then falls into the sea as streams, drops and streaks on the hull.
 // 4 TRACE     The deck stays dark for about a minute where water has been.
+// 5 MIST      Finest spray settles round the wet places, ever less with distance (about 5 m, EST), so damp paint fades into dry deck. At speed heavy spray is carried aft while the
+//             ship runs on beneath it, and the deck rises 0.3 m towards the bow: that is why the foremost part stays dry in a moderate sea.
 //
 // The deck heights come from the model (middle of 25 points in a cell). EST: a crown of 1.8 % across the deck, which most ships have and the model does not show, how freely the openings let the water pass, how long the mooring openings pour, friction, amounts per drop and drying time are chosen
 // by eye or are typical values. No drawing of the real drainage is public; the places are those of the openings in the model. The flow is a simplified shallow water calculation.
@@ -23,12 +25,12 @@ const gaps=OUT=>{const g=new Float32Array(NX),o=new Uint8Array(NX);for(let i=0;i
 // cells that hold no water of their own but stand beside deck that does (walls, bulwark): they show the water at their foot, so no dry line is left there
 const NEAR=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,l=[];for(let r=1;r<3&&!l.length;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const I=i+a,J=j+b;if(I<0||J<0||I>=NX||J>=NZ)continue;const n=J*NX+I;if(IN[n]&&(!IN[k]||bed[k]-bed[n]>.25)&&bed[n]<9.5)l.push(n)}if(l.length)NEAR.push([k,l])}
 const MINH=3e-4; // m, a film this thin is held by the paint
-function make(OUT){const h=new Float32Array(N),fo=new Float32Array(N),inb=new Float32Array(N),inf=new Float32Array(N),u=new Float32Array(N),v=new Float32Array(N),u1=new Float32Array(N),v1=new Float32Array(N),dh=new Float32Array(N),df=new Float32Array(N),k_=new Float32Array(N),damp=new Float32Array(N),hit=new Float32Array(N),
-  out=[new Float32Array(NX),new Float32Array(NX)],os=[new Float32Array(NX),new Float32Array(NX)],qo=[new Float32Array(NX),new Float32Array(NX)],{g:gap,o:near}=gaps(OUT),d=new Float32Array(N*8),st={in:0,out:0,dry:0,wet:0,max:0,awake:false,on:0};let rest=0;
+function make(OUT){const h=new Float32Array(N),fo=new Float32Array(N),inb=new Float32Array(N),inf=new Float32Array(N),u=new Float32Array(N),v=new Float32Array(N),u1=new Float32Array(N),v1=new Float32Array(N),dh=new Float32Array(N),df=new Float32Array(N),k_=new Float32Array(N),damp=new Float32Array(N),mist=new Float32Array(N),mis2=new Float32Array(N),hit=new Float32Array(N),
+  out=[new Float32Array(NX),new Float32Array(NX)],os=[new Float32Array(NX),new Float32Array(NX)],qo=[new Float32Array(NX),new Float32Array(NX)],{g:gap,o:near}=gaps(OUT),d=new Float32Array(N*8),st={in:0,out:0,dry:0,wet:0,max:0,awake:false,on:0};let rest=0,md=0;
  // heights of the deck: null outside the ship
  const cell=(X,Z)=>{const i=Math.floor((X-X0)/D),j=Math.floor((Z-Z0)/D);if(i<0||j<0||i>=NX||j>=NZ)return-1;const k=j*NX+i;return IN[k]?k:-1};
  const add=(k,m,f)=>{inb[k]+=m;inf[k]+=m*f;st.in+=m*D*D;st.awake=true;rest=0};
- return{h,fo,damp,bed,IN,EDGE,out:os,gap,near,data:d,state:st,NX,NZ,D,X0,Z0,cell,
+ return{h,fo,damp,mist,bed,IN,EDGE,out:os,gap,near,data:d,state:st,NX,NZ,D,X0,Z0,cell,
   // water arrives: vol m3, spread over radius r, ru rv its speed over the deck, f how white it is
   land(X,Z,vol,r,ru,rv,f){const c=cell(X,Z);if(c<0)return false;const R=Math.ceil(r/D),ci=c%NX,cj=c/NX|0;let s=0;const L=[];for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const i=ci+a,j=cj+b;if(i<0||j<0||i>=NX||j>=NZ)continue;const k=j*NX+i;if(!IN[k]||bed[k]>bed[c]+.25)continue;const x=X0+(i+.5)*D-X,z=Z0+(j+.5)*D-Z,w=Math.exp(-(x*x+z*z)/(r*r*.55+.08));if(w>.02){s+=w;L.push(k,w)}}
    for(let n=0;n<L.length;n+=2){const k=L[n],m=Math.min(vol*L[n+1]/(s*D*D),Math.max(0,.12-h[k]-inb[k])),q=m/(h[k]+inb[k]+m+2e-4);add(k,m,f);hit[k]=Math.min(1,hit[k]+m*160);const i=k%NX;
@@ -62,12 +64,15 @@ function make(OUT){const h=new Float32Array(N),fo=new Float32Array(N),inb=new Fl
    // thin films dry out, white water clears
    const kf=Math.exp(-dt/2.2),kd=dt/55,kh=Math.exp(-dt/.35);
    for(let k=0;k<N;k++){if(!IN[k])continue;let H=h[k]+dh[k];if(H>0){const e=Math.min(H,dt*(3.5e-5+H*.012));st.dry+=e*D*D;H-=e}h[k]=H>1e-7?H:0;on+=H;let F=(fo[k]+df[k])*kf;if(H>.004){const a=u[k],b=v[k],s=a*a+b*b;if(s>.6)F+=(Math.min(.75,s*.16)*H-F>0?1:0)*(Math.min(.75,s*.16)*H-F)*Math.min(1,dt*1.6)}fo[k]=H>1e-7?cl(F,0,H):0;hit[k]*=kh;damp[k]=Math.max(damp[k]-kd,cl(H*900-.1));if(H>MINH||inb[k]>0)wet++;if(damp[k]>mx)mx=damp[k]}
-   st.wet=wet;st.on=on*D*D;st.max=mx;if(!wet&&mx<=0){rest+=dt;if(rest>1){st.awake=false;h.fill(0);u.fill(0);v.fill(0);hit.fill(0)}}return true},
+   // damp paint fades out into the dry deck: each place takes a little less than its neighbours have on average
+   for(let k=0;k<N;k++)if(mist[k]>0)mist[k]=Math.max(0,mist[k]-kd);
+   for(md=Math.min(md+dt,.4);md>=.1;md-=.1){for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i;if(!IN[k]||bed[k]>7){mis2[k]=0;continue}let a=0,n=0;const q=c=>{if(IN[c]&&bed[c]<=7){a+=Math.max(mist[c],damp[c]*.65);n++}};if(i)q(k-1);if(i<NX-1)q(k+1);if(j)q(k-NX);if(j<NZ-1)q(k+NX);mis2[k]=n?Math.max(mist[k],a/n*.9965-.0004):0}mist.set(mis2)}
+   st.wet=wet;st.on=on*D*D;st.max=mx;if(!wet&&mx<=0){rest+=dt;if(rest>1){st.awake=false;h.fill(0);u.fill(0);v.fill(0);hit.fill(0);mist.fill(0)}}return true},
   // for the picture. Lower half: depth m, white part, speed along x and z. Upper half: damp paint, height of the water surface, fresh impact
-  pack(){const M=N*4;for(let k=0;k<N;k++){const o=k*4,H=h[k],i=k%NX;d[o]=H;d[o+1]=H>1e-5?fo[k]/H:0;d[o+2]=.5*(u[k]+(i?u[k-1]:0));d[o+3]=.5*(v[k]+(k>=NX?v[k-NX]:0));d[M+o]=damp[k];d[M+o+1]=IN[k]?bed[k]+H:5.2;d[M+o+2]=hit[k];d[M+o+3]=0}
-   for(const[k,l]of NEAR){if(h[k]>5e-4)continue;let b=l[0];for(const n of l)if(h[n]>h[b])b=n;const o=k*4,q=b*4;d[o]=d[q];d[o+1]=d[q+1];d[o+2]=d[q+2]*.5;d[o+3]=d[q+3]*.5;d[M+o]=Math.max(IN[k]?damp[k]:0,d[M+q]);if(damp[k]<.05||!IN[k])d[M+o+1]=d[M+q+1];d[M+o+2]=d[M+q+2]}
+  pack(){const M=N*4;for(let k=0;k<N;k++){const o=k*4,H=h[k],i=k%NX;d[o]=H;d[o+1]=H>1e-5?fo[k]/H:0;d[o+2]=.5*(u[k]+(i?u[k-1]:0));d[o+3]=.5*(v[k]+(k>=NX?v[k-NX]:0));d[M+o]=Math.max(damp[k],mist[k]);d[M+o+1]=IN[k]?bed[k]+H:5.2;d[M+o+2]=hit[k];d[M+o+3]=0}
+   for(const[k,l]of NEAR){if(h[k]>5e-4)continue;let b=l[0];for(const n of l)if(h[n]>h[b])b=n;const o=k*4,q=b*4;d[o]=d[q];d[o+1]=d[q+1];d[o+2]=d[q+2]*.5;d[o+3]=d[q+3]*.5;d[M+o]=Math.max(IN[k]?damp[k]:0,mist[b],d[M+q]);if(damp[k]<.05||!IN[k])d[M+o+1]=d[M+q+1];d[M+o+2]=d[M+q+2]}
    return d},
-  volume(){let s=0;for(let k=0;k<N;k++)s+=(h[k]+inb[k])*D*D;return s},clear(){for(const a of[h,fo,inb,inf,u,v,damp,hit,os[0],os[1]])a.fill(0);st.awake=false}}}
+  volume(){let s=0;for(let k=0;k<N;k++)s+=(h[k]+inb[k])*D*D;return s},clear(){for(const a of[h,fo,inb,inf,u,v,damp,mist,hit,os[0],os[1]])a.fill(0);st.awake=false}}}
 if(typeof module!=='undefined'){module.exports={make,NX,NZ,D,X0,Z0,bed,IN,EDGE};return}
 
 root.DECKWATER=function(o){const{height}=o,OUT=WETSHIP.OUT,NO=OUT.length,W=make(OUT),flow=new Float32Array(NO*2),slosh=new Float32Array(NO*2),half=THREE.DataUtils.toHalfFloat,H16=new Uint16Array(N*8),tex=new THREE.DataTexture(H16,NX,NZ*2,THREE.RGBAFormat,THREE.HalfFloatType);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;

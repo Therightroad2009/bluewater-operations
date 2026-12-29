@@ -63,7 +63,7 @@ cv.onwheel=e=>{e.preventDefault();const y=e.deltaY*(e.deltaMode===1?33:e.deltaMo
 cv.onpointerdown=e=>{if(shut)return;if(KEYS.is(e,'chart-home',true)){e.preventDefault();home();return}if(e.button!==2&&KEYS.is(e,'route',true)){way(e);return}if(e.button||!own)return;if(tool){mouse=[e.offsetX,e.offsetY];cv.setPointerCapture(e.pointerId);drawing.down();return}down={x:e.clientX,y:e.clientY,at:unloc(e.offsetX,e.offsetY),i:hit(e.offsetX,e.offsetY),moved:false};down.h=down.i<0?grip(e.offsetX,e.offsetY):null;vel.e=vel.n=0;cv.setPointerCapture(e.pointerId)};
 cv.onmousedown=e=>{if(e.button===1)e.preventDefault()};
 cv.oncontextmenu=e=>{e.preventDefault();if(KEYS.get('route').includes('Mouse2'))way(e)};
-const way=e=>{if(tool){take(tool);return}if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),KEYS.held('route-add',e))};
+const way=e=>{if(tool){take(tool);return}if(shut||!own){shut=false;return}const i=hit(e.offsetX,e.offsetY);if(i>=0)menu(i,e.clientX,e.clientY);else if(onShip(e.offsetX,e.offsetY)&&NAV.ship.length){sel=-1;if(NAV.open)mine=true;shipMenu(e.clientX,e.clientY)}else NAV.mark(geo(unloc(e.offsetX,e.offsetY)),KEYS.held('route-add',e))};
 cv.ondblclick=e=>{if(NAV.open&&!tool&&!own_(e.offsetX,e.offsetY)&&!grip(e.offsetX,e.offsetY))home()};
 cv.onpointermove=e=>{mouse=[e.offsetX,e.offsetY];if(tool&&own){drawing.move();return}if(!down)return;
  if(!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down.moved=true;if(down.h){grab=down.h;sel=-1;ink++}else if(down.i<0){down.at=unloc(...mouse);free()}else{sel=down.i;if(NAV.open)mine=false}el.classList.add('moving')}
@@ -78,11 +78,13 @@ const onShip=(x,y)=>{const q=loc(own.m.e,own.m.n);return Math.hypot(q[0]-x,q[1]-
 cv.onpointerup=e=>{if(e.button)return;if(tool&&own){mouse=[e.offsetX,e.offsetY];drawing.up();return}const d=down;down=null;el.classList.remove('moving');if(held){held=null;ink++}if(!d||d.moved)return;const i=hit(e.offsetX,e.offsetY),s=i<0&&onShip(e.offsetX,e.offsetY);
  if(d.h&&!s){const g=grab;grab=g&&g.d===d.h.d&&g.k===d.h.k?null:d.h;sel=-1;if(NAV.open)mine=false;ink++;return}if(grab){grab=null;ink++}
  if(i>=0){sel=i===sel?-1:i;if(NAV.open)mine=false}else{sel=-1;mine=s&&!mine}};
-// THE LIST of a waypoint, by right click. One line for each thing that can be done: [name, title, is it on, can it be used, what it does]
-const LIST=[['loop','Loop',()=>loop,()=>wps.length>1,()=>circle(!loop)]],MENU=document.createElement('div');MENU.id='wpmenu';MENU.className='box';MENU.setAttribute('role','menu');
+// THE LIST of a waypoint or of a ship, by right click. One line for each thing that can be done: [name, title, is it on (null: nothing to switch), can it be used, what it does].
+// NAV.ship: the lines for ownship, on the chart and in the 3D picture (reference.js)
+NAV.ship=[];const LIST=[['loop','Loop',()=>loop,()=>wps.length>1,()=>circle(!loop)]],MENU=document.createElement('div');MENU.id='wpmenu';MENU.className='box';MENU.setAttribute('role','menu');
 let shut=false;const close=()=>MENU.remove();
-const menu=(i,x,y)=>{sel=i;if(NAV.open)mine=false;MENU.replaceChildren(...LIST.map(([k,t,on,can,act])=>{const b=document.createElement('button');b.type='button';b.dataset.w=k;b.textContent=t;b.setAttribute('role','menuitemcheckbox');b.setAttribute('aria-checked',on());b.setAttribute('aria-disabled',!can());b.onclick=()=>{if(!can())return;act();b.setAttribute('aria-checked',on());close()};return b}));
+const list=(L,x,y,of)=>{MENU.dataset.of=of;MENU.replaceChildren(...L.map(([k,t,on,can,act])=>{const b=document.createElement('button');b.type='button';b.dataset.w=k;b.textContent=t;b.setAttribute('role',on?'menuitemcheckbox':'menuitem');if(on)b.setAttribute('aria-checked',on());b.setAttribute('aria-disabled',!can());b.onclick=()=>{if(!can())return;act();if(on)b.setAttribute('aria-checked',on());close()};return b}));
  document.body.appendChild(MENU);MENU.style.left=Math.max(8,Math.min(innerWidth-MENU.offsetWidth-8,x+6))+'px';MENU.style.top=Math.max(8,Math.min(innerHeight-MENU.offsetHeight-8,y+6))+'px'};
+const menu=(i,x,y)=>{sel=i;if(NAV.open)mine=false;list(LIST,x,y,'place')},shipMenu=NAV.shipMenu=(x,y)=>{if(NAV.ship.length)list(NAV.ship,x,y,'ship')};
 // a click beside the open list only closes it
 addEventListener('pointerdown',e=>{shut=MENU.isConnected&&!MENU.contains(e.target);if(shut)close()},true);addEventListener('keydown',e=>{if(MENU.isConnected&&(e.key==='Escape'||['map','hide','erase'].some(k=>KEYS.is(e,k)))){if(e.key==='Escape')e.preventDefault();close()}},true);addEventListener('blur',close);addEventListener('resize',close);addEventListener('wheel',close,{capture:true,passive:true});
 MENU.oncontextmenu=e=>e.preventDefault();
@@ -207,7 +209,7 @@ NAV.draw=(s,dt,sdt)=>{NAV.heading=s.hdg;own={...s,g:G.toGeo(s.x,s.north)};own.m=
  if(NAV.shown!==NAV.open){el.classList.toggle('open',NAV.shown=NAV.open);NAV.fit();if(!NAV.open)mouse=null;down=pen=aim=held=null;ink++;close();el.classList.remove('moving')} 
  // a waypoint under the hand
  if(down&&down.moved&&down.i>=0&&mouse){wps[down.i]=geo(unloc(...mouse));rev++;if(down.i===leg)fresh()}
- pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&!wps.length)close();
+ pace+=(s.sog-pace)*(pace?1-Math.exp(-dt/4):1);if(!NAV.open&&s.aboard)mine=true;steer(sdt);if(MENU.isConnected&&MENU.dataset.of==='place'&&!wps.length)close();
  const now=performance.now();if(wps.length&&(rev!==seen||UI.zulu!==told.z||now-told.t>400)){seen=rev;told={t:now,z:UI.zulu};eta=arrivals()}
  press('lock',follow);if(NAV.hidden||!W||UI.hidden&&!NAV.open)return;glide(dt);over();lit=mine||held==='own'?Math.min(1,lit+dt*7):Math.max(0,lit-dt*7);fixed();
  // foot: lowest free line at the left, above the panel of the ship on the large chart

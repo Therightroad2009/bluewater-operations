@@ -31,11 +31,13 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   const watG=gain(low,0),wm=gain(watG,1),wsum=gain(wm,1),echo=c.createConvolver(),ir=c.createBuffer(2,Math.round(c.sampleRate*1.9),c.sampleRate);for(let k=0;k<2;k++){const x=ir.getChannelData(k);let a=0,b=0;for(let i=0;i<x.length;i++){const s=i/c.sampleRate,q=.13*Math.exp(-s*1.1)+.012;a+=((rnd()*2-1)-a)*q;b+=(a-b)*q;x[i]=b*Math.exp(-s*3.3)*Math.min(1,s/.03)}}echo.buffer=ir;const ew=gain(wm,.85);echo.connect(ew);wsum.connect(echo);for(const k in CATS)wcat[k]=gain(wsum,vol[k]*vol[k]*CATS[k][2]);
   // a place in the world: loudness, muffling and left-right position
   const spot=(k)=>{const p=c.createStereoPanner();coarse(p.pan);const f=filt(p,'lowpass',8000,.5),g=gain(f,0);p.connect(cat[k]);return{g,f,p,in:g,to:cat[k],on:true,z:-1}};
+  // THE HISS: the bright part of all water that sounds without a pause. The single blows, bursts and falls of water do not pass here
+  const thin=c.createBiquadFilter();thin.type='highshelf';thin.frequency.value=900;thin.connect(cat.ocean);
   // a pair of players left and right for sound that has no single place
-  const wide=(k,b,type,f,q,w,rate=1)=>[-.8,.8].map((x,i)=>{const p=c.createStereoPanner(),to=(w===1?wcat:w===2?icat:cat)[k];coarse(p.pan);p.pan.value=x;p.connect(to);const g=gain(p,0),fl=filt(g,type,f,q);src(b,fl,rate*(1+i*.013),b.duration*(.13+i*.49));return{g,f:fl,p,to,on:true,z:-1,w}});
+  const wide=(k,b,type,f,q,w,rate=1)=>[-.8,.8].map((x,i)=>{const p=c.createStereoPanner(),to=w===3?thin:(w===1?wcat:w===2?icat:cat)[k];coarse(p.pan);p.pan.value=x;p.connect(to);const g=gain(p,0),fl=filt(g,type,f,q);src(b,fl,rate*(1+i*.013),b.duration*(.13+i*.49));return{g,f:fl,p,to,on:true,z:-1,w}});
   const inner=k=>{const q=spot(k);q.p.disconnect();q.to=icat[k];q.p.connect(q.to);return q};
   const wspot=k=>{const q=spot(k);q.p.disconnect();q.to=wcat[k];q.p.connect(q.to);q.w=1;return q};
-  const B=bank,g={out,cmp,cat,wcat,icat,shell:wall,shellF,master,low,wet,airG,watG,wm};airOn=true;airZ=-1;
+  const B=bank,g={out,cmp,cat,wcat,icat,shell:wall,shellF,master,low,wet,airG,watG,wm,pre,thin};airOn=true;airZ=-1;
   // two engines, each fading between three speed ranges; a splitter separates body and rattle
   const E=g.eng={tone:null,srcs:[]};E.air=spot('engine');E.hull=spot('engine');E.sum=c.createGain();E.tone=filt(E.air.in,'lowpass',500,.6);E.sum.connect(E.tone);E.low=filt(E.hull.in,'lowpass',240,.6);E.sum.connect(E.low);
   E.body=gain(E.sum,0);E.knock=gain(E.tone,0);
@@ -47,7 +49,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   // propellers: broad rush and the hiss of cavitation, both pulsing as the blades pass
   const P=g.prop={sp:spot('engine')};P.rush=gain(P.sp.in,0);P.rf=filt(P.rush,'lowpass',420,.6);src(B.pink,P.rf,.9,1);P.hiss=gain(P.sp.in,0);src(B.water,filt(P.hiss,'highpass',500,.5),1.15,3);P.beat=src(B.blade,P.m1=gain(P.rush.gain,0),0);P.beat.connect(P.m2=gain(P.hiss.gain,0));
   // sea
-  g.bed=wide('ocean',B.pink,'lowpass',400,.4);g.far=wide('ocean',B.pink,'bandpass',260,.5);g.lap=wide('ocean',B.water,'lowpass',2600,.4);
+  g.bed=wide('ocean',B.pink,'lowpass',400,.4,3);g.far=wide('ocean',B.pink,'bandpass',260,.5,3);g.lap=wide('ocean',B.water,'lowpass',2600,.4,3);
   // wind over the sea, and in the masts and wires
   g.wind=wide('wind',B.pink,'lowpass',300,.5);g.gust=wide('wind',B.pink,'bandpass',500,.7);g.mast=spot('wind');g.wire=[1,1.52,2.31].map((k,i)=>{const a=gain(g.mast.in,0),b=filt(a,'bandpass',300*k,11);src(B.pink,b,1,4*i+1);return{g:a,f:b,k,d:drift(.35,.15,1)}});
   // rain on the sea and on the deck, each in several strengths that fade into one another
@@ -72,7 +74,7 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   // thrown water comes back a little from the hull, the waves and the superstructure: a few early returns left and right and a short bright tail
   {const n=Math.round(c.sampleRate*.75),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const x=b.getChannelData(k);let a=0;for(let i=0;i<n;i++){const s=i/c.sampleRate;a+=((rnd()*2-1)-a)*(.18+.5*Math.exp(-s*6));x[i]=s<.018?0:a*Math.exp(-s*7.5)*Math.min(1,(s-.018)/.03)*.5}for(let j=0;j<7;j++)x[Math.round(c.sampleRate*(.019+.021*j+.009*rnd()+k*.004))]+=(rnd()<.5?-1:1)*2.2*Math.exp(-j*.38)}const v=c.createConvolver();v.buffer=b;v.connect(gain(cat.ocean,.5));g.echo=v;
    // the water along the hull has the same echo
-   g.along=gain(cat.ocean,1);g.along.connect(gain(v,.55))}
+   g.along=gain(thin,1);thin.connect(gain(v,.55))}
   // the falls of the bow have places of their own: in a rough sea the many small blows would take them all, and a heavy fall stayed silent
  
   // the ship in the water: a system of its own (audio/water)
@@ -94,6 +96,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
  const fire=(pool,k,cat,h,lv,rate=1,late=0,cap=16000)=>{if(lv<.004)return null;const q=pool.find(q=>q.end<t);if(!q)return null;const a=bank[k],b=a[a.last_=((a.last_||0)+1+(rnd()*(a.length-1)|0))%a.length],at=t+.01+late+Math.min(1.6,h.d/(under?1480:343)),len=b.duration/rate;
   const bus=under?G.wcat:h.room?G.icat:G.cat,lp=under?Math.min(h.lp,1500):h.lp;if(q.cat!==cat||q.bus!==bus){q.f.disconnect();q.f.connect(bus[cat]);if(cat==='ocean'&&bus===G.cat)q.f.connect(G.echo);q.cat=cat;q.bus=bus}
   for(const[pr,v]of[[q.g.gain,lv],[q.f.frequency,Math.min(cap,lp)],[q.p.pan,h.pan]]){pr.cancelScheduledValues(t);pr.setValueAtTime(v,t)}
+  // long falls of water strike as brightly as ever, but what follows grows duller, so that it does not end as a hiss
+  if(pool===G.falls&&!under)q.f.frequency.setTargetAtTime(Math.min(cap,lp)*.2,at+.3,.45);
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(q.g);s.start(at);s.onended=()=>s.disconnect();q.end=at+len+.05;return q};
  const shot=(k,cat,p,ref,roll,wet,g,rate,late,cap=16000)=>{const h=p?hear(p,ref,roll,wet):{g:1,lp:cap,pan:0,d:0};return fire(G.pool,k,cat,h,g*h.g,rate,late,cap)};
 
@@ -194,6 +198,8 @@ window.AUDIO=function(o){const{cam,hullRoot,bed}=o,ship=SHIPSOUND(o.vessel),ear=
   {const dry=wetK<1;if(dry)airZ=-1;else if(airZ<0)airZ=t;const on=dry||t<airZ+1;if(on!==airOn){airOn=on;if(on)g.airG.connect(g.low);else g.airG.disconnect(g.low)}}
   set(g.airG.gain,Math.cos(wetK*Math.PI/2),.05);set(g.watG.gain,Math.sin(wetK*Math.PI/2),.05);set(g.wet.frequency,18000*Math.pow(.028,wetK),.05);
   for(const k in CATS){const v=vol[k]*vol[k]*CATS[k][2];set(g.cat[k].gain,v,.1);set(g.icat[k].gain,v,.1);set(g.wcat[k].gain,v,.1)}{const v=vol.master*vol.master*ALL;set(g.wm.gain,v*.4,.1);set(g.master.gain,v*.62,.1)}
+  // Alcon's levels by place, 0.27.0: outside half as loud again but its hiss a quarter weaker than before, the closed bridge a quarter quieter, under water as it was
+  {const out_=mix(1.5,1,wetK);set(g.pre.gain,mix(out_,.75,inside*(1-wetK))/1.5,.15);set(g.thin.gain,20*Math.log10(.75/1.5)*(1-inside)*(1-wetK),.15)}
   Object.assign(st,{rpm,load,cav,kn,rain,under,dist,shots:g.pool.filter(q=>q.end>t).length,blows:g.waves.filter(q=>q.end>t).length,falls:g.falls.filter(q=>q.end>t).length,water:g.hull.state,inside})};
 
  // SWITCHING ON, MUTING, HIDING THE TAB. The players keep their place, so nothing restarts; the picture's state is applied in silence, then faded in.

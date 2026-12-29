@@ -1,3 +1,12 @@
+# Twice as long, and a wake astern (0.27.0, 2026-12-29)
+
+Alcon's wish: the wake is "simply wonderful", but twice as long at every speed, and a realistic one when the ship goes astern.
+
+- **Length:** closed boil `LB`, white tracks, bubble trail and slick live about twice as long (`WAKE.LB`, lifetimes in wake.js). At 28 kn the white tracks ended after about 530 points of a picture from above; now they run on past its edge. The far map reaches 9.6 km, so the faint trail ends there at the latest.
+- **Hand-over** between the near and the far map works on both ends of the ship (`abs(dot())` in ocean.js).
+- **Astern** (`rv` sternway, `bck` backing propellers, both 0 when going ahead): the propellers throw white, bubbly water forward along both sides; the flat transom pushes a heap of water and a roll of foam; off the bow stays a pale turquoise lane with two weak white bands that fades within a few minutes. The ship-shaped waves start at the stern. The near map slides to the other side of the ship within 12 seconds, and the bow sheet stops.
+- The look follows how such ships behave in photographs and films. It is not a flow calculation. Ship physics are unchanged (physics test: same digits).
+
 # Wake, boil behind the transom, foam at the stem (0.20.0, 2026-12-28)
 
 Alcon's wish, with photographs of a frigate under way: one chaotic white boil right behind the flat stern that opens into two tracks and a turquoise trail; a subtler but longer wake at 1/3, 2/3 and Standard; a clearer step from Full to Flank; living foam at the tip of the bow. No change to the physics.

@@ -1,3 +1,13 @@
+# Levels by place (0.27.0, 2026-12-29)
+
+Alcon's wishes: bridge 25 % lower, outside 50 % higher with 25 % less hiss, under water unchanged.
+
+- `g.pre`, after the compressor: 1.5 outside, .75 in the closed bridge, 1 under water, gliding between them. Measured at Flank: outside +3.4 LUFS, bridge -2.5.
+- `g.thin`: high shelf at 900 Hz for all water that sounds without a pause (open sea, hull water). Its hiss is 25 % lower than in 0.26.0 even after the raise. Single blows, bursts and falls of water do not pass it, so the spray stays sharp and rose with everything else.
+- Falls of water start as bright as before and then grow duller, so they do not end as a hiss.
+- At slow speed the whole mix has 1 to 3 dB less at 1,200 to 12,000 Hz. At Flank 4,000 to 12,000 Hz is about 3 dB lower, but 1,200 to 4,000 Hz about 2 dB higher, because the spray itself is louder. In a storm rain and wind are louder too.
+- Nobody listened during this work.
+
 # Balance after listening (0.24.2, 2026-12-28)
 
 Alcon's wishes: on the bridge outside sounds a little louder and the engine half as loud; outside less hiss with more echo; the engine should answer an order sooner.

@@ -1,3 +1,7 @@
+# The list of the ship and Unit Reference (0.27.0, 2026-12-29)
+
+A right click on the PES, in the 3D picture or on the chart, opens a list like the one of a waypoint, with one entry for now: Unit Reference. More entries: `NAV.ship.push([id, text, hint, () => possible, () => do it])`. A right click that turns the camera does not open it. All about the window: [unit-reference.md](unit-reference.md).
+
 # Look, cursor, hover boxes and sounds of the interface (2026-12-27)
 
 The layout was not touched: 1,654 places and sizes in four window sizes are the same as before (`node tests/layout.js game <older copy>`). One line is new: the level "Interface" under Sound levels.

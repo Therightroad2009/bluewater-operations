@@ -19,7 +19,7 @@ window.UI_AUDIO=function(o){const{audio,NAV,FREE,WALK}=o,$=i=>document.getElemen
 
  // what a click on this element means, asked after the game has reacted to it
  const KIND=[['[aria-disabled=true]',()=>'warning'],['[data-k]',()=>null],
-  ['#bench',()=>'confirm'],['#pm [data-back]',()=>'back'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#pause',()=>UI.paused?'off':'on'],['#pen button',e=>e.classList.contains('on')?'on':'off'],['#wpmenu button',e=>e.getAttribute('aria-checked')==='true'?'on':'off'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
+  ['#bench',()=>'confirm'],['#pm [data-back]',()=>'back'],['#tele button,[data-tc]',()=>'select'],['#clock',()=>'select'],['#pause',()=>UI.paused?'off':'on'],['#pen button',e=>e.classList.contains('on')?'on':'off'],['#wpmenu button',e=>e.hasAttribute('aria-checked')?e.getAttribute('aria-checked')==='true'?'on':'off':'select'],['#ref .shut',()=>'back'],['#ref .pick',()=>'select'],['summary',e=>e.parentNode.open?'back':'select'], // a list opens or closes only after the click
   ['input[type=checkbox]',e=>e.checked?'on':'off'],['select',()=>'click'],['button',()=>'click']],kind=way=>{for(const[s,f]of KIND){const e=way.find(q=>q.matches&&q.matches(s));if(e)return f(e)}return null}; // way: the element and all around it at the moment of the click; a button may have changed its inside since then
  let refused=false,pressed=null,over=null,step=null;
  addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button)return;const t=e.target,b=t.closest&&t.closest('[aria-disabled=true]');refused=!!b;if(t.closest&&t.closest('[data-k]'))play('click');pressed=t.closest&&t.closest('#map canvas')?{chosen:NAV.chosen,drawn:NAV.drawn}:null},true);

@@ -1,3 +1,7 @@
+# Foredeck: gradual change from wet to dry (0.27.0, 2026-12-29)
+
+Alcon asked why only the after part of the foredeck is wet. At speed the spray is thrown up at the stem and the ship runs on beneath it, so it lands farther aft; the deck also rises about 0.3 m towards the bow, so water drains aft. That stays. New is `mist` in `game/ship/deckwater.js`: fine spray and creeping damp around the wet part, so that the dampness falls over about 6 m (.86 at 38 m ahead of midships, .77 at 40, .35 at 42, .10 at 44, 0 at 46) instead of about 2 m.
+
 # Water on the sides, anchor pockets, guns, waterline (0.19.0, 2026-12-28)
 
 All of this is only seen. Ship movement, sea, hull forces and helmsman are number for number the same as in 0.18.0 (`node tests/run.js physics`).

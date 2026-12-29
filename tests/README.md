@@ -28,6 +28,8 @@ They need Node.js and Playwright (`npm install playwright`, then `npx playwright
 
 `node tests/menu.js` checks the loading screen, pause menu, settings and keys with real key presses and clicks (about 80 seconds). It is not part of `run.js`.
 
+`node tests/reference.js` checks the right click on the ship, in the 3D picture and on the chart, and the window Unit Reference: every part lights up under the mouse and has a text (about 25 seconds). `SHOT=<file>.png` also stores a picture of the window.
+
 `original-scripts/` holds the older scripts from before this set, kept as they were.
 
 Checked on 2026-12-27: the eleven pictures repeat exactly, pixel for pixel, on the same computer. Another computer or browser version can differ a little; then store new pictures from an unchanged game first. Four faults were put into a copy on purpose and all four were found: gravity 9.80 instead of 9.81, sea reflection 7 % weaker, a spelling error in the sea shader, three.js loaded from the internet.
